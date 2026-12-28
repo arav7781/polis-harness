@@ -7,6 +7,12 @@ claim of the task gets a larger fence. When the silent worker comes back and
 submits, its fence is old and the board rejects the commit: the classic
 fencing-token fix from distributed systems, applied to agent work.
 
+Tasks may name dependencies (``deps``): a task is claimable only once every
+task it depends on is ``done``. A task that keeps failing its check can be
+given up with ``fail``; its state becomes ``failed`` (terminal) and its
+dependants are never claimable (``fail(..., cascade=True)`` marks them failed
+too).
+
 ``fencing=False`` turns the board into a plain lock with last-write-wins, the
 way lock files behave. It exists only so the benchmark and demo can measure
 what fencing prevents.
@@ -72,15 +78,28 @@ class Board:
 
     # -- posting ------------------------------------------------------------
     def post(self, task_type: str, payload: Any, task_id: Optional[str] = None,
-             parent_task: Optional[str] = None, probation_ok: bool = True) -> str:
-        """Post a task. Posting the same ``task_id`` twice is a no-op."""
+             parent_task: Optional[str] = None, probation_ok: bool = True,
+             deps: Optional[Iterable[str]] = None) -> str:
+        """Post a task. Posting the same ``task_id`` twice is a no-op.
+
+        ``deps`` names tasks that must be ``done`` before this one can be
+        claimed. A dependency may be posted later (until then it blocks).
+        Raises ``ValueError`` if the dependencies would form a cycle."""
         task_id = task_id or f"t-{secrets.token_hex(6)}"
+        dep_list = sorted({str(d) for d in (deps or ())})
+        if task_id in dep_list:
+            raise ValueError(f"task {task_id} cannot depend on itself")
         now = self.store.now()
         with self.store.tx() as c:
+            if dep_list:
+                exists = c.execute("SELECT 1 FROM tasks WHERE task_id=?", (task_id,)).fetchone()
+                if exists is None and _reaches(c, dep_list, task_id):
+                    raise ValueError(f"dependencies of {task_id} would form a cycle")
             c.execute(
                 "INSERT OR IGNORE INTO tasks(task_id, type, payload, parent_task, state, probation_ok,"
-                " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
-                (task_id, task_type, dumps(payload), parent_task, "open", int(probation_ok), now, now),
+                " created_at, updated_at, deps) VALUES (?,?,?,?,?,?,?,?,?)",
+                (task_id, task_type, dumps(payload), parent_task, "open", int(probation_ok), now, now,
+                 dumps(dep_list)),
             )
         return task_id
 
@@ -115,7 +134,8 @@ class Board:
                 "SELECT COUNT(*) FROM tasks WHERE holder=? AND state='claimed' AND lease_expires>=?",
                 (s.agent_id, now)).fetchone()[0]
             q = ("SELECT * FROM tasks WHERE (state='open' OR (state='claimed' AND lease_expires<?))"
-                 " AND (assigned_to IS NULL OR assigned_to=? OR assign_expires<?)")
+                 " AND (assigned_to IS NULL OR assigned_to=? OR assign_expires<?)"
+                 " AND " + _DEPS_READY)
             args: list[Any] = [now, s.agent_id, now]
             if types is not None:
                 if not types:
@@ -266,6 +286,88 @@ class Board:
             "UPDATE tasks SET state='open', holder=NULL, holder_epoch=NULL, lease_expires=NULL,"
             " updated_at=? WHERE task_id=?", (now, task_id))
 
+    # -- giving up ------------------------------------------------------------
+    def fail(self, task_id: str, reason: str, cascade: bool = False,
+             from_states: Iterable[str] = ("open", "claimed", "submitted")) -> list[str]:
+        """Give a task up: state ``failed`` (terminal), any lease on it dies.
+
+        Only tasks in ``from_states`` are failed (callers that must not race a
+        new claim pass ``("open",)``). With ``cascade`` every task that
+        depends on it, directly or not, is failed too. Returns the ids that
+        changed state (empty if the task was not in ``from_states``)."""
+        states = list(from_states)
+        if not states:
+            return []
+        now = self.store.now()
+        out: list[str] = []
+        with self.store.tx() as c:
+            row = c.execute("SELECT * FROM tasks WHERE task_id=? AND state IN (%s)" % ",".join("?" * len(states)),
+                            [task_id, *states]).fetchone()
+            if row is None:
+                return []
+            self._fail_row(c, row, reason, now)
+            out.append(task_id)
+            if cascade:
+                stack = [task_id]
+                while stack:
+                    t = stack.pop()
+                    for d in c.execute(
+                            "SELECT tasks.* FROM tasks, json_each(tasks.deps) j WHERE j.value=?"
+                            " AND tasks.state IN ('open','claimed','submitted')", (t,)).fetchall():
+                        self._fail_row(c, d, f"dependency {t} failed", now)
+                        out.append(d["task_id"])
+                        stack.append(d["task_id"])
+        return out
+
+    def _fail_row(self, c: sqlite3.Connection, row: sqlite3.Row, reason: str, now: float) -> None:
+        c.execute(
+            "UPDATE tasks SET state='failed', fail_reason=?, holder=NULL, holder_epoch=NULL, lease_expires=NULL,"
+            " assigned_to=NULL, assign_expires=NULL, updated_at=? WHERE task_id=?",
+            (reason, now, row["task_id"]))
+        self.store.event(c, "failed", row["holder"], row["holder_epoch"], row["task_id"], row["fence"],
+                         reason=reason, attempts=row["attempts"], task_type=row["type"])
+
+    # -- dependencies ---------------------------------------------------------
+    def results(self, task_ids: Iterable[str]) -> dict[str, Any]:
+        """Results of the given tasks that are ``done`` (others are left out)."""
+        ids = list(task_ids)
+        out: dict[str, Any] = {}
+        conn = self.store._conn()
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            for r in conn.execute(
+                    "SELECT task_id, result FROM tasks WHERE state='done' AND task_id IN (%s)"
+                    % ",".join("?" * len(chunk)), chunk):
+                out[r["task_id"]] = json.loads(r["result"]) if r["result"] is not None else None
+        return out
+
+    def blocked(self) -> list[str]:
+        """Open tasks waiting on a dependency that is not ``done``."""
+        return [r[0] for r in self.store._conn().execute(
+            "SELECT task_id FROM tasks WHERE state='open' AND NOT " + _DEPS_READY
+            + " ORDER BY created_at, task_id")]
+
+    def dead(self) -> list[str]:
+        """Unfinished tasks that can never run because a dependency failed
+        (directly or through another task)."""
+        conn = self.store._conn()
+        rows = conn.execute("SELECT task_id, state, deps FROM tasks").fetchall()
+        state = {r["task_id"]: r["state"] for r in rows}
+        deps = {r["task_id"]: json.loads(r["deps"]) for r in rows}
+        memo: dict[str, bool] = {}
+
+        def doomed(t: str, seen: frozenset = frozenset()) -> bool:
+            if t in memo:
+                return memo[t]
+            if t in seen:
+                return False
+            st = state.get(t)
+            v = st == "failed" or any(doomed(d, seen | {t}) for d in deps.get(t, ()))
+            memo[t] = v
+            return v
+        return sorted(t for t, st in state.items()
+                      if st in ("open", "claimed", "submitted") and any(doomed(d) for d in deps[t]))
+
     # -- housekeeping -------------------------------------------------------
     def reap(self) -> int:
         """Return expired claims to ``open``. Claims also take over expired
@@ -291,7 +393,7 @@ class Board:
         return [_task_dict(r) for r in rows]
 
     def counts(self) -> dict[str, int]:
-        out = {"open": 0, "claimed": 0, "submitted": 0, "done": 0}
+        out = {"open": 0, "claimed": 0, "submitted": 0, "done": 0, "failed": 0}
         for st, n in self.store._conn().execute("SELECT state, COUNT(*) FROM tasks GROUP BY state"):
             out[st] = n
         return out
@@ -305,6 +407,28 @@ class Board:
             raise Rejected("identity", str(e)) from None
 
 
+# SQL condition (on the outer ``tasks`` row): every dependency exists and is done.
+_DEPS_READY = ("(tasks.deps = '[]' OR NOT EXISTS (SELECT 1 FROM json_each(tasks.deps) dj"
+               " LEFT JOIN tasks dt ON dt.task_id = dj.value WHERE dt.state IS NOT 'done'))")
+
+
+def _reaches(c: sqlite3.Connection, start: list[str], target: str) -> bool:
+    """True if ``target`` is reachable from ``start`` along posted deps."""
+    seen: set[str] = set()
+    stack = list(start)
+    while stack:
+        t = stack.pop()
+        if t == target:
+            return True
+        if t in seen:
+            continue
+        seen.add(t)
+        row = c.execute("SELECT deps FROM tasks WHERE task_id=?", (t,)).fetchone()
+        if row is not None:
+            stack.extend(json.loads(row["deps"]))
+    return False
+
+
 def _stale(s: Session, lease: Lease, op: str, why: str, **kw: Any) -> dict:
     return dict(kind="stale_rejected", agent_id=s.agent_id, epoch=s.epoch, task_id=lease.task_id,
                 fence=lease.fence, op=op, why=why, **kw)
@@ -314,4 +438,5 @@ def _task_dict(row: sqlite3.Row) -> dict:
     d = dict(row)
     d["payload"] = json.loads(d["payload"])
     d["result"] = json.loads(d["result"]) if d["result"] is not None else None
+    d["deps"] = json.loads(d["deps"]) if d.get("deps") else []
     return d

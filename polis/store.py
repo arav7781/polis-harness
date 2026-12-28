@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     type          TEXT NOT NULL,
     payload       TEXT NOT NULL,        -- JSON
     parent_task   TEXT,
-    state         TEXT NOT NULL,        -- open | claimed | submitted | done
+    state         TEXT NOT NULL,        -- open | claimed | submitted | done | failed
     attempts      INTEGER NOT NULL DEFAULT 0,
     fence         INTEGER NOT NULL DEFAULT 0,
     holder        TEXT,
@@ -66,7 +66,9 @@ CREATE TABLE IF NOT EXISTS tasks (
     result_by     TEXT,
     cost          REAL,
     created_at    REAL NOT NULL,
-    updated_at    REAL NOT NULL
+    updated_at    REAL NOT NULL,
+    deps          TEXT NOT NULL DEFAULT '[]',  -- JSON list of task ids that must be done first
+    fail_reason   TEXT                         -- why the task was given up (state 'failed')
 );
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, type);
 
@@ -135,6 +137,14 @@ CREATE TRIGGER IF NOT EXISTS memory_append_only_update
 BEFORE UPDATE ON memory BEGIN SELECT RAISE(ABORT, 'memory versions are immutable'); END;
 """
 
+# Columns added after v0.1. A database created by an older version gets them
+# with ``ALTER TABLE`` when it is opened (see ``Store._migrate``). New columns
+# must be nullable or have a default, so old rows stay valid.
+MIGRATIONS: list[tuple[str, str, str]] = [
+    ("tasks", "deps", "TEXT NOT NULL DEFAULT '[]'"),
+    ("tasks", "fail_reason", "TEXT"),
+]
+
 
 def dumps(obj: Any) -> str:
     """Canonical JSON: sorted keys, no spaces. Used for hashing and signing."""
@@ -153,6 +163,7 @@ class Store:
         self.clock = clock or time.time
         self._local = threading.local()
         self._conn().executescript(SCHEMA)
+        self._migrate()
 
     # -- connections --------------------------------------------------------
     def _conn(self) -> sqlite3.Connection:
@@ -166,6 +177,19 @@ class Store:
             conn.execute("PRAGMA foreign_keys=ON")
             self._local.conn = conn
         return conn
+
+    def _migrate(self) -> None:
+        """Add columns that an older database lacks. Safe to run from several
+        processes at once: each check-and-alter is one ``BEGIN IMMEDIATE``."""
+        conn = self._conn()
+        for table, column, decl in MIGRATIONS:
+            have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+            if column in have:
+                continue
+            with self.tx() as c:
+                have = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+                if column not in have:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
     def close(self) -> None:
         conn = getattr(self._local, "conn", None)
