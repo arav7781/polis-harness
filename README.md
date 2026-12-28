@@ -1,132 +1,151 @@
 # Polis
 
-A harness where many agents coordinate on one business problem **without
-losing or corrupting work**, and **remember across crashes, restarts and
-months of data**. Every agent has a lasting identity and a CV of checked work
-that decides who gets the next task.
+A **plugin-first agent harness** in the spirit of
+[DeepSeek Harness (dsh)](https://github.com/deepseek-ai/deepseek-harness),
+with one thing no other harness has built in: a **crash-safe coordination
+layer**, so tens, hundreds and eventually thousands of agents can work on one
+business problem **without losing or corrupting work**, and remember across
+crashes, restarts and months of data.
 
-> Agent frameworks borrowed the company org chart but not the reliability
-> engineering. Polis brings leases, fencing tokens and write-ahead journals to
-> agent fleets, and measures what they prevent.
+* **Everything is a plugin.** The agent loop, model adapter, tool pipeline,
+  session log, subagents, approvals and the coordination core are plugins on
+  a small kernel (contexts, services, events, effects). Swap any part with a
+  one-line patch.
+* **Subagents at scale.** One agent can `fan_out` 25 subagents that run at the
+  same time, each with its own session, tools and identity; an orchestrator
+  runs a planner, N workers and a verifier on a shared task board.
+* **Coordination you can trust.** Workers claim tasks with leases that
+  expire unless heartbeated. Every claim carries a rising fencing number, so
+  an agent that froze or crashed and comes back late **cannot** overwrite
+  newer work. Shared memory is versioned compare-and-set. Every agent has a
+  CV of checked work, written only by the verifier, that decides who gets the
+  next task.
 
-The design is in [docs/SPEC.md](docs/SPEC.md). This is v0.1: the
-coordination core and memory, tested on a fleet of real OS processes with
-stubbed agents (no model API needed).
+Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the harness) and
+[docs/SPEC.md](docs/SPEC.md) (the coordination core). Measurements:
+[docs/BENCHMARK.md](docs/BENCHMARK.md).
 
-## The founding rule
+> Developer preview. Python 3.11+, one dependency (`cryptography`).
+> Sandboxing and approvals reduce risk; they are not a security boundary.
 
-No agent's context window is ever the source of truth. Everything that
-matters lives in four durable records, so any agent can die at any instant
-and its replacement continues where it stopped.
-
-| Record | Holds | Guarantee |
-|---|---|---|
-| Task board | tasks, leases, fencing numbers, results | a commit under an old fence is rejected |
-| Task journal | every step and message of one task | hash-chained, append-only, replayable |
-| Shared memory | versioned facts with their sources | compare-and-set, never silently overwritten |
-| CV log | checked results per agent | written only by the verifier, signed |
-
-## How coordination works
-
-```
-claim      -> lease (task, fence=7), expires in 1s unless heartbeats arrive
-heartbeat  -> extends the lease, refused if the task is no longer yours
-submit     -> accepted only if fence is current, lease alive, epoch current
-            same result + same fence again: a no-op (idempotent)
-freeze     -> lease expires -> next claim gets fence=8
-wake up    -> the frozen agent's commit at fence 7 is REJECTED (fenced)
-```
-
-* **Wake-up epochs.** Each time a process starts acting for an identity, the
-  identity's epoch rises and the process makes a fresh Ed25519 key. A second
-  copy, or an old copy coming back, is rejected everywhere.
-* **Spawning only narrows.** A child's capabilities, budget, depth and
-  deadline are within its parent's; orphans are reaped.
-* **Signed, typed messages.** Workers never open the database. They send
-  signed envelopes to the board server over a socket, so a frozen worker can
-  never hold a database lock.
-* **The CV.** The verifier checks every result before it counts, and writes
-  pass, fail, stale-commit and over-budget entries to the agent's CV. New
-  agents start on probation; the router gives tasks to the best record for
-  the task type; agents below the bar are retired.
-
-## The first business problem: GST reconciliation (synthetic)
-
-One task is one supplier for one month of GSTR-2B input tax credit
-reconciliation: match the purchase register against what the supplier
-reported, handle typos, amount and tax-head mismatches, and remember invoices
-the supplier filed late so the credit is picked up next month. All data is
-generated; never put real taxpayer data in this harness.
-
-## Run it
-
-From the repository root (Python 3.10+; the only dependency is `cryptography`):
+## Quick start
 
 ```bash
-pip install cryptography pytest     # or: pip install -e '.[dev]'
-pytest                              # 42 tests, about 15 seconds
-python -m polis.demo                # Polis: 16 worker processes, faults injected
-python -m polis.demo --naive        # the same run on plain locks
+pip install cryptography pytest        # or: pip install -e '.[dev]'
+pytest                                 # 494 tests, about 40 s, no network, no paid calls
+
+python -m polis.fanout_demo --children 25          # one agent, 25 subagents at once
+python -m polis.swarm_demo --workers 30 --suppliers 60 --months 2   # 30-agent GST swarm
+python -m polis.demo                               # kill -9 / SIGSTOP crash demo (processes)
+python -m polis.bench                              # plain locks vs Polis, CV vs random
 ```
 
-The demo starts 16 worker processes on 48 suppliers for two months, then:
+All of these use the deterministic scripted model. To use a real model:
 
-1. kills one worker with `kill -9` mid-task and restarts its identity in a
-   new process (new epoch);
-2. freezes another with `SIGSTOP` mid-task and keeps it frozen until both
-   months are done, then sends `SIGCONT`. It wakes holding a month-old view
-   and tries to write memory and commit;
-3. has one worker die right after checkpointing, before committing; its
-   successor commits from the journal without redoing the work;
-4. has one worker send every commit twice;
-5. includes one sloppy worker that gets most answers wrong.
-
-Result of one run on a 4-core machine (numbers vary a little per run):
-
-| | Polis | Plain locks |
-|---|---|---|
-| Tasks verified done | 96 / 96 | 96 / 96 |
-| Tasks lost | 0 | 0 |
-| Stale commits accepted | **0** | 1 |
-| Stale memory writes accepted | **0** | 1 |
-| Suppliers with corrupted memory | **0** | 1 |
-| Tasks resumed from a dead agent's checkpoint | 1 | 1 |
-| Duplicate commits ignored | 8 | 6 |
-| Sloppy worker | retired by its CV | retired by its CV |
-
-On plain locks every task still reports as verified, yet one supplier's
-remembered late filings were silently rolled back by the zombie. That is the
-failure Polis is built to prevent: it would surface only next month, as
-credit claimed twice or never.
-
-## Layout
-
-```
-polis/
-  store.py      SQLite (WAL) store: one transaction per operation
-  identity.py   identities, wake-up epochs, narrowing spawn, orphan reaping
-  board.py      leases, fencing, idempotent commits, backpressure, plain-lock mode
-  journal.py    hash-chained per-task journals and resume
-  memory.py     versioned facts, compare-and-set, fenced writes
-  protocol.py   signed typed envelopes and the bus
-  server.py     the board server; workers talk to it over TCP
-  cv.py         the CV, probation, retirement, CV routing
-  verifier.py   the verification gate, the only CV writer
-  gst.py        synthetic GSTR-2B data, the stub agent and its check
-  worker.py     a worker process
-  demo.py       the crash and freeze demo
-  audit.py      checks a run against the invariants
-docs/SPEC.md    the spec
+```bash
+export DEEPSEEK_API_KEY=...                        # paid calls
+python -m polis run "summarise the TODOs in this repo" --profile headless
+python -m polis chat
+python -m polis web                                # local UI at 127.0.0.1:3080
+python -m polis --set llm.base_url=http://localhost:11434/v1 --model qwen3 run "..."   # Ollama
+python -m polis --patch llm=polis.plugins.llm_anthropic run "..."                       # Anthropic
 ```
 
-## Next
+## What the demos show
 
-* Benchmark: lock files vs Polis at 8 to 64 workers with a fault rate, and
-  CV routing vs random routing on pass rate and cost per passed task.
-* Months two and three on the same memory, with month-three accuracy as the
-  gate.
-* Stage memory writes until the verifier passes the task (today a retry
-  recomputes them idempotently).
-* Real model calls behind the stub, with a spending cap per run.
-* Shard the board by supplier group, then 100,000 to 1 million sleeping
-  identities with stub agents.
+**Fan-out** (`polis.fanout_demo`): a lead agent calls `fan_out` once with 25
+jobs. 25 explorer subagents run at the same time (peak 25), each reads its
+file with its own tool calls and reports back; the whole run takes about four
+model turns of wall time instead of 25.
+
+**Swarm** (`polis.swarm_demo`, synthetic GSTR-2B input tax credit
+reconciliation): 30 worker agents, 60 suppliers, two months.
+
+```
+tasks verified           120/120
+failed attempts (CV)     9  (reopened and redone)
+parallel peak            30 agents running at once (30 model requests in flight)
+model calls              387
+memory across months     correct
+```
+
+Each worker is a model agent with a Polis identity. It claims a supplier's
+task with a lease that is heartbeated while the model works, reads the
+supplier's late filings from shared memory, writes them back with
+compare-and-set, and answers with a result the verifier checks before it
+counts. Three sloppy workers get answers wrong; the verifier reopens those
+tasks and their CVs route work away from them.
+
+**Crashes** (`polis.demo`, real OS processes): kill -9 one worker, SIGSTOP
+another until both months are done, then wake it. Polis rejects the zombie's
+late memory write and commit; plain locks accept them and silently roll back a
+supplier's remembered filings.
+
+**Benchmark** (`polis.bench`, 200 tasks, 10% fault rate, 3 seeds): with
+fencing, 0 stale commits accepted, 0 tasks lost and 0 corrupted suppliers at
+8, 16, 32 and 64 workers. Plain locks accepted on average 9 to 58 stale commits per run
+and corrupted suppliers' memory in every configuration. CV routing raised the
+first-try pass rate from 0.86 to 0.97 at 32 workers. Details and limits in
+[docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+## The plugins
+
+| Area | Plugins |
+|---|---|
+| Kernel | `polis.kernel`: Context, services, events (emit, serial, bail, parallel, waterfall), effects, loader with bundles, profiles and patches |
+| Core | `settings`, `cost`, `session` (jsonl/sqlite event log), `system_prompt`, `sandbox`, `approval`, `tools`, `guard`, `compaction` |
+| Models | `llm_openai` (DeepSeek default, any OpenAI-compatible), `llm_anthropic`, `llm_scripted`, `llm_replay` |
+| Agents | `agent_loop` (presets, parallel tool calls, resume), `subagents` (`task`, `fan_out`) |
+| Tools | `tool_fs`, `tool_shell`, `tool_web`, `tool_todo`, `skills`, `hooks`, `mcp` |
+| Polis | `polis_core` (board, journals, memory, CVs, identities), `tool_memory`, `orchestrator`, `telemetry` |
+| Business | `gst_agents` (synthetic GST reconciliation) |
+| Interfaces | `polis` CLI, `web` UI, `polis.sdk` |
+
+Profiles: `headless`, `gst`, `web`, `test` (scripted model, no network).
+Swap a part: `--patch llm=polis.plugins.llm_scripted`, disable one:
+`--patch tool_web=off`, set a value: `--set guard.max_total_cost=5`.
+
+## Writing a plugin
+
+```python
+from dataclasses import dataclass
+from polis.kernel import Plugin, Tool
+
+class Plugin(Plugin):
+    name = "hello"
+    requires = ("tools",)
+
+    @dataclass
+    class Config:
+        greeting: str = "hello"
+
+    def setup(self):
+        tool = Tool("greet", "Greet someone.", {"type": "object",
+                    "properties": {"who": {"type": "string"}}, "required": ["who"]},
+                    lambda args, inv: f"{self.config.greeting}, {args['who']}")
+        self.ctx.effect(self.ctx.tools.register(tool))        # undone on unload
+        self.ctx.on("agent/pre-step", lambda agent, step: None)
+```
+
+Load it with `--patch hello=mypkg.hello`. See the built-in
+`plugin-development` skill for more.
+
+## SDK
+
+```python
+from polis.sdk import Polis
+
+async with Polis(profile="headless") as p:
+    result = await p.run("find every TODO and group them by file", agent="explorer")
+    report = await p.swarm("reconcile November for every supplier", workers=30)
+```
+
+## Status and next steps
+
+* Real-model runs: the DeepSeek and Anthropic adapters are tested against
+  local fake servers only; no paid call was made while building this.
+* The board is one SQLite file (single writer). Next: shard it by task group
+  for the 1,000-agent stage, then 100,000 to 1 million sleeping identities.
+* Memory writes land before the verifier's verdict and are made idempotent
+  per task; staging them until the verdict is planned.
+

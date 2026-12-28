@@ -56,8 +56,20 @@ EVENTS = {
     # subagents
     "subagent/spawn": "waterfall(SpawnRequest) -> SpawnRequest",
     "subagent/finished": "emit(parent_session_id, AgentResult)",
-    # board (polis core)
+    # board (polis core) and orchestrator
     "board/event": "emit(dict) for claims, commits, rejections",
+    "orchestrator/progress": "emit(dict) run progress: posted, claimed, submitted, verdict, lost ...",
+    # status and notifications emitted by plugins
+    "agent/status": "emit(agent, status) on every status change",
+    "approval/decision": "emit(ApprovalRequest, Decision)",
+    "tools/called": "emit(ToolInvocation, ToolResult, seconds)",
+    "cost/recorded": "emit(scope, model, Usage)",
+    "context/compacted": "emit(agent, info)",
+    "fs/changed": "emit(path, agent_id) after a file tool writes",
+    "settings/changed": "emit(key, value)",
+    "harness/ready": "serial(harness) after every plugin loaded",
+    "harness/stopping": "serial(harness) before plugins unload",
+    "plugin/loaded": "emit(name) after each plugin loads",
 }
 
 
@@ -235,7 +247,8 @@ class PolisCore(Protocol):
     registry: Any
     board: Any
     memory: Any
-    journal: Any
+    journal: Any   # callable facade: ``await polis.journal(identity, lease, kind, body)``
+                   # appends; ``.entries/.verify/.resume`` read (polis.journal.Journal)
     cv: Any
     async def identity_for(self, agent: Agent) -> Any: ...
     # -> polis.identity.Session; creates a root identity for depth-0 agents and
@@ -253,7 +266,6 @@ class PolisCore(Protocol):
     async def memory_put(self, identity: Any, lease: Any, key: str, value: Any,
                          expected_version: int, source: Any) -> Any: ...
     async def memory_latest(self, prefix: str) -> dict: ...
-    async def journal(self, identity: Any, lease: Any, kind: str, body: Any) -> dict: ...
     def counts(self) -> dict: ...
 
 
