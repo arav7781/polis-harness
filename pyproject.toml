@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "polis-harness"
+version = "0.1.0"
+description = "A harness where many agents coordinate without losing or corrupting work, and remember across crashes and months."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=41"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["polis"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
