@@ -60,8 +60,10 @@ generated; never put real taxpayer data in this harness.
 
 ## Run it
 
+From the repository root (Python 3.10+; the only dependency is `cryptography`):
+
 ```bash
-pip install -e '.[dev]'
+pip install cryptography pytest     # or: pip install -e '.[dev]'
 pytest                              # 42 tests, about 15 seconds
 python -m polis.demo                # Polis: 16 worker processes, faults injected
 python -m polis.demo --naive        # the same run on plain locks
