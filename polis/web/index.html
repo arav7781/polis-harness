@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Polis</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">◆</span> Polis</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-view="chat" role="tab" aria-selected="true">Chat</button>
+      <button class="tab" data-view="board" role="tab" aria-selected="false">Board</button>
+      <button class="tab" data-view="agents" role="tab" aria-selected="false">Agents</button>
+    </nav>
+    <div class="meta">
+      <span id="approval-badge" class="badge warn hidden" title="Pending approvals">0</span>
+      <span id="model" class="pill" title="Model">model</span>
+      <span id="conn" class="conn" title="Live updates"><span class="dot"></span><span id="conn-label">connecting</span></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <button id="new-session" class="btn primary block">+ New session</button>
+      <input id="filter" class="filter" type="search" placeholder="Filter sessions" aria-label="Filter sessions">
+      <div id="approval-tray" class="tray hidden"></div>
+      <ul id="sessions" class="sessions" aria-label="Sessions"></ul>
+      <div class="sidebar-foot"><span id="workspace" class="muted mono small"></span></div>
+    </aside>
+
+    <main class="main">
+      <section id="view-chat" class="view active">
+        <div class="chat-head">
+          <div>
+            <div id="session-title" class="title">New session</div>
+            <div id="session-sub" class="muted small"></div>
+          </div>
+          <div class="usage" id="usage" title="Usage for this session"></div>
+        </div>
+        <div id="transcript" class="transcript" aria-live="polite">
+          <div class="empty" id="empty">
+            <div class="empty-logo">◆</div>
+            <h2>What should the agents work on?</h2>
+            <p class="muted">Start a session below. Tool calls, subagents and approvals stream in live.</p>
+          </div>
+        </div>
+        <form id="composer" class="composer" autocomplete="off">
+          <textarea id="prompt" rows="2" placeholder="Ask an agent… (Enter to send, Shift+Enter for a new line)" aria-label="Prompt"></textarea>
+          <div class="composer-bar">
+            <label class="muted small" for="preset">Agent</label>
+            <select id="preset" aria-label="Agent preset"></select>
+            <span id="status" class="status muted small"></span>
+            <span class="spacer"></span>
+            <button type="button" id="cancel" class="btn danger hidden">Cancel</button>
+            <button type="submit" id="send" class="btn primary">Send</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-board" class="view">
+        <div class="board-head">
+          <h2>Board</h2>
+          <button id="board-refresh" class="btn">Refresh</button>
+        </div>
+        <div id="board-unavailable" class="muted hidden">The Polis core (service <code>polis</code>) is not loaded.</div>
+        <div id="counts" class="counts"></div>
+        <div class="board-grid">
+          <div class="card">
+            <h3>Recent tasks</h3>
+            <div class="table-wrap">
+              <table class="tasks">
+                <thead><tr><th>Task</th><th>Type</th><th>State</th><th>Agent</th><th>Fence</th><th>Updated</th></tr></thead>
+                <tbody id="tasks"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Live board events</h3>
+            <ul id="board-events" class="events-log"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-agents" class="view">
+        <div class="board-head"><h2>Agents</h2><button id="agents-refresh" class="btn">Refresh</button></div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="tasks">
+              <thead><tr><th>Agent</th><th>Preset</th><th>Status</th><th>Steps</th><th>Tokens</th><th>Cost</th><th></th></tr></thead>
+              <tbody id="agents"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="auth" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <h2>Sign in to this Polis</h2>
+      <p>This UI needs the access token printed in the terminal where Polis started.</p>
+      <p class="muted">Open the full URL shown there, like <code>http://127.0.0.1:3080/?token=…</code></p>
+    </div>
+  </div>
+</body>
+</html>
