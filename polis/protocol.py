@@ -105,6 +105,10 @@ class Bus:
                 return {"ok": True, "lease": {"task_id": lease.task_id, "fence": lease.fence,
                                               "expires": lease.expires, "type": lease.task_type,
                                               "payload": lease.payload}}
+            if env.kind == "memory_get":
+                f = self.memory.get(b["key"], b.get("version"))
+                return {"ok": True, "fact": None if f is None else {"version": f.version, "value": f.value,
+                                                                    "source": f.source}}
             lease = self._lease(env, p)
             if env.kind == "heartbeat":
                 nl = self.board.heartbeat(p, lease)  # type: ignore[arg-type]
@@ -122,10 +126,6 @@ class Bus:
                     return {"ok": False, "reason": "conflict",
                             "current": None if cur is None else {"version": cur.version, "value": cur.value}}
                 return {"ok": True, "version": f.version}
-            if env.kind == "memory_get":
-                f = self.memory.get(b["key"], b.get("version"))
-                return {"ok": True, "fact": None if f is None else {"version": f.version, "value": f.value,
-                                                                    "source": f.source}}
             if env.kind == "journal":
                 e = self.journal.append(p, lease, b["kind"], b["body"])  # type: ignore[arg-type]
                 return {"ok": True, "seq": e["seq"]}

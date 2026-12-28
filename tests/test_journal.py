@@ -54,3 +54,15 @@ def test_tampering_breaks_the_chain(store, reg, board, tmp_path):
     assert not j.verify("t1")
     with pytest.raises(ValueError):
         j.resume("t1")
+
+
+def test_failed_verdict_discards_the_checkpoint(store, reg, board):
+    j = Journal(store, board)
+    a = worker(reg, "a")
+    board.post("x", {}, task_id="t1")
+    la = board.claim(a)
+    j.append(a, la, "checkpoint", {"result": "wrong"})
+    with store.tx() as c:
+        j.append_system(c, "t1", "verifier", 1, la.fence, "verdict", {"passed": False})
+    r = j.resume("t1")
+    assert r["checkpoint"] is None and r["holders"] == [("a", 1)]

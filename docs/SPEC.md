@@ -119,6 +119,12 @@ current value in hand, and recorded as a new version that cites both.
 Because memory lives in the database, it survives every agent crash, every
 restart of the harness, and runs that span months of business data.
 
+**Writes before the verdict.** In v0.1 a task's memory write lands before the
+verifier has checked the task. Task writes are therefore required to be
+idempotent per task: a retry first undoes what earlier attempts of the same
+task wrote, so a failed or crashed attempt leaves no lasting mark once the
+task passes. Staging writes until the verdict is planned.
+
 ## 4. Protocol (only what coordination and memory need)
 
 Agents never chat freely. Every message is a typed envelope:
@@ -131,6 +137,14 @@ sender's capabilities do not allow. Accepted messages that concern a task are
 appended to that task's journal, so the journal is also a replayable record of
 the conversation. Large results are passed by reference (a memory key and
 version), never copied.
+
+**Transport.** Workers never open the store. They send envelopes to the
+board server, one JSON object per line over TCP, and the server is the only
+process that runs transactions. A worker frozen or killed at any point can
+therefore never be holding a database lock. Waking is the one unsigned
+request: the worker sends the public key it just made, with a wake ticket
+(an HMAC of the agent id under the server's secret) from the process that
+launched it.
 
 ## 5. The agent CV
 

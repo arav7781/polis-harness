@@ -90,7 +90,11 @@ def caps_within(child: Iterable[str], parent: Iterable[str]) -> bool:
     return True
 
 
-def _pub_bytes(key: Ed25519PrivateKey) -> bytes:
+def new_key() -> Ed25519PrivateKey:
+    return Ed25519PrivateKey.generate()
+
+
+def pub_bytes(key: Ed25519PrivateKey) -> bytes:
     return key.public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw
     )
@@ -158,6 +162,12 @@ class Registry:
     def wake(self, agent_id: str) -> Session:
         """Start a new epoch. Every earlier epoch of this identity is now dead."""
         key = Ed25519PrivateKey.generate()
+        p = self.wake_with_key(agent_id, pub_bytes(key))
+        return Session(p.agent_id, p.epoch, p.role, p.caps, key)
+
+    def wake_with_key(self, agent_id: str, pubkey: bytes) -> Principal:
+        """Wake for a process that made its own key pair (the private key
+        never leaves that process). Used by the board server."""
         with self.store.tx() as c:
             row = c.execute("SELECT * FROM identities WHERE agent_id=?", (agent_id,)).fetchone()
             if row is None:
@@ -168,11 +178,11 @@ class Registry:
                 raise IdentityError(f"{agent_id} is past its deadline")
             epoch = row["epoch"] + 1
             c.execute("UPDATE identities SET epoch=?, pubkey=? WHERE agent_id=?",
-                      (epoch, _pub_bytes(key), agent_id))
+                      (epoch, pubkey, agent_id))
             c.execute("INSERT INTO epoch_keys(agent_id, epoch, pubkey, woken_at) VALUES (?,?,?,?)",
-                      (agent_id, epoch, _pub_bytes(key), self.store.now()))
+                      (agent_id, epoch, pubkey, self.store.now()))
             self.store.event(c, "wake", agent_id, epoch)
-        return Session(agent_id, epoch, row["role"], frozenset(json.loads(row["caps"])), key)
+        return Principal(agent_id, epoch, row["role"], frozenset(json.loads(row["caps"])))
 
     # -- checks used by every other module ----------------------------------
     def _current(self, c: sqlite3.Connection, s: Session) -> sqlite3.Row:

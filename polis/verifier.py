@@ -72,6 +72,8 @@ class Verifier:
         for e in rows:
             d = json.loads(e["detail"])
             outcome = "stale" if e["kind"] == "stale_rejected" else "over_budget"
+            if outcome == "stale" and d.get("op") != "submit":
+                continue  # a zombie's heartbeat or memory write; its commit is what counts
             with self.store.tx() as c:
                 self.cv.record(c, self.session, e["agent_id"], e["task_id"], d.get("task_type"), outcome,
                                d.get("cost", 0.0), event_id=e["id"])

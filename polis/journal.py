@@ -96,10 +96,14 @@ class Journal:
         for e in entries:
             if e["kind"] == "checkpoint":
                 checkpoint, after = e, []
+            elif e["kind"] == "verdict" and not e["body"].get("passed"):
+                checkpoint, after = None, []  # the verifier rejected that work: start clean
             else:
                 after.append(e)
         return {
             "checkpoint": checkpoint["body"] if checkpoint else None,
+            "checkpoint_fence": checkpoint["fence"] if checkpoint else None,
             "steps": [{"kind": e["kind"], "body": e["body"], "by": e["agent_id"]} for e in after],
-            "holders": sorted({(e["agent_id"], e["fence"]) for e in entries}, key=lambda x: x[1]),
+            "holders": sorted({(e["agent_id"], e["fence"]) for e in entries if e["kind"] != "verdict"},
+                              key=lambda x: x[1]),
         }
