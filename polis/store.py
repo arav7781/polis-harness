@@ -38,6 +38,14 @@ CREATE TABLE IF NOT EXISTS identities (
     created_at REAL NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS epoch_keys (
+    agent_id TEXT NOT NULL,
+    epoch    INTEGER NOT NULL,
+    pubkey   BLOB NOT NULL,
+    woken_at REAL NOT NULL,
+    PRIMARY KEY (agent_id, epoch)
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     task_id       TEXT PRIMARY KEY,
     type          TEXT NOT NULL,

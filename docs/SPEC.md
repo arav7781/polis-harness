@@ -69,8 +69,9 @@ only if all hold, in one transaction:
 2. the lease has not expired,
 3. the submitting epoch is the identity's current epoch.
 
-Otherwise the commit is **rejected as fenced**, counted, and written to the
-agent's journal and the CV log as a stale attempt. A zombie that wakes after
+Otherwise the commit is **rejected as fenced** and recorded as a board event.
+The verifier copies each such event into the agent's CV as a stale attempt,
+since only the verifier writes CVs. A zombie that wakes after
 its lease was reassigned therefore cannot overwrite newer work.
 
 **Idempotence.** Submitting the same result (same SHA-256) under the same
@@ -136,7 +137,8 @@ version), never copied.
 Each identity has a CV that **only the verifier writes**. The CV log is
 append-only and each entry is signed by the verifier:
 `agent_id, task_id, task_type, outcome (pass|fail|stale|over_budget), cost,
-verifier_id, at`.
+verifier_id, verifier_epoch, at`. Every wake-up key is kept in `epoch_keys`, so
+entries signed by an earlier verifier epoch can still be checked.
 
 Derived per agent and task type: attempted, passed, pass rate, cost per passed
 task, rejected (stale) commits, budget overruns.

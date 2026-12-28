@@ -35,24 +35,33 @@ class IdentityError(Exception):
 
 
 @dataclass
-class Session:
+class Principal:
+    """Who is acting: an identity at one epoch, with its capabilities.
+
+    The board, memory and journal only need this. The message bus builds one
+    from a verified envelope; a live process holds a full ``Session``."""
+
+    agent_id: str
+    epoch: int
+    role: str
+    caps: frozenset
+
+    def can(self, cap: str) -> bool:
+        return has_cap(self.caps, cap)
+
+
+@dataclass
+class Session(Principal):
     """What a live process holds while acting for an identity.
 
     The private key never touches the store, and never needs to be shown to a
     model: the harness signs on the agent's behalf.
     """
 
-    agent_id: str
-    epoch: int
-    role: str
-    caps: frozenset
-    _key: Ed25519PrivateKey = field(repr=False)
+    _key: Ed25519PrivateKey = field(repr=False, default=None)  # type: ignore[assignment]
 
     def sign(self, data: bytes) -> bytes:
         return self._key.sign(data)
-
-    def can(self, cap: str) -> bool:
-        return has_cap(self.caps, cap)
 
 
 def has_cap(caps: Iterable[str], cap: str) -> bool:
@@ -160,6 +169,8 @@ class Registry:
             epoch = row["epoch"] + 1
             c.execute("UPDATE identities SET epoch=?, pubkey=? WHERE agent_id=?",
                       (epoch, _pub_bytes(key), agent_id))
+            c.execute("INSERT INTO epoch_keys(agent_id, epoch, pubkey, woken_at) VALUES (?,?,?,?)",
+                      (agent_id, epoch, _pub_bytes(key), self.store.now()))
             self.store.event(c, "wake", agent_id, epoch)
         return Session(agent_id, epoch, row["role"], frozenset(json.loads(row["caps"])), key)
 
@@ -170,6 +181,13 @@ class Registry:
     def get(self, agent_id: str) -> Optional[sqlite3.Row]:
         return self.store._conn().execute(
             "SELECT * FROM identities WHERE agent_id=?", (agent_id,)).fetchone()
+
+    def pubkey(self, agent_id: str, epoch: int) -> Optional[bytes]:
+        """The public key an identity used at a given epoch (for checking old
+        signatures, such as CV entries written by an earlier verifier epoch)."""
+        row = self.store._conn().execute(
+            "SELECT pubkey FROM epoch_keys WHERE agent_id=? AND epoch=?", (agent_id, epoch)).fetchone()
+        return bytes(row[0]) if row else None
 
     def children(self, agent_id: str) -> list[str]:
         return [r[0] for r in self.store._conn().execute(
@@ -224,7 +242,7 @@ class Registry:
             return out
 
 
-def check_current(store: Store, c: sqlite3.Connection, s: Session) -> sqlite3.Row:
+def check_current(store: Store, c: sqlite3.Connection, s: Principal) -> sqlite3.Row:
     """Raise unless ``s`` is the live epoch of an active identity."""
     row = c.execute("SELECT * FROM identities WHERE agent_id=?", (s.agent_id,)).fetchone()
     if row is None:
