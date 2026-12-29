@@ -82,3 +82,7 @@ that late filings were carried over. A result that does not tie out fails.
 * Forgetting the pending map from earlier months (credit is lost).
 * Clearing a pending entry from the **same** month.
 * Writing memory without `expected_version`, or with a stale one.
+
+## Shared definitions (Lex)
+
+When the `lex_get` tool is available, call `lex_get("gst/classify")` before labelling. It pins the governed rules for this task, and the verifier checks your labels with the same versions. If a rule looks wrong, propose a fix with `lex_propose` instead of working around it.

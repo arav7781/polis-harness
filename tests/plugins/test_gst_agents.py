@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import types
 
@@ -371,3 +372,118 @@ def test_swarm_demo_real_without_key(monkeypatch, capsys):
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     assert swarm_demo.main(["--model", "real"]) == 2
     assert "DEEPSEEK_API_KEY" in capsys.readouterr().out
+
+
+# -- Lex: one source of truth for the business rules ------------------------------
+
+async def setup_lex(polis, **cfg):
+    """tools + polis + the real lex plugin, then the gst plugin (which seeds the pack)."""
+    lexplug = pytest.importorskip("polis.plugins.lex")
+    pytest.importorskip("polis.lex.runtime")
+    tools = SimpleTools()
+    ctx = await make_ctx(tools=tools, polis=polis)
+    await ctx.plugin(lexplug.Plugin, lexplug.Config(prompt=False))
+    child = await ctx.plugin(GA.Plugin, GA.Plugin.Config(**cfg))
+    return ctx, tools, child.instance
+
+
+def test_lex_check_catches_wrong_label_and_records_use(core):
+    async def go():
+        ctx, _, _ = await setup_lex(core)
+        store = ctx.lex.store
+        assert store.get("gst/classify") is not None and store.get("gst/classify").tier == "governed"
+        data = ctx.gst.load_dataset(seed=5, suppliers=3, months=2)
+        check = ctx.gst.checks()["gst.reconcile"]
+        g, p = data["suppliers"][0], data["periods"][0]
+        payload = dict(data["tasks"][(g, p)], task_id="run1:" + G.task_id(g, p))
+        result, _ = G.reconcile(data["tasks"][(g, p)], {})
+        assert check(payload, {"output": json.dumps(result)}) == (True, "ties out, every invoice justified")
+        uses = {(u["agent_id"], u["key"], u["version"], u["purpose"]) for u in store.uses(task_id=payload["task_id"])}
+        assert ("verifier", "gst/classify", 1, "check") in uses
+        assert ("verifier", "gst/amount_tolerance", 1, "check") in uses
+        inv = next(iter(result["labels"]))
+        wrong = dict(result, labels=dict(result["labels"], **{inv: "amount_mismatch" if result["labels"][inv] != "amount_mismatch" else "matched"}))
+        ok, why = check(payload, {"output": json.dumps(wrong)})
+        assert not ok and "gst/classify@1" in why and inv in why
+    asyncio.run(go())
+
+
+def test_lex_rule_change_moves_the_verifier(core):
+    """The verifier follows the active governed rule, not a private copy of it."""
+    async def go():
+        ctx, _, _ = await setup_lex(core)
+        store = ctx.lex.store
+        data = ctx.gst.load_dataset(seed=7, suppliers=12, months=2)
+        check = ctx.gst.checks()["gst.reconcile"]
+        key = next(k for k, pl in sorted(data["tasks"].items())
+                   if "amount_mismatch" in G.reconcile(pl, {})[0]["labels"].values())
+        result, _ = G.reconcile(data["tasks"][key], {})
+        assert check(data["tasks"][key], result)[0]
+        tol = store.get("gst/amount_tolerance")
+        wide = copy.deepcopy(tol)
+        wide.spec = dict(tol.spec, value=1e12)
+        wide.status = "active"
+        store.put(wide, tol.version, "human:test")
+        ok, why = check(data["tasks"][key], result)
+        assert not ok and "gst/classify" in why and "'matched'" in why
+    asyncio.run(go())
+
+
+def test_scripted_worker_pins_lex_and_passes(core):
+    async def go():
+        ctx, tools, plug = await setup_lex(core)
+        svc, store = ctx.gst, ctx.lex.store
+        data = svc.load_dataset(seed=9, suppliers=4, months=2)
+        llm = FakeLLM(fn=plug.worker_policy)
+        check = svc.checks()["gst.reconcile"]
+        ident = worker_identity(core)
+        for p in data["periods"]:
+            for t in svc.tasks_for_month(p):
+                core.board.post(t["type"], t["payload"], task_id=t["id"], deps=t["deps"])
+        n = 0
+        while True:
+            lease = core.board.claim(ident)
+            if lease is None:
+                break
+            agent = FakeAgent(ident, lease)
+            out = await run_agent(tools, llm, agent, f"Task {lease.task_id}. Answer with the result JSON.")
+            ok, why = check(dict(lease.payload, task_id=lease.task_id), {"output": out})
+            assert ok, why
+            core.board.submit(ident, lease, {"output": out})
+            with core.store.tx() as c:
+                core.board.settle(c, lease.task_id, lease.fence, True)
+            n += 1
+            first = [c for m in agent.session.messages() if m.role == "assistant" for c in m.tool_calls][:3]
+            assert [c.name for c in first] == ["gst_task_data", "gst_pending_get", "lex_get"]
+            assert first[2].arguments == {"key": "gst/classify"}
+            pins = {(u["key"], u["version"]) for u in store.uses(task_id=lease.task_id) if u["agent_id"] != "verifier"}
+            assert ("gst/classify", 1) in pins
+        assert n == 8
+        assert G.memory_errors(data, core.memory.latest("gst/")) == []
+    asyncio.run(go())
+
+
+def test_scripted_worker_follows_the_pinned_lex_rule(core):
+    """With a stricter governed tolerance the worker's labels change with it."""
+    async def go():
+        ctx, tools, plug = await setup_lex(core)
+        store = ctx.lex.store
+        data = ctx.gst.load_dataset(seed=7, suppliers=12, months=1)
+        tol = store.get("gst/amount_tolerance")
+        wide = copy.deepcopy(tol)
+        wide.spec = dict(tol.spec, value=1e12)
+        wide.status = "active"
+        store.put(wide, tol.version, "human:test")
+        g, p = next(k for k, pl in sorted(data["tasks"].items())
+                    if "amount_mismatch" in G.reconcile(pl, {})[0]["labels"].values())
+        core.board.post("gst.reconcile", data["tasks"][(g, p)], task_id=G.task_id(g, p))
+        ident = worker_identity(core)
+        lease = core.board.claim(ident)
+        agent = FakeAgent(ident, lease)
+        out = await run_agent(tools, FakeLLM(fn=plug.worker_policy), agent, f"Task {lease.task_id}")
+        res = GA.extract_result(out)
+        assert "amount_mismatch" not in res["labels"].values()
+        assert not GA.validate_result(res, lease.payload)  # totals tie out under the new rule
+        ok, why = ctx.gst.checks()["gst.reconcile"](lease.payload, {"output": out})
+        assert not ok and "misclassified" in why  # lex agrees with the worker; the ground truth does not
+    asyncio.run(go())
