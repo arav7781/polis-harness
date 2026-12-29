@@ -45,7 +45,7 @@ arithmetic, comparisons, `and/or/not`, `x if c else y`, list/generator
 comprehensions with `if`, and calls to a fixed set of functions:
 `sum count min max avg abs round len int float str lower upper strip
 replace startswith endswith contains matches(s, regex) re_sub(pattern, repl, s)
-coalesce(a, b, ...) any all sorted distinct get(d, key, default)`
+coalesce(a, b, ...) any all sorted distinct get(d, key, default) days_between(a, b)`
 and `use("domain/name", *args)`, which evaluates another definition at its
 pinned version (that is how `depends_on` is found). No attribute starting
 with `_`, no imports, no lambdas, a step limit and a size limit.
@@ -100,7 +100,8 @@ evidence (e.g. real rows from the data).
   expressions parse, `depends_on` exist and are active, examples pass,
   conflicts with the active version of the same key and with active
   definitions sharing a synonym (evidence on samples).
-* `queue(domain=None)`: proposals waiting for a steward.
+* `queue(domain=None)`: every proposal waiting for a steward, including
+  competing proposals for the same key, each with its check report.
 * `approve(key, version, steward, note="", force=False) -> ImpactReport`:
   only identities or people holding the `lex:steward` capability (people:
   `"human:<name>"`); requires a passing check unless `force`; activates as
@@ -134,3 +135,18 @@ these definitions, so agents and checker share one source of truth.
 `polis/lex/discovery.py` mines learned facts from finished work (for
 example a supplier's invoice-number formats and how often it files late)
 and proposes them as `learned` definitions.
+
+## Try it
+
+```bash
+python -m polis.lex_demo                       # the full story, scripted model, about 3 s
+polis --profile gst lex list                   # the governed GST definitions
+polis --profile gst lex eval gst/normalise_invoice --input '{"s": "inv/42"}'
+polis --profile gst lex search "invoice amount tolerance"
+python -m polis.lex.mcp_server --db .polis/polis.db --packs gst   # for outside agents
+```
+
+Notes on behaviour: a conflict does not fail a check (a change in meaning is
+exactly what a steward decides on), but it stops auto-activation. Examples of
+terms, concepts and relations are illustrations and are not run. Facts about
+different subjects never count as competing definitions.

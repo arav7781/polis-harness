@@ -35,13 +35,14 @@ TOOLS = [
 
 POLIS = [
     {"id": "polis_core", "use": "polis.plugins.polis_core"},   # board, memory, journal, CV, verifier
+    {"id": "lex", "use": "polis.plugins.lex"},                 # shared, versioned business definitions
     {"id": "tool_memory", "use": "polis.plugins.tool_memory"}, # memory + journal tools for agents
     {"id": "orchestrator", "use": "polis.plugins.orchestrator"},  # planner -> board -> workers -> verifier
     {"id": "telemetry", "use": "polis.plugins.telemetry"},
 ]
 
 GST = [
-    {"id": "gst", "use": "polis.plugins.gst_agents"},
+    {"id": "gst", "use": "polis.plugins.gst_agents"},          # seeds the GST Lex pack when lex is loaded
 ]
 
 WEB = [
