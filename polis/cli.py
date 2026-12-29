@@ -8,6 +8,26 @@
     polis swarm "reconcile March" --workers 32  # planner -> board -> workers
     polis web [--port 8765]
     polis demo [--naive ...]                    # the process-level crash demo
+    polis version [--short] | polis --version   # version, python, profile (+ plugins with --json)
+    polis mascot [--png PATH] [--svg PATH]      # Glaux, the Polis owl (polis.mascot)
+
+Lex, the shared business definitions (docs/LEX.md; needs the ``lex`` service)::
+
+    polis lex list [--domain D] [--kind K] [--tier T] [--all]
+    polis lex search QUERY [-k N]
+    polis lex show KEY [--version V] [--history]
+    polis lex eval KEY --input JSON|@FILE [--version V]
+    polis lex propose FILE.json [--rationale TEXT]       # author human:<os user>
+    polis lex queue
+    polis lex approve KEY VERSION [--note TEXT]          # steward human:<os user>; prints the impact
+    polis lex reject KEY VERSION --reason TEXT
+    polis lex impact KEY OLD NEW [--reopen]
+    polis lex lineage KEY
+    polis lex export [--domain D] [-o FILE]
+    polis lex import FILE
+    polis lex seed PACK                                  # polis.lex.packs.<PACK>.seed
+
+``polis`` with no command prints the banner and the help (exit 2).
 
 Global options may come before or after the command::
 
@@ -32,12 +52,17 @@ from __future__ import annotations
 import argparse
 import asyncio
 import dataclasses
+import getpass
+import importlib
 import inspect
 import json
 import logging
+import os
+import platform
 import signal
 import sys
 import threading
+import time
 from typing import Any, Awaitable, Callable, Optional, TextIO
 
 from .kernel import Harness
@@ -155,8 +180,11 @@ def _add_globals(p: argparse.ArgumentParser, sub: bool) -> None:
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="polis", description="Polis: a plugin-first agent harness")
     _add_globals(ap, sub=False)
+    ap.add_argument("--version", dest="show_version", action="store_true",
+                    help="print the version and exit (same as `polis version`)")
+    ap.add_argument("--short", dest="short", action="store_true", default=False, help=argparse.SUPPRESS)
     sp = ap.add_subparsers(dest="command", metavar="COMMAND")
-    sp.required = True
+    sp.required = False  # no command: banner + help, exit 2 (see main)
 
     def cmd(name: str, help: str, **kw: Any) -> argparse.ArgumentParser:
         p = sp.add_parser(name, help=help, description=help, **kw)
@@ -197,7 +225,84 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=None, metavar="N")
 
     cmd("demo", "the process-level crash and freeze demo (polis.demo)", add_help=False)
+
+    p = cmd("version", "print the version, python and profile")
+    p.add_argument("--short", action="store_true", default=argparse.SUPPRESS,
+                   help="only the version string")
+
+    p = cmd("mascot", "show Glaux, the Polis owl; write it as PNG or SVG")
+    p.add_argument("--png", default=None, metavar="PATH", help="write a PNG (transparent background)")
+    p.add_argument("--svg", default=None, metavar="PATH", help="write an SVG (one rect per pixel)")
+    p.add_argument("--scale", type=int, default=16, metavar="N", help="PNG/SVG pixels per sprite pixel")
+    p.add_argument("--banner", action="store_true", help="the owl with the wordmark and tagline")
+    p.add_argument("--no-color", dest="no_color", action="store_true", help="plain ASCII")
+
+    _add_lex_parser(cmd)
     return ap
+
+
+def _add_lex_parser(cmd: Callable[..., argparse.ArgumentParser]) -> None:
+    p = cmd("lex", "shared business definitions: list, search, eval, propose, review (docs/LEX.md)")
+    lsp = p.add_subparsers(dest="lex_command", metavar="ACTION")
+    lsp.required = True
+
+    q = lsp.add_parser("list", help="definitions, latest version per key")
+    q.add_argument("--domain", default=None, metavar="D")
+    q.add_argument("--kind", default=None, metavar="K")
+    q.add_argument("--tier", default=None, metavar="T", help="learned | verified | governed (or bronze/silver/gold)")
+    q.add_argument("--all", action="store_true", help="every status, not only active")
+
+    q = lsp.add_parser("search", help="search definitions (BM25, tier and outcome boosted)")
+    q.add_argument("query", nargs="+")
+    q.add_argument("-k", type=int, default=10, metavar="N", help="how many (default 10)")
+
+    q = lsp.add_parser("show", help="one definition")
+    q.add_argument("key")
+    q.add_argument("--version", dest="def_version", type=int, default=None, metavar="V")
+    q.add_argument("--history", action="store_true", help="every version of the key")
+
+    q = lsp.add_parser("eval", help="evaluate a definition on an input")
+    q.add_argument("key")
+    q.add_argument("--input", required=True, metavar="JSON", help="the environment as JSON, or @FILE")
+    q.add_argument("--version", dest="def_version", type=int, default=None, metavar="V")
+
+    q = lsp.add_parser("propose", help="propose a definition from a JSON file (runs the checks)")
+    q.add_argument("file", metavar="FILE.json")
+    q.add_argument("--rationale", default="", metavar="TEXT")
+
+    lsp.add_parser("queue", help="proposals waiting for a steward")
+
+    q = lsp.add_parser("approve", help="approve a proposal as a steward; prints the impact")
+    q.add_argument("key")
+    q.add_argument("version", type=int)
+    q.add_argument("--note", default="", metavar="TEXT")
+    q.add_argument("--force", action="store_true", help="approve even when the checks fail")
+
+    q = lsp.add_parser("reject", help="reject a proposal as a steward")
+    q.add_argument("key")
+    q.add_argument("version", type=int)
+    q.add_argument("--reason", required=True, metavar="TEXT")
+
+    q = lsp.add_parser("impact", help="what changes between two versions")
+    q.add_argument("key")
+    q.add_argument("old", type=int)
+    q.add_argument("new", type=int)
+    q.add_argument("--reopen", action="store_true", help="send tasks that used OLD back for re-verification")
+
+    q = lsp.add_parser("lineage", help="sources, dependencies and dependants of a definition")
+    q.add_argument("key")
+
+    q = lsp.add_parser("export", help="definitions as JSON")
+    q.add_argument("--domain", default=None, metavar="D")
+    q.add_argument("-o", "--output", default=None, metavar="FILE")
+
+    q = lsp.add_parser("import", help="import definitions exported as JSON")
+    q.add_argument("file")
+    q.add_argument("--status", default=None, help="status for imported versions (store default)")
+    q.add_argument("--tier", default=None, help="tier for imported versions (store default)")
+
+    q = lsp.add_parser("seed", help="seed a definition pack (polis.lex.packs.<PACK>)")
+    q.add_argument("pack")
 
 
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
@@ -844,9 +949,592 @@ async def cmd_web(h: Harness, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+# -- version and mascot (no harness start) --------------------------------------------
+
+def _version() -> str:
+    from . import __version__
+    return __version__
+
+
+def version_info(args: argparse.Namespace, factory: Optional[HarnessFactory] = None) -> dict:
+    """``{"version", "python", "profile", "plugins"}``: the plugin rows of the
+    profile, read from the harness the factory builds (it is not started, so
+    no plugin runs and no model is called)."""
+    info: dict[str, Any] = {"version": _version(), "python": platform.python_version(),
+                            "profile": args.profile, "plugins": []}
+    if factory is not None:
+        try:
+            h = factory(args)
+            info["plugins"] = [{"id": r["id"], "module": r.get("use", "")}
+                               for r in h.rows if not r.get("disable")]
+        except Exception as e:
+            info["error"] = f"{type(e).__name__}: {e}"
+    return info
+
+
+def cmd_version(args: argparse.Namespace, factory: Optional[HarnessFactory] = None) -> int:
+    out = sys.stdout
+    if args.json:
+        dump_json(version_info(args, factory or default_harness_factory), out)
+        return EXIT_OK
+    if getattr(args, "short", False):
+        out.write(_version() + "\n")
+        return EXIT_OK
+    if _isatty(out):
+        from . import mascot
+        out.write(mascot.banner(_version(), stream=out) + "\n")
+    out.write(f"polis {_version()}\npython {platform.python_version()} ({platform.python_implementation()})\n"
+              f"profile {args.profile}\n")
+    out.flush()
+    return EXIT_OK
+
+
+def cmd_mascot(args: argparse.Namespace) -> int:
+    from . import mascot
+    out, err = sys.stdout, sys.stderr
+    if args.scale < 1:
+        err.write("polis: error: --scale must be at least 1\n")
+        return EXIT_USAGE
+    written = []
+    try:
+        if args.png:
+            written.append(mascot.write_png(args.png, args.scale))
+        if args.svg:
+            written.append(mascot.write_svg(args.svg, args.scale))
+    except OSError as e:
+        err.write(f"polis: cannot write the mascot: {e}\n")
+        return EXIT_FAIL
+    if args.json:
+        dump_json({"name": mascot.NAME, "width": mascot.WIDTH, "height": mascot.HEIGHT,
+                   "sprite": mascot.SPRITE, "written": written}, out)
+        return EXIT_OK
+    if args.banner:
+        out.write(mascot.banner(_version(), color=False if args.no_color else None, stream=out))
+    elif not written:
+        out.write(mascot.render_ansi(color=not args.no_color, stream=out))
+    for path in written:
+        out.write(f"wrote {path}\n")
+    out.flush()
+    return EXIT_OK
+
+
+def print_banner_and_help(out: Optional[TextIO] = None) -> None:
+    from . import mascot
+    out = out or sys.stdout
+    out.write(mascot.banner(_version(), stream=out) + "\n")
+    out.write(build_parser().format_help())
+    out.flush()
+
+
+# -- lex ---------------------------------------------------------------------------------
+
+TIER_ALIASES = {"bronze": "learned", "silver": "verified", "gold": "governed"}
+TIER_BADGES = {"governed": ("gold", (232, 185, 35)), "verified": ("silver", (190, 198, 208)),
+               "learned": ("bronze", (205, 127, 50))}
+LEX_HINT = ("the lex service is not loaded in this profile; add it with "
+            "--patch lex=polis.plugins.lex (or use a profile that has it)")
+
+
+def _who() -> str:
+    try:
+        name = getpass.getuser()
+    except Exception:
+        name = os.environ.get("USER") or os.environ.get("USERNAME") or "unknown"
+    return f"human:{name}"
+
+
+def _field(obj: Any, name: str, default: Any = None) -> Any:
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
+
+
+async def _maybe(value: Any) -> Any:
+    return await value if inspect.isawaitable(value) else value
+
+
+def _vlen(s: str) -> int:
+    n, i = 0, 0
+    while i < len(s):
+        if s[i] == "\x1b":
+            j = s.find("m", i)
+            i = len(s) if j < 0 else j + 1
+            continue
+        n += 1
+        i += 1
+    return n
+
+
+class LexView:
+    """Formatting for ``polis lex``: aligned tables, tier badges (coloured on
+    a terminal unless NO_COLOR is set)."""
+
+    def __init__(self, out: TextIO, color: bool) -> None:
+        self.out, self.color = out, color
+
+    def w(self, line: str = "") -> None:
+        self.out.write(line + "\n")
+
+    def style(self, text: str, code: str) -> str:
+        return f"\x1b[{code}m{text}\x1b[0m" if self.color else text
+
+    def badge(self, tier: Any) -> str:
+        tier = str(tier or "")
+        name, rgb = TIER_BADGES.get(tier, (tier or "?", (160, 160, 160)))
+        if not self.color:
+            return f"[{name}]"
+        return f"\x1b[1;38;2;{rgb[0]};{rgb[1]};{rgb[2]}m● {name}\x1b[0m"
+
+    def status(self, status: Any) -> str:
+        status = str(status or "")
+        code = {"active": "32", "proposed": "33", "rejected": "31", "deprecated": "2", "draft": "2"}.get(status)
+        return self.style(status, code) if code else status
+
+    def table(self, headers: list[str], rows: list[list[str]]) -> None:
+        widths = [max([_vlen(h)] + [_vlen(r[i]) for r in rows]) for i, h in enumerate(headers)]
+
+        def line(cells: list[str]) -> str:
+            parts = [c + " " * (widths[i] - _vlen(c)) if i < len(cells) - 1 else c
+                     for i, c in enumerate(cells)]
+            return "  ".join(parts).rstrip()
+        self.w(self.style(line(headers), "1") if self.color else line(headers))
+        for r in rows:
+            self.w(line(r))
+
+    def defs(self, defs: list[Any], scores: Optional[list[float]] = None) -> None:
+        headers = (["SCORE"] if scores is not None else []) + ["KEY", "KIND", "TIER", "V", "STATUS", "TITLE"]
+        rows = []
+        for i, d in enumerate(defs):
+            row = [str(_field(d, "key", "")), str(_field(d, "kind", "")), self.badge(_field(d, "tier")),
+                   str(_field(d, "version", "")), self.status(_field(d, "status")),
+                   _short(str(_field(d, "title", "")), 60)]
+            rows.append(([f"{scores[i]:.2f}"] if scores is not None else []) + row)
+        self.table(headers, rows)
+
+    def definition(self, d: Any, scores: Any = None) -> None:
+        key, ver = _field(d, "key", ""), _field(d, "version", "")
+        self.w(f"{self.style(f'{key}@{ver}', '1')}  {_field(d, 'title', '')}")
+        self.w(f"  kind      {_field(d, 'kind', '')}")
+        self.w(f"  tier      {self.badge(_field(d, 'tier'))} {_field(d, 'tier', '')}")
+        self.w(f"  status    {self.status(_field(d, 'status'))}")
+        self.w(f"  author    {_field(d, 'author', '') or '-'}")
+        reviewed = _field(d, "reviewed_by") or []
+        if reviewed:
+            self.w(f"  reviewed  {', '.join(map(str, reviewed))}")
+        created = _field(d, "created_at")
+        if isinstance(created, (int, float)) and created:
+            self.w(f"  created   {_when(created)}")
+        for label, name in (("synonyms", "synonyms"), ("depends", "depends_on")):
+            vals = _field(d, name) or []
+            if vals:
+                self.w(f"  {label:<9} {', '.join(map(str, vals))}")
+        if isinstance(scores, dict) and scores:
+            self.w("  scores    " + "  ".join(f"{k} {v:.2f}" if isinstance(v, float) else f"{k} {v}"
+                                          for k, v in scores.items()))
+        spec = _field(d, "spec") or {}
+        if spec:
+            self.w("  spec")
+            for k, v in spec.items():
+                vs = v if isinstance(v, str) else json.dumps(to_jsonable(v), ensure_ascii=False)
+                self.w(f"    {k}: {vs}")
+        body = (_field(d, "body") or "").strip()
+        if body:
+            self.w("")
+            for ln in body.splitlines():
+                self.w("  " + ln)
+        examples = _field(d, "examples") or []
+        if examples:
+            self.w("")
+            self.w(f"  examples ({len(examples)})")
+            for ex in examples:
+                self.w(f"    {_field(ex, 'name', '')}: {_short(json.dumps(to_jsonable(_field(ex, 'input', {})), ensure_ascii=False), 70)}"
+                       f" -> {json.dumps(to_jsonable(_field(ex, 'expect')), ensure_ascii=False)}")
+        sources = _field(d, "sources") or []
+        if sources:
+            self.w("  sources")
+            for src in sources:
+                note = _field(src, "note", "")
+                self.w(f"    {_field(src, 'kind', '')}: {_field(src, 'ref', '')}" + (f"  ({note})" if note else ""))
+
+    def history(self, versions: list[Any]) -> None:
+        rows = [[str(_field(d, "version", "")), self.status(_field(d, "status")), self.badge(_field(d, "tier")),
+                 str(_field(d, "author", "") or "-"), _when(_field(d, "created_at")),
+                 ", ".join(map(str, _field(d, "reviewed_by") or [])) or "-"] for d in versions]
+        self.table(["V", "STATUS", "TIER", "AUTHOR", "CREATED", "REVIEWED BY"], rows)
+
+    def check(self, r: Any) -> None:
+        ok = bool(_field(r, "ok"))
+        ref = f"{_field(r, 'key', '')}@{_field(r, 'version', '')}"
+        mark = self.style("✓ checks passed", "32") if ok else self.style("✗ checks failed", "31")
+        self.w(f"{mark}  {ref}")
+        for e in _field(r, "errors") or []:
+            self.w(f"  {self.style('error', '31')}: {e}")
+        for wn in _field(r, "warnings") or []:
+            self.w(f"  {self.style('warning', '33')}: {wn}")
+        exs = _field(r, "examples") or []
+        if exs:
+            passed = sum(1 for e in exs if _field(e, "ok"))
+            self.w(f"  examples: {passed}/{len(exs)} passed")
+            for e in exs:
+                if not _field(e, "ok"):
+                    detail = _field(e, "error") or (f"expected {json.dumps(to_jsonable(_field(e, 'expected')))}, "
+                                                    f"got {json.dumps(to_jsonable(_field(e, 'got')))}")
+                    self.w(f"    ✗ {_field(e, 'name', '')}: {detail}")
+        for c in _field(r, "conflicts") or []:
+            self.disagreement(c, "  conflict with ")
+
+    def disagreement(self, c: Any, prefix: str) -> None:
+        total, differ = int(_field(c, "total", 0) or 0), int(_field(c, "differ", 0) or 0)
+        rate = differ / total if total else 0.0
+        self.w(f"{prefix}{_field(c, 'other', '')}: {differ} of {total} samples differ ({rate:.0%})")
+        for ex in (_field(c, "examples") or [])[:5]:
+            inp = _field(ex, "input")
+            inp = inp if isinstance(inp, str) else json.dumps(to_jsonable(inp), ensure_ascii=False)
+            self.w(f"      {_short(inp, 60)}: "
+                   f"{json.dumps(to_jsonable(_field(ex, 'ours')))} vs {json.dumps(to_jsonable(_field(ex, 'theirs')))}")
+
+    def impact(self, r: Any) -> None:
+        key = _field(r, "key", "")
+        self.w(f"impact of {self.style(str(key), '1')} v{_field(r, 'old_version', '?')} -> v{_field(r, 'new_version', '?')}")
+        deps = _field(r, "dependants") or []
+        tasks = _field(r, "tasks") or []
+        self.w(f"  dependants        {', '.join(map(str, deps)) if deps else 'none'}")
+        self.w(f"  tasks on old      {_short(', '.join(map(str, tasks)), 200) if tasks else 'none'}"
+               + (f"  ({len(tasks)})" if len(tasks) > 1 else ""))
+        changed = _field(r, "changed_samples")
+        if changed:
+            self.disagreement(changed, "  sample answers    vs ")
+        else:
+            self.w("  sample answers    no sample data compared")
+        reopened = _field(r, "reopened") or []
+        if reopened:
+            self.w(f"  reopened          {', '.join(map(str, reopened))}")
+
+
+def _when(ts: Any) -> str:
+    if not isinstance(ts, (int, float)) or not ts:
+        return "-"
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
+
+
+def _read_json(path: str) -> Any:
+    try:
+        if path == "-":
+            return json.load(sys.stdin)
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        raise UsageError(f"cannot read JSON from {path}: {e}") from None
+
+
+def _parse_input(text: str) -> dict:
+    if text.startswith("@"):
+        data = _read_json(text[1:])
+    else:
+        try:
+            data = json.loads(text)
+        except ValueError as e:
+            raise UsageError(f"--input is not JSON: {e}") from None
+    if not isinstance(data, dict):
+        raise UsageError("--input must be a JSON object (the environment, e.g. {\"rows\": [...]})")
+    return data
+
+
+def _lex_evaluate(defn: Any, env: dict, resolver: Any = None) -> Any:
+    """``polis.lex.runtime.evaluate_definition`` (imported late; tests patch this)."""
+    from .lex.runtime import evaluate_definition
+    return evaluate_definition(defn, env, resolver=resolver)
+
+
+def _load_pack(name: str) -> Any:
+    """The module ``polis.lex.packs.<name>`` (tests patch this)."""
+    if not name.isidentifier():
+        raise UsageError(f"not a pack name: {name!r}")
+    try:
+        return importlib.import_module(f"polis.lex.packs.{name}")
+    except ModuleNotFoundError as e:
+        if e.name and (e.name == f"polis.lex.packs.{name}" or f"polis.lex.packs.{name}".startswith(e.name)):
+            raise UsageError(f"no lex pack {name!r} (polis.lex.packs.{name})") from None
+        raise
+
+
+def _seed_call(fn: Callable[..., Any], svc: Any, who: str) -> Any:
+    """Call a pack's ``seed`` with what its parameters name: the service
+    (``lex``/``service``), its ``store`` (``store``/``lex_store``), its
+    ``gov`` and an ``actor`` (``pack:<name>``, as the lex plugin seeds)."""
+    try:
+        params = list(inspect.signature(fn).parameters.values())
+    except (TypeError, ValueError):
+        return fn(svc)
+    by_name = {"lex": svc, "service": svc, "svc": svc, "store": getattr(svc, "store", None),
+               "lex_store": getattr(svc, "store", None), "gov": getattr(svc, "gov", None),
+               "governance": getattr(svc, "gov", None), "actor": who, "author": who, "steward": who}
+    args: list[Any] = []
+    kwargs: dict[str, Any] = {}
+    for i, prm in enumerate(params):
+        if prm.kind in (prm.VAR_POSITIONAL, prm.VAR_KEYWORD):
+            continue
+        if prm.name in by_name:
+            if prm.kind == prm.POSITIONAL_ONLY:
+                args.append(by_name[prm.name])
+            else:
+                kwargs[prm.name] = by_name[prm.name]
+        elif i == 0 and prm.default is prm.empty:
+            args.append(getattr(svc, "store", svc) if "store" in prm.name else svc)
+    return fn(*args, **kwargs)
+
+
+async def _get_def(store: Any, key: str, version: Optional[int]) -> Any:
+    """The active version of ``key``, or version ``version`` in any status."""
+    if version is None:
+        d = await _maybe(store.get(key))
+        if d is None:
+            raise LookupError(f"{key} has no active version (see: polis lex show {key} --history)")
+        return d
+    d = None
+    try:
+        d = await _maybe(store.get(key, version=version, status=None))
+    except TypeError:
+        d = None
+    if d is None:
+        for h in await _maybe(store.history(key)) or []:
+            if _field(h, "version") == version:
+                return h
+        raise LookupError(f"no version {version} of {key}")
+    return d
+
+
+async def cmd_lex(h: Harness, args: argparse.Namespace) -> int:
+    out, err = sys.stdout, sys.stderr
+    svc = h.ctx.get("lex")
+    if svc is None:
+        err.write(f"polis: {LEX_HINT}\n")
+        return EXIT_USAGE
+    store, gov = getattr(svc, "store", None), getattr(svc, "gov", None)
+    view = LexView(out, color=(not args.json) and _isatty(out) and not os.environ.get("NO_COLOR"))
+    action = args.lex_command
+    try:
+        return await _lex_action(action, store, gov, svc, args, view)
+    except UsageError:
+        raise
+    except Exception as e:
+        err.write(f"polis: lex {action}: {type(e).__name__}: {e}\n")
+        return EXIT_FAIL
+
+
+async def _lex_action(action: str, store: Any, gov: Any, svc: Any, args: argparse.Namespace,
+                      view: LexView) -> int:
+    out, js = view.out, args.json
+    if action == "list":
+        tier = TIER_ALIASES.get(args.tier, args.tier) if args.tier else None
+        defs = list(await _maybe(store.list(domain=args.domain, kind=args.kind, tier=tier,
+                                            status=None if args.all else "active")) or [])
+        if js:
+            dump_json(defs, out)
+        elif not defs:
+            view.w("no definitions" + ("" if args.all else " (active; --all for every status)"))
+        else:
+            view.defs(defs)
+            view.w(f"\n{len(defs)} definition{'s' if len(defs) != 1 else ''}")
+        return EXIT_OK
+
+    if action == "search":
+        hits = list(await _maybe(store.search(" ".join(args.query), k=args.k)) or [])
+        if js:
+            dump_json([{"score": sc, "definition": d} for d, sc in hits], out)
+        elif not hits:
+            view.w("no matches")
+        else:
+            view.defs([d for d, _ in hits], scores=[float(sc) for _, sc in hits])
+        return EXIT_OK
+
+    if action == "show":
+        if args.history:
+            versions = list(await _maybe(store.history(args.key)) or [])
+            if not versions:
+                raise LookupError(f"no definition {args.key}")
+            if js:
+                dump_json(versions, out)
+            else:
+                view.w(view.style(args.key, "1"))
+                view.history(versions)
+            return EXIT_OK
+        if args.def_version is None:
+            d = await _maybe(store.get(args.key))
+            if d is None and hasattr(store, "latest"):
+                d = await _maybe(store.latest(args.key))  # no active version: the newest, any status
+            if d is None:
+                raise LookupError(f"no definition {args.key}")
+        else:
+            d = await _get_def(store, args.key, args.def_version)
+        scores = None
+        if hasattr(store, "scores"):
+            try:
+                scores = await _maybe(store.scores(args.key, _field(d, "version")))
+            except Exception:
+                scores = None
+        if js:
+            dump_json({"definition": d, "scores": scores}, out)
+        else:
+            view.definition(d, scores)
+        return EXIT_OK
+
+    if action == "eval":
+        env = _parse_input(args.input)
+        d = await _get_def(store, args.key, args.def_version)
+        resolver = store.resolver() if hasattr(store, "resolver") else None
+        value = _lex_evaluate(d, env, resolver)
+        ref = f"{_field(d, 'key', args.key)}@{_field(d, 'version', '?')}"
+        if js:
+            dump_json({"key": _field(d, "key", args.key), "version": _field(d, "version"), "ref": ref,
+                       "input": env, "result": value}, out)
+        else:
+            view.w(json.dumps(to_jsonable(value), ensure_ascii=False))
+            sys.stderr.write(f"({ref})\n")
+        return EXIT_OK
+
+    if action == "propose":
+        from .lex.model import Definition
+        data = _read_json(args.file)
+        items = data if isinstance(data, list) else [data]
+        if not items or not all(isinstance(x, dict) for x in items):
+            raise UsageError(f"{args.file} must hold a definition object (or a list of them)")
+        who, reports = _who(), []
+        for item in items:
+            try:
+                defn = Definition.from_dict(item)
+            except TypeError as e:
+                raise UsageError(f"not a definition: {e}") from None
+            reports.append(await _maybe(gov.propose(defn, author=who, rationale=args.rationale)))
+        if js:
+            dump_json(reports if isinstance(data, list) else reports[0], out)
+        else:
+            for r in reports:
+                view.check(r)
+            view.w(f"proposed by {who}; a steward reviews with `polis lex queue`")
+        return EXIT_OK if all(_field(r, "ok") for r in reports) else EXIT_FAIL
+
+    if action == "queue":
+        items = list(await _maybe(gov.queue()) or [])
+        if js:
+            dump_json(items, out)
+        elif not items:
+            view.w("no proposals waiting")
+        else:
+            rows = []
+            for item in items:  # {"definition", "report"} (or a bare definition)
+                d = _field(item, "definition") or item
+                rep = _field(item, "report") if isinstance(item, dict) else None
+                check = "-" if rep is None else (view.style("✓ ok", "32") if _field(rep, "ok")
+                                                 else view.style("✗ failing", "31"))
+                rows.append([str(_field(d, "key", "")), str(_field(d, "version", "")), str(_field(d, "kind", "")),
+                             view.badge(_field(d, "tier")), check, str(_field(d, "author", "") or "-"),
+                             _when(_field(d, "created_at")), _short(str(_field(d, "title", "")), 50)])
+            view.table(["KEY", "V", "KIND", "TIER", "CHECKS", "AUTHOR", "PROPOSED", "TITLE"], rows)
+            view.w(f"\n{len(items)} waiting · polis lex approve KEY V | polis lex reject KEY V --reason ...")
+        return EXIT_OK
+
+    if action == "approve":
+        who = _who()
+        kw: dict[str, Any] = {"note": args.note}
+        if args.force:
+            kw["force"] = True
+        report = await _maybe(gov.approve(args.key, args.version, who, **kw))
+        if js:
+            dump_json({"approved": f"{args.key}@{args.version}", "steward": who, "impact": report}, out)
+        else:
+            view.w(f"{view.style('✓ approved', '32')} {args.key}@{args.version} as {view.badge('governed')} by {who}")
+            if report is not None:
+                view.impact(report)
+        return EXIT_OK
+
+    if action == "reject":
+        who = _who()
+        res = await _maybe(gov.reject(args.key, args.version, who, args.reason))
+        if js:
+            dump_json({"rejected": f"{args.key}@{args.version}", "steward": who, "reason": args.reason,
+                       "result": res}, out)
+        else:
+            view.w(f"{view.style('✗ rejected', '31')} {args.key}@{args.version} by {who}: {args.reason}")
+        return EXIT_OK
+
+    if action == "impact":
+        report = await _maybe(gov.impact(args.key, args.old, args.new, reopen=args.reopen))
+        if js:
+            dump_json(report, out)
+        else:
+            view.impact(report)
+        return EXIT_OK
+
+    if action == "lineage":
+        data = await _maybe(store.lineage(args.key))
+        if data is None:
+            raise LookupError(f"no definition {args.key}")
+        if js:
+            dump_json(data, out)
+        else:
+            view.w(view.style(f"lineage of {args.key}", "1"))
+            print_report(to_jsonable(data), out, 1)
+        return EXIT_OK
+
+    if action == "export":
+        data = await _maybe(store.export(domain=args.domain))
+        n = _export_count(data)
+        if args.output:
+            try:
+                with open(args.output, "w", encoding="utf-8") as f:
+                    json.dump(to_jsonable(data), f, indent=2, ensure_ascii=False)
+                    f.write("\n")
+            except OSError as e:
+                raise UsageError(f"cannot write {args.output}: {e}") from None
+            if js:
+                dump_json({"written": args.output, "definitions": n}, out)
+            else:
+                view.w(f"wrote {n} definition{'s' if n != 1 else ''} to {args.output}")
+        else:
+            dump_json(data, out)
+        return EXIT_OK
+
+    if action == "import":
+        data = _read_json(args.file)
+        kw = {k: v for k, v in (("status", args.status),
+                                ("tier", TIER_ALIASES.get(args.tier, args.tier) if args.tier else None))
+              if v is not None}
+        n = await _maybe(store.import_(data, actor=_who(), **kw))
+        if js:
+            dump_json({"imported": n, "file": args.file}, out)
+        else:
+            view.w(f"imported {n} definition{'s' if n != 1 else ''} from {args.file}")
+        return EXIT_OK
+
+    if action == "seed":
+        mod = _load_pack(args.pack)
+        fn = getattr(mod, "seed", None)
+        if not callable(fn):
+            raise UsageError(f"polis.lex.packs.{args.pack} has no seed()")
+        res = await _maybe(_seed_call(fn, svc, f"pack:{args.pack}"))
+        if js:
+            dump_json({"pack": args.pack, "result": res}, out)
+        else:
+            n = res if isinstance(res, int) else (len(res) if isinstance(res, (list, tuple, dict)) else None)
+            view.w(f"seeded pack {args.pack}" + (f": {n} definition{'s' if n != 1 else ''}" if n is not None else ""))
+        return EXIT_OK
+
+    raise UsageError(f"unknown lex action {action!r}")  # pragma: no cover - argparse checks
+
+
+def _export_count(data: Any) -> int:
+    if isinstance(data, dict):
+        for k in ("definitions", "items", "versions"):
+            if isinstance(data.get(k), list):
+                return len(data[k])
+        return len(data)
+    return len(data) if isinstance(data, list) else 0
+
+
 COMMANDS: dict[str, Callable[[Harness, argparse.Namespace], Awaitable[int]]] = {
     "run": cmd_run, "chat": cmd_chat, "sessions": cmd_sessions, "plugins": cmd_plugins,
-    "swarm": cmd_swarm, "web": cmd_web,
+    "swarm": cmd_swarm, "web": cmd_web, "lex": cmd_lex,
 }
 
 
@@ -896,8 +1584,15 @@ def main(argv: Optional[list[str]] = None, harness_factory: Optional[HarnessFact
     if args.verbose:
         logging.basicConfig(level=logging.DEBUG if args.verbose > 1 else logging.INFO,
                             stream=sys.stderr, format="%(levelname)s %(name)s: %(message)s")
+    if args.show_version or args.command == "version":
+        return cmd_version(args, harness_factory)
+    if args.command is None:
+        print_banner_and_help()
+        return EXIT_USAGE
     if args.command == "demo":
         return run_demo(list(args.demo_args))
+    if args.command == "mascot":
+        return cmd_mascot(args)
     try:
         return asyncio.run(_amain(args, harness_factory or default_harness_factory))
     except KeyboardInterrupt:

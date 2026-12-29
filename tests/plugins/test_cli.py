@@ -375,3 +375,94 @@ def test_human_size():
     assert cli.human_size(10) == "10B"
     assert cli.human_size(1229) == "1.2KB"
     assert cli.human_size(3 * 1024 * 1024) == "3.0MB"
+
+
+# -- version, banner, mascot ----------------------------------------------------------
+
+def test_version_command_and_flag(capsys):
+    import platform
+    from polis import __version__
+    for argv in (["version"], ["--version"]):
+        code, out, err = run_cli(argv, capsys)
+        assert code == 0
+        assert out.splitlines()[0] == f"polis {__version__}"
+        assert f"python {platform.python_version()}" in out and "profile headless" in out
+        assert "\x1b[" not in out  # not a terminal: no banner, no colour
+    assert fx.STATE["started"] == 0  # no harness started, no model called
+
+
+def test_version_short(capsys):
+    from polis import __version__
+    for argv in (["version", "--short"], ["--version", "--short"]):
+        code, out, err = run_cli(argv, capsys)
+        assert code == 0 and out == f"{__version__}\n"
+
+
+def test_version_json_lists_plugins_without_starting(capsys):
+    from polis import __version__
+    code, out, err = run_cli(["--json", "version"], capsys,
+                             factory({"id": "orchestrator", "use": f"{FIX}:OrchestratorPlugin"}))
+    assert code == 0
+    data = json.loads(out)
+    assert data["version"] == __version__ and data["python"]
+    assert [p["id"] for p in data["plugins"]] == ["fakes", "orchestrator"]
+    assert fx.STATE["started"] == 0
+    code, out, err = run_cli(["--version", "--json"], capsys)
+    assert json.loads(out)["plugins"][0] == {"id": "fakes", "module": FIX}
+
+
+def test_version_banner_on_a_tty(monkeypatch, capsys):
+    class TTY(io.StringIO):
+        def isatty(self):
+            return True
+    buf = TTY()
+    monkeypatch.setattr(sys, "stdout", buf)
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert cli.main(["version"], harness_factory=factory()) == 0
+    text = buf.getvalue()
+    assert "agents that coordinate, remember, and keep their word" in text and "polis " in text
+
+
+def test_no_command_prints_banner_and_help(capsys):
+    code, out, err = run_cli([], capsys)
+    assert code == 2
+    assert "agents that coordinate, remember, and keep their word" in out
+    assert "usage: polis" in out and "lex" in out and "mascot" in out
+    assert fx.STATE["started"] == 0
+
+
+def test_mascot_command_writes_png_and_svg(tmp_path, capsys):
+    from tests.plugins.test_mascot import decode_png
+    png, svg = tmp_path / "a" / "owl.png", tmp_path / "owl.svg"
+    code, out, err = run_cli(["mascot", "--png", str(png), "--svg", str(svg), "--scale", "3"], capsys)
+    assert code == 0 and f"wrote {png}" in out and f"wrote {svg}" in out
+    data = png.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert data[12:16] == b"IHDR" and struct_unpack_size(data) == (60, 60)
+    w, h, rows = decode_png(data)
+    assert len(rows) * len(rows[0]) == 60 * 60
+    assert svg.read_text().count("<rect") > 100 and "crispEdges" in svg.read_text()
+    assert fx.STATE["started"] == 0
+
+
+def struct_unpack_size(data: bytes) -> tuple[int, int]:
+    import struct
+    return struct.unpack(">II", data[16:24])
+
+
+def test_mascot_command_prints_plain_owl(capsys):
+    code, out, err = run_cli(["mascot"], capsys)
+    assert code == 0 and "\x1b[" not in out and "####" in out
+    code, out, err = run_cli(["mascot", "--banner", "--no-color"], capsys)
+    assert code == 0 and "keep their word" in out
+    code, out, err = run_cli(["--json", "mascot"], capsys)
+    data = json.loads(out)
+    assert data["name"] == "Glaux" and len(data["sprite"]) == data["height"] == 20
+    code, out, err = run_cli(["mascot", "--scale", "0"], capsys)
+    assert code == 2
+
+
+def test_lex_without_service_exits_2(capsys):
+    code, out, err = run_cli(["lex", "list"], capsys)
+    assert code == 2 and "lex service is not loaded" in err
+    assert fx.STATE["stopped"] == 1
