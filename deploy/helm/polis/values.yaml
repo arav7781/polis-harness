@@ -1,0 +1,97 @@
+# Polis Studio Helm values. Required: secrets.token and secrets.vaultKey
+# (or secrets.existingSecret). See deploy/README.md for every setting.
+
+# small (~100 concurrent agents), medium (~1,000) or large (~10,000).
+size: small
+
+sizes:
+  small:
+    shards: 16
+    storage: 20Gi
+    backend:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { cpu: "2", memory: 4Gi }
+  medium:
+    shards: 64
+    storage: 100Gi
+    backend:
+      requests: { cpu: "2", memory: 4Gi }
+      limits: { cpu: "4", memory: 12Gi }
+  large:
+    shards: 256
+    storage: 500Gi
+    backend:
+      requests: { cpu: "8", memory: 16Gi }
+      limits: { cpu: "16", memory: 48Gi }
+
+backend:
+  image:
+    # Build with deploy/backend.Dockerfile and push to a registry your cluster can pull from.
+    repository: registry.example.com/polis/polis-backend
+    tag: ""          # default: the chart's appVersion
+    pullPolicy: IfNotPresent
+  resources: {}      # empty = taken from sizes.<size>.backend
+  nodeSelector: {}
+  tolerations: []
+
+studio:
+  enabled: true
+  image:
+    repository: registry.example.com/polis/polis-studio
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+imagePullSecrets: []
+
+secrets:
+  # Name of an existing Secret with POLIS_STUDIO_TOKEN and POLIS_VAULT_KEY
+  # (and AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY for S3). Leave empty to
+  # have the chart create one from the values below.
+  existingSecret: ""
+  token: ""          # POLIS_STUDIO_TOKEN
+  vaultKey: ""       # POLIS_VAULT_KEY (32-byte urlsafe base64); never change it after install
+  s3AccessKeyId: ""
+  s3SecretAccessKey: ""
+
+config:
+  # Web origins allowed to call the backend (comma list). Empty = the ingress host.
+  origins: ""
+  deployMode: cloud      # informational, shown by GET /api/info
+  deployTarget: kubernetes
+
+storage:
+  # local: memory on a PersistentVolume (backend runs as a StatefulSet).
+  # s3: memory in an S3-compatible store (S3, GCS XML API, MinIO...); Studio
+  #     state and the key vault still need a small volume.
+  kind: local
+  engramUrl: ""      # s3://bucket/prefix?endpoint=...&region=... (required for kind s3)
+  shards: 0          # 0 = from sizes.<size>.shards
+  size: ""           # PVC size for kind local; empty = sizes.<size>.storage
+  stateSize: 5Gi     # PVC size for kind s3
+  storageClass: ""   # empty = the cluster default
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ""           # e.g. polis.example.com
+  annotations:
+    # Streaming run events (server-sent events) need buffering off and long reads.
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+  tls:
+    enabled: false
+    # With cert-manager installed, the certificate is issued automatically.
+    clusterIssuer: letsencrypt
+    secretName: ""   # default: <release>-tls
+
+nameOverride: ""
+fullnameOverride: ""

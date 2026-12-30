@@ -1,0 +1,73 @@
+{{- if .Values.studio.enabled -}}
+{{- $fullname := include "polis.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-studio
+  labels:
+    {{- include "polis.labels" . | nindent 4 }}
+    app.kubernetes.io/component: studio
+spec:
+  {{- if not .Values.studio.autoscaling.enabled }}
+  replicas: {{ .Values.studio.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "polis.selector" . | nindent 6 }}
+      app.kubernetes.io/component: studio
+  template:
+    metadata:
+      labels:
+        {{- include "polis.selector" . | nindent 8 }}
+        app.kubernetes.io/component: studio
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: studio
+          image: "{{ .Values.studio.image.repository }}:{{ .Values.studio.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.studio.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.studio.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-studio
+  labels:
+    {{- include "polis.labels" . | nindent 4 }}
+    app.kubernetes.io/component: studio
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+  selector:
+    {{- include "polis.selector" . | nindent 4 }}
+    app.kubernetes.io/component: studio
+{{- end }}

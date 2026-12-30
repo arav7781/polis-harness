@@ -11,3 +11,10 @@ studio/node_modules/
 studio/.next*/
 studio/out/
 /tmp-*/
+
+# generated deploy secrets
+deploy/.env
+deploy/terraform/*/terraform.tfvars
+deploy/terraform/*/.terraform/
+*.tfstate*
+deploy/helm/polis-values.yaml

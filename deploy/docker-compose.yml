@@ -1,0 +1,109 @@
+# Polis Studio: backend + web app, with optional MinIO (profile "s3") and an
+# HTTPS front door with automatic certificates (profile "tls", Caddy).
+# Settings come from deploy/.env (copy .env.example). Run from the repo root:
+#   docker compose -f deploy/docker-compose.yml up -d --build
+# Turn on profiles with COMPOSE_PROFILES in deploy/.env, e.g. COMPOSE_PROFILES=s3,tls
+# (profile s3 needs MINIO_ROOT_PASSWORD, at least 8 characters; tls needs POLIS_DOMAIN)
+name: polis
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    image: ${POLIS_BACKEND_IMAGE:-polis-backend:local}
+    restart: unless-stopped
+    environment:
+      POLIS_STUDIO_TOKEN: ${POLIS_STUDIO_TOKEN:?set POLIS_STUDIO_TOKEN in deploy/.env}
+      POLIS_VAULT_KEY: ${POLIS_VAULT_KEY:?set POLIS_VAULT_KEY in deploy/.env}
+      POLIS_STUDIO_ORIGINS: ${POLIS_STUDIO_ORIGINS:-http://localhost:3000}
+      POLIS_DATA_DIR: /data
+      POLIS_ENGRAM_URL: ${POLIS_ENGRAM_URL:-/data/engram}
+      POLIS_ENGRAM_SHARDS: ${POLIS_ENGRAM_SHARDS:-16}
+      POLIS_DEPLOY_MODE: ${POLIS_DEPLOY_MODE:-onprem}
+      POLIS_DEPLOY_TARGET: ${POLIS_DEPLOY_TARGET:-docker}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    volumes:
+      - ${POLIS_DATA_HOST:-polis-data}:/data
+    ports:
+      - "${POLIS_BIND:-0.0.0.0}:${POLIS_BACKEND_PORT:-8080}:8080"
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+        required: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  studio:
+    build:
+      context: ..
+      dockerfile: deploy/studio.Dockerfile
+    image: ${POLIS_STUDIO_IMAGE:-polis-studio:local}
+    restart: unless-stopped
+    ports:
+      - "${POLIS_BIND:-0.0.0.0}:${POLIS_STUDIO_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  minio:
+    profiles: ["s3"]
+    image: ${POLIS_MINIO_IMAGE:-minio/minio:latest}
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-polis}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    volumes:
+      - ${POLIS_MINIO_HOST:-minio-data}:/data
+    ports:
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    profiles: ["s3"]
+    image: ${POLIS_MINIO_IMAGE:-minio/minio:latest}
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-polis}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+      POLIS_MINIO_BUCKET: ${POLIS_MINIO_BUCKET:-polis-engram}
+    entrypoint: ["/bin/sh", "-c", "mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\" && mc mb --ignore-existing \"local/$$POLIS_MINIO_BUCKET\""]
+
+  caddy:
+    profiles: ["tls"]
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      POLIS_DOMAIN: ${POLIS_DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+      - studio
+
+volumes:
+  polis-data:
+  minio-data:
+  caddy-data:
+  caddy-config:

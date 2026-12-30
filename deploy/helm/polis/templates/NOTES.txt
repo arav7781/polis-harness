@@ -1,0 +1,25 @@
+Polis Studio is installing in namespace {{ .Release.Namespace }}.
+
+Check it:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+{{- if and .Values.ingress.enabled .Values.ingress.host }}
+
+Backend URL for the setup wizard:
+  {{ ternary "https" "http" .Values.ingress.tls.enabled }}://{{ .Values.ingress.host }}
+Point the DNS name {{ .Values.ingress.host }} at your ingress controller's address.
+{{- if .Values.ingress.tls.enabled }}
+The certificate comes from cert-manager (ClusterIssuer "{{ .Values.ingress.tls.clusterIssuer }}"); it must be installed.
+{{- end }}
+{{- else }}
+
+No ingress is enabled. To try it from this computer:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "polis.fullname" . }}-backend 8080:8080
+then use http://localhost:8080 as the backend URL in the setup wizard.
+{{- end }}
+
+The access token is POLIS_STUDIO_TOKEN in Secret {{ include "polis.secretName" . }}:
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "polis.secretName" . }} -o jsonpath='{.data.POLIS_STUDIO_TOKEN}' | base64 -d
+
+Keep POLIS_VAULT_KEY safe and never change it: provider keys stored in the
+vault can only be read with it.

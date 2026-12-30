@@ -1,0 +1,17 @@
+{{- $size := include "polis.size" . | fromYaml -}}
+{{- if and (eq .Values.storage.kind "s3") (not .Values.storage.engramUrl) -}}
+{{- fail "storage.kind s3 needs storage.engramUrl (s3://bucket/prefix?endpoint=...&region=...)" -}}
+{{- end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "polis.fullname" . }}-config
+  labels:
+    {{- include "polis.labels" . | nindent 4 }}
+data:
+  POLIS_STUDIO_ORIGINS: {{ include "polis.origins" . | quote }}
+  POLIS_DATA_DIR: "/data"
+  POLIS_ENGRAM_URL: {{ ternary .Values.storage.engramUrl "/data/engram" (eq .Values.storage.kind "s3") | quote }}
+  POLIS_ENGRAM_SHARDS: {{ (.Values.storage.shards | int) | default ($size.shards | int) | toString | quote }}
+  POLIS_DEPLOY_MODE: {{ .Values.config.deployMode | quote }}
+  POLIS_DEPLOY_TARGET: {{ .Values.config.deployTarget | quote }}

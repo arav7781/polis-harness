@@ -1,0 +1,7 @@
+# Used by BuildKit for deploy/studio.Dockerfile (build context = repo root).
+**
+!studio/**
+studio/node_modules
+studio/.next*
+studio/out
+studio/tsconfig.tsbuildinfo

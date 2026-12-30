@@ -1,0 +1,60 @@
+#!/bin/bash
+# First-boot setup for a Polis Studio VM, rendered by Terraform (templatefile).
+# Installs Docker, mounts the data disk, gets the Polis source, writes
+# deploy/.env and starts docker compose. Safe to run again on every boot.
+# Log: /var/log/polis-setup.log
+set -euo pipefail
+exec > >(tee -a /var/log/polis-setup.log) 2>&1
+echo "polis: setup started $(date -u +%FT%TZ)"
+
+DATA_MOUNT=/srv/polis-data
+SRC=/opt/polis
+
+if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+  echo "polis: installing Docker, the compose plugin and git (Ubuntu packages)"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -y
+  apt-get install -y docker.io docker-compose-v2 git
+fi
+systemctl enable --now docker
+
+echo "polis: waiting for the data disk"
+DEV=""
+for attempt in $(seq 1 60); do
+  for candidate in ${data_devices}; do
+    if [ -e "$candidate" ]; then DEV=$(readlink -f "$candidate"); break 2; fi
+  done
+  sleep 5
+done
+if [ -z "$DEV" ]; then echo "polis: data disk not found after 5 minutes"; exit 1; fi
+if ! blkid "$DEV" >/dev/null 2>&1; then
+  echo "polis: formatting new data disk $DEV"
+  mkfs.ext4 -q -L polisdata "$DEV"
+fi
+mkdir -p "$DATA_MOUNT"
+UUID=$(blkid -s UUID -o value "$DEV")
+grep -q "UUID=$UUID" /etc/fstab || echo "UUID=$UUID $DATA_MOUNT ext4 defaults,nofail 0 2" >> /etc/fstab
+mountpoint -q "$DATA_MOUNT" || mount "$DATA_MOUNT"
+mkdir -p "$DATA_MOUNT/polis" "$DATA_MOUNT/minio"
+chown 10001:10001 "$DATA_MOUNT/polis"
+
+if [ ! -d "$SRC/.git" ]; then
+  echo "polis: cloning ${source_repo} (${source_ref})"
+  git clone --depth 1 --branch "${source_ref}" "${source_repo}" "$SRC"
+fi
+
+echo "polis: writing $SRC/deploy/.env"
+umask 077
+cat > "$SRC/deploy/.env" <<'POLIS_ENV'
+${env_file}
+POLIS_ENV
+
+cd "$SRC"
+if [ -f "$SRC/.polis-installed" ]; then
+  docker compose -f deploy/docker-compose.yml up -d
+else
+  echo "polis: building images (first boot takes about 10 minutes)"
+  docker compose -f deploy/docker-compose.yml up -d --build
+  touch "$SRC/.polis-installed"
+fi
+echo "polis: setup finished $(date -u +%FT%TZ)"

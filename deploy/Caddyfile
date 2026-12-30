@@ -1,0 +1,14 @@
+# HTTPS front door for the "tls" compose profile. Caddy gets a Let's Encrypt
+# certificate for POLIS_DOMAIN once DNS points at this server and ports 80 and
+# 443 are open. /api goes to the backend, everything else to the web app.
+{$POLIS_DOMAIN} {
+	encode gzip
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy studio:3000
+	}
+}

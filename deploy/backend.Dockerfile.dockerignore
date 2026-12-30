@@ -1,0 +1,7 @@
+# Used by BuildKit for deploy/backend.Dockerfile (build context = repo root).
+**
+!pyproject.toml
+!README.md
+!polis/**
+**/__pycache__
+**/*.pyc
