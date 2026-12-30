@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" width="1200" height="770" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">How Polis fits into an existing stack</title>
+  <desc id="d">Your systems on the left (apps and code, triggers such as webhooks, cron and queues, data and tools, existing agents) connect over HTTP, server-sent events, the Python SDK and MCP to Polis in the middle (Studio web app, HTTP API and SDK, flows and agents, coordination board, Engram memory, Lex rules, key vault). Polis calls your models on the right (cloud APIs or local models) and runs in your own cloud or on your own servers, storing memory on your disk or object storage.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#17131c"/>
+    </marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f6b92b"/>
+    </marker>
+    <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7a6f80"/>
+    </marker>
+    <style>
+      .h { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; fill: #7a6f80; }
+      .bt { font-size: 16px; font-weight: 700; fill: #17131c; }
+      .bs { font-size: 13px; fill: #4a4150; }
+      .pt { font-size: 16px; font-weight: 700; fill: #17131c; }
+      .ps { font-size: 12.5px; fill: #4a4150; }
+      .lab { font-size: 12.5px; font-weight: 600; fill: #17131c; }
+      .box { fill: #ffffff; stroke: #d8d1c2; stroke-width: 1.5; }
+      .inner { fill: #fbf8f1; }
+      .ar { stroke: #17131c; stroke-width: 1.8; fill: none; }
+      .arm { stroke: #7a6f80; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+      .pill { fill: #f6f4ee; stroke: #d8d1c2; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="770" fill="#f6f4ee"/>
+  <text x="600" y="44" text-anchor="middle" font-size="24" font-weight="800" fill="#2a1b2d">Adding Polis to what you already run</text>
+
+  <!-- column headings -->
+  <text x="150" y="86" text-anchor="middle" class="h">YOUR SYSTEMS</text>
+  <text x="600" y="86" text-anchor="middle" class="h">POLIS · SELF-HOSTED</text>
+  <text x="1050" y="86" text-anchor="middle" class="h">YOUR MODELS AND INFRA</text>
+
+  <!-- ===== left: your systems ===== -->
+  <g>
+    <rect x="30" y="100" width="240" height="110" rx="12" class="box"/>
+    <rect x="30" y="100" width="6" height="110" rx="3" fill="#f6b92b"/>
+    <text x="52" y="132" class="bt">Apps and your code</text>
+    <text x="52" y="156" class="bs">web and mobile apps, back-ends,</text>
+    <text x="52" y="175" class="bs">Slack bots, internal tools;</text>
+    <text x="52" y="194" class="bs">Python, TypeScript, any language</text>
+
+    <rect x="30" y="230" width="240" height="110" rx="12" class="box"/>
+    <rect x="30" y="230" width="6" height="110" rx="3" fill="#f6b92b"/>
+    <text x="52" y="262" class="bt">Triggers</text>
+    <text x="52" y="286" class="bs">webhooks (helpdesk, CRM, CI),</text>
+    <text x="52" y="305" class="bs">cron jobs, queues (SQS, Kafka,</text>
+    <text x="52" y="324" class="bs">Redis, RabbitMQ, Celery)</text>
+
+    <rect x="30" y="360" width="240" height="110" rx="12" class="box"/>
+    <rect x="30" y="360" width="6" height="110" rx="3" fill="#7db24f"/>
+    <text x="52" y="392" class="bt">Data and tools</text>
+    <text x="52" y="416" class="bs">internal APIs, databases, ERP,</text>
+    <text x="52" y="435" class="bs">Python functions,</text>
+    <text x="52" y="454" class="bs">MCP servers you already run</text>
+
+    <rect x="30" y="490" width="240" height="110" rx="12" class="box"/>
+    <rect x="30" y="490" width="6" height="110" rx="3" fill="#7db24f"/>
+    <text x="52" y="522" class="bt">Existing agents</text>
+    <text x="52" y="546" class="bs">LangGraph, CrewAI, AutoGen,</text>
+    <text x="52" y="565" class="bs">OpenAI Agents SDK,</text>
+    <text x="52" y="584" class="bs">Claude Code, your own loops</text>
+  </g>
+
+  <!-- ===== middle: Polis ===== -->
+  <rect x="390" y="100" width="420" height="600" rx="18" fill="#2a1b2d"/>
+  <g>
+    <rect x="410" y="118" width="380" height="54" rx="10" class="inner"/>
+    <text x="428" y="141" class="pt">Studio web app</text>
+    <text x="428" y="161" class="ps">draw flows, connect models, watch runs live</text>
+
+    <rect x="410" y="186" width="380" height="64" rx="10" class="inner" stroke="#f6b92b" stroke-width="2"/>
+    <text x="428" y="211" class="pt">HTTP API · SSE events · Python SDK</text>
+    <text x="428" y="232" class="ps">start runs, stream events, approve steps, recall</text>
+
+    <rect x="410" y="264" width="380" height="82" rx="10" class="inner"/>
+    <text x="428" y="289" class="pt">Flows and agents</text>
+    <text x="428" y="310" class="ps">agent · swarm (up to 10,000 agents) · router ·</text>
+    <text x="428" y="329" class="ps">tool · rule · memory · approval (a person decides)</text>
+
+    <rect x="410" y="360" width="380" height="62" rx="10" class="inner"/>
+    <text x="428" y="385" class="pt">Coordination board</text>
+    <text x="428" y="406" class="ps">leases, fencing tokens, verifier gate, agent CVs</text>
+
+    <rect x="410" y="436" width="380" height="60" rx="10" class="inner" stroke="#7db24f" stroke-width="2"/>
+    <text x="428" y="460" class="pt">Engram memory</text>
+    <text x="428" y="481" class="ps">scoped, budgeted recall · versions · crash hand-off</text>
+
+    <rect x="410" y="508" width="380" height="60" rx="10" class="inner" stroke="#f6b92b" stroke-width="2"/>
+    <text x="428" y="532" class="pt">Lex rules</text>
+    <text x="428" y="553" class="ps">shared definitions · versioned · steward-approved</text>
+
+    <rect x="410" y="582" width="380" height="42" rx="10" class="inner"/>
+    <text x="428" y="608" class="pt">Key vault</text>
+    <text x="514" y="608" class="ps">provider keys, encrypted, never sent back</text>
+
+    <text x="600" y="656" text-anchor="middle" font-size="13" font-weight="600" fill="#f6b92b">Docker Compose · Helm · Terraform · install.sh</text>
+    <text x="600" y="680" text-anchor="middle" font-size="12.5" fill="#d9cfe0">one backend in your account · MIT licensed</text>
+
+    <!-- inside: API -> flows -> board -> memory -->
+    <path d="M600,250 V262" class="ar" stroke="#f6b92b" marker-end="url(#aha)"/>
+    <path d="M600,346 V358" class="ar" stroke="#f6b92b" marker-end="url(#aha)"/>
+    <path d="M600,422 V434" class="ar" stroke="#f6b92b" marker-end="url(#aha)"/>
+  </g>
+
+  <!-- ===== right: models and infra ===== -->
+  <g>
+    <rect x="930" y="100" width="240" height="250" rx="12" class="box"/>
+    <text x="948" y="130" class="bt">Your models</text>
+    <rect x="944" y="144" width="212" height="88" rx="9" class="inner"/>
+    <text x="958" y="167" font-size="14" font-weight="700" fill="#17131c">Cloud APIs, your keys</text>
+    <text x="958" y="188" class="bs">Anthropic, OpenAI, Gemini,</text>
+    <text x="958" y="206" class="bs">DeepSeek, Mistral, Bedrock,</text>
+    <text x="958" y="224" class="bs">Azure, ... (22 providers)</text>
+    <rect x="944" y="244" width="212" height="92" rx="9" class="inner"/>
+    <text x="958" y="267" font-size="14" font-weight="700" fill="#17131c">Local models</text>
+    <text x="958" y="288" class="bs">Ollama, vLLM, LM Studio,</text>
+    <text x="958" y="306" class="bs">any OpenAI-compatible</text>
+    <text x="958" y="324" class="bs">server on your hardware</text>
+
+    <rect x="930" y="380" width="240" height="320" rx="12" class="box"/>
+    <text x="948" y="410" class="bt">Your infrastructure</text>
+    <rect x="944" y="424" width="212" height="128" rx="9" class="inner"/>
+    <text x="958" y="447" font-size="14" font-weight="700" fill="#17131c">Polis runs here</text>
+    <text x="958" y="468" class="bs">AWS, Google Cloud, Azure,</text>
+    <text x="958" y="486" class="bs">any Kubernetes, or your</text>
+    <text x="958" y="504" class="bs">own servers (on-prem),</text>
+    <text x="958" y="522" class="bs">behind your VPN or TLS</text>
+    <rect x="944" y="566" width="212" height="118" rx="9" class="inner"/>
+    <text x="958" y="589" font-size="14" font-weight="700" fill="#17131c">Storage</text>
+    <text x="958" y="610" class="bs">local disk, or S3-compatible:</text>
+    <text x="958" y="628" class="bs">S3, Google Cloud Storage,</text>
+    <text x="958" y="646" class="bs">MinIO; snapshots = backups</text>
+  </g>
+
+  <!-- ===== arrows: left <-> Polis (labels sit on the curve's midpoint) ===== -->
+  <path d="M272,150 C330,150 350,205 408,205" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="295" y="167" width="90" height="21" rx="10.5" class="pill"/>
+  <text x="340" y="182" text-anchor="middle" class="lab">HTTP · SDK</text>
+
+  <path d="M272,285 C330,285 350,238 408,238" class="ar" marker-end="url(#ah)"/>
+  <rect x="295" y="251" width="90" height="21" rx="10.5" class="pill"/>
+  <text x="340" y="266" text-anchor="middle" class="lab">start a run</text>
+
+  <path d="M408,320 C350,320 330,415 272,415" class="ar" marker-end="url(#ah)"/>
+  <rect x="295" y="357" width="90" height="21" rx="10.5" class="pill"/>
+  <text x="340" y="372" text-anchor="middle" class="lab">tools · MCP</text>
+
+  <path d="M272,525 C330,525 350,466 408,466" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="295" y="485" width="90" height="21" rx="10.5" class="pill"/>
+  <text x="340" y="500" text-anchor="middle" class="lab">HTTP recall</text>
+
+  <path d="M272,575 C330,575 350,538 408,538" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="295" y="546" width="90" height="21" rx="10.5" class="pill"/>
+  <text x="340" y="561" text-anchor="middle" class="lab">MCP</text>
+
+  <!-- ===== arrows: Polis -> right ===== -->
+  <path d="M792,305 C860,305 860,190 942,190" class="ar" marker-end="url(#ah)"/>
+  <rect x="813" y="237" width="96" height="21" rx="10.5" class="pill"/>
+  <text x="861" y="252" text-anchor="middle" class="lab">model calls</text>
+
+  <path d="M792,466 C870,466 860,620 942,620" class="ar" marker-end="url(#ah)"/>
+  <rect x="813" y="533" width="96" height="21" rx="10.5" class="pill"/>
+  <text x="861" y="548" text-anchor="middle" class="lab">memory log</text>
+
+  <!-- legend -->
+  <text x="600" y="730" text-anchor="middle" font-size="13" fill="#4a4150">Arrows show who calls whom. Results come back on the same connection (SSE events, run outputs) or to your callback URL.</text>
+  <text x="600" y="752" text-anchor="middle" font-size="13" fill="#4a4150">Guide and tested examples: docs/INTEGRATE.md and examples/integrate/</text>
+</svg>

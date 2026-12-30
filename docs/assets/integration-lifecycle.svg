@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">The life of one request through Polis</title>
+  <desc id="d">Six steps: 1 your system triggers a run; 2 the run starts; 3 agents claim tasks on the board; 4 agents read and write shared memory and rules; 5 a person approves; 6 the result goes back to your system.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2a1b2d"/>
+    </marker>
+    <style>
+      .card { fill: #ffffff; stroke: #d8d1c2; stroke-width: 1.5; }
+      .t { font-size: 17px; font-weight: 700; fill: #17131c; }
+      .s { font-size: 13px; fill: #4a4150; }
+      .c { font-size: 12px; fill: #2a1b2d; font-family: 'JetBrains Mono', Menlo, Consolas, monospace; }
+      .n { font-size: 16px; font-weight: 800; fill: #2a1b2d; }
+      .ar { stroke: #2a1b2d; stroke-width: 2; fill: none; }
+    </style>
+  </defs>
+  <rect width="1200" height="470" fill="#f6f4ee"/>
+  <text x="600" y="42" text-anchor="middle" font-size="22" font-weight="800" fill="#2a1b2d">The life of one request</text>
+  <text x="600" y="66" text-anchor="middle" font-size="13" fill="#4a4150">from your system, through a Polis run, and back</text>
+
+  <!-- row 1 -->
+  <g>
+    <rect x="40" y="92" width="340" height="150" rx="14" class="card"/>
+    <circle cx="72" cy="124" r="16" fill="#f6b92b"/><text x="72" y="130" text-anchor="middle" class="n">1</text>
+    <text x="98" y="130" class="t">Your system triggers</text>
+    <text x="60" y="160" class="s">a webhook, a cron job, a queue message,</text>
+    <text x="60" y="179" class="s">a button in your app or a Python call</text>
+    <text x="60" y="208" class="c">POST /hooks/ticket  (your service)</text>
+    <text x="60" y="226" class="c">await polis.run(...) (SDK)</text>
+
+    <rect x="430" y="92" width="340" height="150" rx="14" class="card"/>
+    <circle cx="462" cy="124" r="16" fill="#f6b92b"/><text x="462" y="130" text-anchor="middle" class="n">2</text>
+    <text x="488" y="130" class="t">A run starts</text>
+    <text x="450" y="160" class="s">the flow's steps run in order; the run id</text>
+    <text x="450" y="179" class="s">comes back at once, nothing blocks</text>
+    <text x="450" y="208" class="c">POST /api/flows/{id}/runs</text>
+    <text x="450" y="226" class="c">→ {"id": "run_…", "status": "running"}</text>
+
+    <rect x="820" y="92" width="340" height="150" rx="14" class="card"/>
+    <circle cx="852" cy="124" r="16" fill="#7db24f"/><text x="852" y="130" text-anchor="middle" class="n">3</text>
+    <text x="878" y="130" class="t">Agents claim tasks</text>
+    <text x="840" y="160" class="s">one agent, or a swarm of up to 10,000; each</text>
+    <text x="840" y="179" class="s">task is leased with a fencing token, so a</text>
+    <text x="840" y="198" class="s">crashed or frozen agent can't overwrite</text>
+    <text x="840" y="217" class="s">newer work; a verifier gates results</text>
+  </g>
+
+  <!-- row 2 (right to left) -->
+  <g>
+    <rect x="820" y="290" width="340" height="150" rx="14" class="card"/>
+    <circle cx="852" cy="322" r="16" fill="#7db24f"/><text x="852" y="328" text-anchor="middle" class="n">4</text>
+    <text x="878" y="328" class="t">Memory and rules</text>
+    <text x="840" y="358" class="s">each agent's prompt gets a budgeted, cited</text>
+    <text x="840" y="377" class="s">recall from Engram; results are remembered</text>
+    <text x="840" y="396" class="s">for the next agent; Lex rules are evaluated</text>
+    <text x="840" y="415" class="s">and the version used is pinned to the task</text>
+
+    <rect x="430" y="290" width="340" height="150" rx="14" class="card"/>
+    <circle cx="462" cy="322" r="16" fill="#f6b92b"/><text x="462" y="328" text-anchor="middle" class="n">5</text>
+    <text x="488" y="328" class="t">A person approves</text>
+    <text x="450" y="358" class="s">an approval step pauses the run; decide in</text>
+    <text x="450" y="377" class="s">Studio or from your own tool (Slack, ticket)</text>
+    <text x="450" y="406" class="c">event: approval.requested</text>
+    <text x="450" y="424" class="c">POST /api/runs/{id}/approvals/{a}</text>
+
+    <rect x="40" y="290" width="340" height="150" rx="14" class="card"/>
+    <circle cx="72" cy="322" r="16" fill="#f6b92b"/><text x="72" y="328" text-anchor="middle" class="n">6</text>
+    <text x="98" y="328" class="t">Result back to your system</text>
+    <text x="60" y="358" class="s">follow live events, read the outputs, or</text>
+    <text x="60" y="377" class="s">let your service post to a callback URL</text>
+    <text x="60" y="406" class="c">GET /api/runs/{id}/stream   (SSE)</text>
+    <text x="60" y="424" class="c">GET /api/runs/{id} → outputs</text>
+  </g>
+
+  <path d="M382,167 H426" class="ar" marker-end="url(#ah)"/>
+  <path d="M772,167 H816" class="ar" marker-end="url(#ah)"/>
+  <path d="M990,244 V286" class="ar" marker-end="url(#ah)"/>
+  <path d="M818,365 H774" class="ar" marker-end="url(#ah)"/>
+  <path d="M428,365 H384" class="ar" marker-end="url(#ah)"/>
+</svg>
