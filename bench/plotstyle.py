@@ -87,8 +87,116 @@ def bars(ax, labels, values, systems=None, fmt="{:,.0f}", horizontal=False):
 
 def save(fig, path: str, note: str = ""):
     """Save with a small grey footnote (what was measured, on what)."""
+    bottom = 0.0
     if note:
         fig.text(0.01, 0.01, note, fontsize=7.5, color=TEXT_2, ha="left", va="bottom")
-    fig.tight_layout(rect=(0, 0.04 if note else 0, 1, 1))
+        # reserve room for every line of the footnote (7.5 pt text, ~0.14 in a line)
+        bottom = min(0.3, (0.06 + 0.14 * (note.count("\n") + 1)) / fig.get_figheight())
+    fig.tight_layout(rect=(0, bottom, 1, 1))
     fig.savefig(path, bbox_inches="tight")
     plt.close(fig)
+
+
+# -- logos --------------------------------------------------------------------
+#
+# Each system's logo next to its name, so a reader finds it at a glance.
+# Files and their sources: bench/logos/ (see NOTICE.md: the logos are their
+# owners' trademarks, used only to identify each project; no affiliation or
+# endorsement). A system without a logo (the plain-asyncio baseline, BM25,
+# ...) keeps its text label only.
+
+import os as _os  # noqa: E402
+
+LOGO_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "logos")
+_LOGO_FILES = {"Polis": "polis.png", "LangGraph": "langgraph.png", "AutoGen": "autogen.png",
+               "CrewAI": "crewai.png", "OpenAI Agents SDK": "agents.png"}
+_logo_cache: dict = {}
+
+
+def logo_file(system: str):
+    """The logo PNG of a system (a name that starts with a known system's name,
+    like "Polis (core bundle)", gets that system's logo), or None."""
+    for name, f in _LOGO_FILES.items():
+        if system == name or system.startswith(name + " ") or system.startswith(name + "("):
+            p = _os.path.join(LOGO_DIR, f)
+            return p if _os.path.exists(p) else None
+    return None
+
+
+def _logo_image(system: str, size: float):
+    from matplotlib.offsetbox import OffsetImage
+    p = logo_file(system)
+    if p is None:
+        return None
+    if p not in _logo_cache:
+        import matplotlib.image as mpimg
+        _logo_cache[p] = mpimg.imread(p)
+    img = _logo_cache[p]
+    return OffsetImage(img, zoom=size / max(img.shape[0], img.shape[1]))
+
+
+def logo_ticks(ax, systems, axis: str = "x", size: float = 20):
+    """Put each system's logo between the axis and its tick label.
+
+    ``systems`` are the categories in tick order (the names given to
+    :func:`bars`). ``size`` is the logo's side in points; the tick labels are
+    moved out by that much, so labels of systems without a logo line up with
+    the others."""
+    import matplotlib.transforms as mtrans
+    from matplotlib.offsetbox import AnnotationBbox
+    gap = 4
+    if axis == "x":
+        ax.tick_params(axis="x", pad=size + 2 * gap)
+        trans = mtrans.blended_transform_factory(ax.transData, ax.transAxes)
+    else:
+        ax.tick_params(axis="y", pad=size + 2 * gap)
+        trans = mtrans.blended_transform_factory(ax.transAxes, ax.transData)
+    for i, system in enumerate(systems):
+        im = _logo_image(system, size)
+        if im is None:
+            continue
+        xy, box = ((i, 0), (0, -(size / 2 + gap))) if axis == "x" else ((0, i), (-(size / 2 + gap), 0))
+        ax.add_artist(AnnotationBbox(im, xy, xycoords=trans, xybox=box, boxcoords="offset points",
+                                     frameon=False, annotation_clip=False, zorder=5))
+
+
+def logo_at(ax, x, y, system: str, size: float = 16, dx: float = 0, dy: float = 0):
+    """A system's logo at a data point (e.g. at a line's end), offset by
+    (dx, dy) points. Does nothing for a system without a logo."""
+    from matplotlib.offsetbox import AnnotationBbox
+    im = _logo_image(system, size)
+    if im is None:
+        return
+    ax.add_artist(AnnotationBbox(im, (x, y), xybox=(dx, dy), boxcoords="offset points", frameon=False,
+                                 annotation_clip=False, zorder=5))
+
+
+
+def logo_legend(ax, loc: str = "upper left", **kw):
+    """A legend whose entries show each system's line mark followed by its logo
+    (systems without a logo keep only the mark). Use for line charts, where
+    logos at the line ends would collide."""
+    from matplotlib.image import BboxImage
+    from matplotlib.legend_handler import HandlerLine2D
+    from matplotlib.transforms import Bbox, TransformedBbox
+
+    class _Handler(HandlerLine2D):
+        def create_artists(self, legend, orig, xdescent, ydescent, width, height, fontsize, trans):
+            line_w = width * 0.5
+            arts = super().create_artists(legend, orig, xdescent, ydescent, line_w, height, fontsize, trans)
+            p = logo_file(orig.get_label())
+            if p is not None:
+                if p not in _logo_cache:
+                    import matplotlib.image as mpimg
+                    _logo_cache[p] = mpimg.imread(p)
+                side = height * 1.2
+                x0 = -xdescent + line_w + width * 0.12
+                y0 = -ydescent + (height - side) / 2
+                img = BboxImage(TransformedBbox(Bbox([[x0, y0], [x0 + side, y0 + side]]), trans))
+                img.set_data(_logo_cache[p])
+                arts.append(img)
+            return arts
+
+    handles, labels = ax.get_legend_handles_labels()
+    return ax.legend(handles, labels, loc=loc, handler_map={h: _Handler() for h in handles},
+                     handlelength=4.0, handleheight=1.2, labelspacing=0.6, **kw)
