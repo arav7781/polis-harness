@@ -51,7 +51,7 @@ Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the harness) and
 
 ```bash
 pip install cryptography pytest        # or: pip install -e '.[dev]'
-pytest                                 # 1,058 tests, about 2.5 min, no network, no paid calls
+pytest                                 # 1,247 tests, about 3 min, no network, no paid calls
 
 python -m polis.fanout_demo --children 25          # one agent, 25 subagents at once
 python -m polis.swarm_demo --workers 30 --suppliers 60 --months 2   # 30-agent GST swarm
@@ -72,6 +72,113 @@ python -m polis web                                # local UI at 127.0.0.1:3080
 python -m polis --set llm.base_url=http://localhost:11434/v1 --model qwen3 run "..."   # Ollama
 python -m polis --patch llm=polis.plugins.llm_anthropic run "..."                       # Anthropic
 ```
+
+## Benchmarks
+
+Every number here comes from a run in this repo, with raw JSON in
+`bench/results/` and the method in `docs/bench/`. These runs measure **the
+harness**: every framework gets the same deterministic scripted model, so no
+model API is called. Results with real models are not in yet: the official
+runners for LoCoMo question answering and tau-bench are built and tested
+offline ([docs/bench/OFFICIAL.md](docs/bench/OFFICIAL.md),
+[docs/bench/CLAUDE_RUNS.md](docs/bench/CLAUDE_RUNS.md)) and need your own API
+key to run.
+
+Machine: one 4-vCPU Xeon at 2.1 GHz, 15.7 GB RAM, Python 3.13, one process.
+Frameworks: LangGraph 1.3.6, AutoGen AgentChat 0.7.5, CrewAI 1.15.56, OpenAI
+Agents SDK 0.20.0 ([bench/harnesses/requirements.txt](bench/harnesses/requirements.txt)).
+
+### Can the team get its goal done?
+
+Writer agents discover facts (some later corrected, some wrong and rejected by
+a checker); question agents must answer from what the harness puts in their
+context, under a 1,500-token budget. Same scripted policy everywhere; mean of
+3 seeds. [Method and every table](docs/bench/GOAL.md).
+
+<p align="center"><img src="docs/bench/goal_accuracy.png" alt="Answer accuracy with 1,000 writer agents: Polis 1.00, LangGraph 0.49, AutoGen 0.27, OpenAI Agents SDK 0.27, plain asyncio 0.27, CrewAI 0.06" width="720"></p>
+
+| 1,000 writer agents | accuracy | goal completed | stale values in context | wrong values in context |
+|---|---|---|---|---|
+| **Polis** | **1.000** | **1.000** | **0** | **0** |
+| LangGraph | 0.490 | 0.003 | 0 | 0 |
+| AutoGen | 0.274 | 0 | 0.074 | 0 |
+| OpenAI Agents SDK | 0.271 | 0 | 0.071 | 0 |
+| Plain asyncio | 0.273 | 0 | 0.071 | 0 |
+| CrewAI | 0.063 | 0 | 0.052 | 0 |
+
+At 50 and 200 writers LangGraph, AutoGen, the Agents SDK and plain asyncio
+also reach or come close to 1.0; the gap opens when the team's knowledge no
+longer fits one context window. Polis took two rounds of fixes to get here
+(round 1: 0.646 at 1,000 writers); both rounds are written up in GOAL.md.
+Polis's run took 39 s against LangGraph's 10.5 s and AutoGen's 3.6 s.
+
+### Coordination under crashes and races
+
+| | Polis | LangGraph | AutoGen | CrewAI | Agents SDK |
+|---|---|---|---|---|---|
+| 1,000 agents updating one shared counter: lost updates | **0** (CRDT key) | 0 (reducer) | 0 (ListMemory) | no primitive | no primitive |
+| frozen worker wakes up after its task was reassigned: stale result accepted | **never** (fencing) | 3 of 3 | n/a | n/a | n/a |
+| 200-task job killed at 50%: tasks done twice after restart | **0.3** | 0 | 100 | 100 | 100 |
+
+<p align="center"><img src="docs/bench/crash_recovery.png" alt="Tasks done twice after a crash and restart" width="640"></p>
+
+### Speed and scale
+
+Wall time for N agents running at once (2 model calls of 50 ms plus 1 tool
+call each). Polis keeps a durable session log, signed identities and shared
+memory on every step; LangGraph ran without a checkpointer here.
+
+<p align="center"><img src="docs/bench/scale_wall_time.png" alt="Wall time for N concurrent agents, log scale" width="720"></p>
+
+| seconds | N = 1,000 | N = 5,000 | N = 10,000 | peak RSS at 10,000 |
+|---|---|---|---|---|
+| Polis | 3.4 | 16.1 | 34.6 | 629 MB |
+| LangGraph | 3.8 | 27.4 | 60.0 | 710 MB |
+| AutoGen | 1.0 | 6.1 | 13.6 | 359 MB |
+| OpenAI Agents SDK | 2.8 | 24.0 | 51.3 | 630 MB |
+| CrewAI | 43.3 | 569 | over 10 min | |
+
+AutoGen is faster than Polis at every size and uses about half the memory.
+The Polis rows were re-measured after two optimisation rounds (it was 95.5 s
+at 10,000 agents before); the other rows are from an earlier, busier run of
+the same code. [Full tables, overhead per step and fan-out](docs/bench/HARNESSES.md).
+
+### Memory: LoCoMo and thousands of agents
+
+On LoCoMo (Maharana et al., ACL 2024), retrieval only (no model answers),
+Engram finds the evidence turn in its top 10 for 61.7% of questions on the 7
+held-out conversations, against 53.4% for BM25. Four fusion weights were
+tuned on the other 3 conversations. Published LoCoMo scores from memory
+products measure model answers with learned embeddings and are not comparable;
+Engram here uses a hashing embedder.
+
+<p align="center"><img src="docs/bench/locomo_recall_at_k.png" alt="LoCoMo evidence recall at k" width="640"></p>
+
+In the swarm experiment (`python -m polis.engram_swarm`), every question agent
+had every fact it needed in context, with no stale or wrong values, at 100,
+500, 1,000, 2,000 and 5,000 agents, and at 2,000 agents with budgets from 500
+to 3,000 tokens.
+Flat shared notes fell from 0.88 to 0.03 coverage as agents grew.
+[Engram benchmarks](docs/bench/MEMORY.md).
+
+### Testing
+
+1,247 tests (unit, property-based with Hypothesis, model-based state
+machines, chaos), 87% branch coverage. Chaos runs over 50 seeds: 429 kills,
+420 freezes and 531 restarts of worker processes, every task done exactly once
+and 0 stale writes accepted; 300 SIGKILLs of an Engram writer lost 0 of
+955,194 acknowledged records. The property tests found 7 real bugs, all fixed.
+[docs/TESTING.md](docs/TESTING.md).
+
+## Add Polis to what you already run
+
+<p align="center"><img src="docs/assets/integration.png" alt="How Polis fits between your existing systems, your models and your infrastructure" width="760"></p>
+
+Call it from Python or any language over HTTP, trigger flows from webhooks,
+queues or cron, plug in your tools and MCP servers, share memory with agents
+built on other frameworks, and bring your own models. Eleven runnable examples
+in [examples/integrate/](examples/integrate/), all tested offline; the guide is
+[docs/INTEGRATE.md](docs/INTEGRATE.md).
 
 ## Polis Studio
 
@@ -219,12 +326,17 @@ async with Polis(profile="headless") as p:
 
 ## Status and next steps
 
-* Real-model runs: the DeepSeek and Anthropic adapters are tested against
-  local fake servers only; no paid call was made while building this.
-* The board is one SQLite file (single writer). Next: shard it by task group
-  for the 1,000-agent stage, then 100,000 to 1 million sleeping identities.
-* Memory writes land before the verifier's verdict and are made idempotent
-  per task; staging them until the verdict is planned.
+* Real-model results: every model adapter is tested against local fake
+  servers only, and no paid call was made while building this. The official
+  benchmark runners and a Claude plan with cost estimates are ready
+  ([docs/bench/CLAUDE_RUNS.md](docs/bench/CLAUDE_RUNS.md)); a small open model
+  run is set up in [docs/bench/SLM.md](docs/bench/SLM.md) but couldn't download
+  weights in the build environment.
+* Speed: AutoGen is still faster per agent and at scale. Everything runs in
+  one Python process; spreading agents over processes (the board server
+  already supports it) is the next step.
+* The board is one SQLite file (single writer). Next: shard it by task group,
+  then 100,000 to 1 million sleeping identities.
 
 ## License
 
