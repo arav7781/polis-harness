@@ -798,6 +798,14 @@ class MemoryIndex:
         return _quantise_dense(vec)
 
     # ---- reads -------------------------------------------------------------------
+    def doc_freq(self, term: str) -> int:
+        """Number of indexed records whose BM25 terms include ``term`` (a token
+        as :func:`tokenize` makes it). Lets callers drop common words from a
+        long query before searching."""
+        with self._lock:
+            p = self._post.get(term)
+            return len(p) if p else 0
+
     def get(self, record_id: str) -> Optional[Record]:
         with self._lock:
             dn = self._ord.get(record_id)

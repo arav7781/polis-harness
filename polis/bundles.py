@@ -35,6 +35,7 @@ TOOLS = [
 
 POLIS = [
     {"id": "polis_core", "use": "polis.plugins.polis_core"},   # board, memory, journal, CV, verifier
+    {"id": "engram", "use": "polis.plugins.engram"},           # collective agent memory (docs/ENGRAM.md)
     {"id": "lex", "use": "polis.plugins.lex"},                 # shared, versioned business definitions
     {"id": "tool_memory", "use": "polis.plugins.tool_memory"}, # memory + journal tools for agents
     {"id": "orchestrator", "use": "polis.plugins.orchestrator"},  # planner -> board -> workers -> verifier
@@ -58,6 +59,7 @@ PROFILES = {
     # tests and demos: no network, deterministic model
     "test": {"bundles": ["core", "tools", "polis", "gst"],
              "patch": [{"id": "llm", "use": "polis.plugins.llm_scripted"},
+                       {"id": "engram", "config": {"url": "mem://"}},
                        {"id": "tool_web", "disable": True},
                        {"id": "mcp", "disable": True}],
              "settings": {}},

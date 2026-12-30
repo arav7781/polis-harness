@@ -114,6 +114,37 @@ def verify_record(record: Record, pubkey: bytes) -> bool:
     return verify_sig(pubkey, sig, record.id.encode())
 
 
+class _TrustView:
+    """A read-only, lazy ``{record id: trust}`` mapping for the index: trust is
+    computed only for the candidates the index asks about, so a search costs
+    the same whether ten or a million records have outcomes (``trust_map()``
+    computes every one)."""
+
+    __slots__ = ("_engine",)
+
+    def __init__(self, engine: "Engram"):
+        self._engine = engine
+
+    def __bool__(self) -> bool:
+        return bool(self._engine._tstate)
+
+    def __len__(self) -> int:
+        return len(self._engine._tstate)
+
+    def __contains__(self, record_id: object) -> bool:
+        return record_id in self._engine._tstate
+
+    def get(self, record_id: str, default: Any = None) -> Any:
+        if record_id not in self._engine._tstate:
+            return default
+        return self._engine.trust(record_id)
+
+    def __getitem__(self, record_id: str) -> float:
+        if record_id not in self._engine._tstate:
+            raise KeyError(record_id)
+        return self._engine.trust(record_id)
+
+
 # -- change feed -------------------------------------------------------------------
 
 class Subscription:
@@ -752,7 +783,7 @@ class Engram:
         if not policy_open:
             q2.k = q.k * 4 + 8          # over-fetch: some hits may be filtered out below
         if self.index is not None:
-            hits = self.index.search(q2, trust=self.trust_map())
+            hits = self.index.search(q2, trust=_TrustView(self))
         else:
             hits = self._naive_search(q2)
         now = self.clock()
