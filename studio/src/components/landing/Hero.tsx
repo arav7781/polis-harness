@@ -34,7 +34,7 @@ export function Hero() {
           </div>
           <dl className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-line pt-6">
             <Stat value="0" label="stale results accepted in 24 benchmark runs with fencing" />
-            <Stat value="kill -9" label="a worker mid-task and the work carries on" />
+            <Stat value="5,000" label="agents in one test run, each given every fact it needed" />
             <Stat value={String(PROVIDERS.filter((p) => p.id !== "custom").length)} label="model providers, plus any OpenAI-style API" />
           </dl>
         </div>

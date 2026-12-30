@@ -110,6 +110,9 @@ export default function ModelsPage() {
             <div className="rounded-xl2 border border-dashed border-line-2 bg-paper-2/50 p-6 text-center">
               <div className="text-sm font-medium text-ink">No models connected yet</div>
               <p className="mt-1 text-sm text-muted">Pick a provider below. If you&apos;re not sure, OpenAI, Anthropic or Google Gemini are easy places to start.</p>
+              {providers.some((p) => p.id === "demo") && (
+                <p className="mt-2 text-sm text-ink-2">The free demo model is ready, so you can run any template now and add a real model later.</p>
+              )}
             </div>
           ) : (
             <Card><ul className="divide-y divide-line">
@@ -161,6 +164,19 @@ export default function ModelsPage() {
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {shown.map((p) => {
               const n = connectedCount(p.id);
+              if (p.id === "demo") return (
+                <li key={p.id}>
+                  <Card className="flex h-full flex-col border-amber/60 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <ProviderLogo provider={p.id} size={26} />
+                      <Badge tone="ok">Built in</Badge>
+                    </div>
+                    <div className="mt-3 text-sm font-semibold text-ink">{p.name}</div>
+                    <p className="mt-0.5 flex-1 text-xs leading-relaxed text-muted">{p.tagline}</p>
+                    <span className="mt-3 text-xs font-medium text-olive-2">Ready to use, no key needed</span>
+                  </Card>
+                </li>
+              );
               return (
                 <li key={p.id}>
                   <button type="button" onClick={() => setDialog({ provider: p, existing: null })}

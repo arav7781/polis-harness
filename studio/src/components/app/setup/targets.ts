@@ -11,7 +11,7 @@ const FALLBACK: DeployTargetInfo[] = [
     summary: "Runs in your Google Cloud project. Memory is kept in Cloud Storage.",
     storage: ["gcs", "local"], regions: ["us-central1", "us-east1", "europe-west1", "asia-south1", "asia-southeast1"] },
   { id: "azure", mode: "cloud", name: "Microsoft Azure", logo: "azure-color.svg",
-    summary: "Runs in your Azure subscription. Memory is kept in Blob Storage.",
+    summary: "Runs in your Azure subscription. Memory is kept on a managed disk.",
     storage: ["azure-blob", "local"], regions: ["eastus", "westus2", "westeurope", "northeurope", "centralindia", "southeastasia"] },
   { id: "kubernetes", mode: "cloud", name: "Kubernetes",
     summary: "Any Kubernetes cluster, managed or your own. We give you a Helm-free manifest.",

@@ -90,7 +90,13 @@ export default function TemplatesPage() {
                action={<Link href="/app/flows"><Button variant="secondary"><Plus className="size-4" /> New flow</Button></Link>} />
       )}
 
-      {groups.map((g) => (
+      {/* With every category showing, one grid reads better than six one-card rows. */}
+      {cat === "all" && !needle && filtered.length > 0 ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((t) => <TemplateCard key={t.id} t={t} busy={busy === t.id} disabled={!!busy} onUse={() => use(t)}
+                                             category={categoryLabel(t.category || "other")} />)}
+        </ul>
+      ) : groups.map((g) => (
         <section key={g.id} aria-labelledby={`cat-${g.id}`} className="flex flex-col gap-3">
           <h2 id={`cat-${g.id}`} className="text-sm font-semibold text-ink-2">{categoryLabel(g.id)}</h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -103,7 +109,8 @@ export default function TemplatesPage() {
   );
 }
 
-function TemplateCard({ t, busy, disabled, onUse }: { t: Template; busy: boolean; disabled: boolean; onUse: () => void }) {
+function TemplateCard({ t, busy, disabled, onUse, category }:
+  { t: Template; busy: boolean; disabled: boolean; onUse: () => void; category?: string }) {
   const nodes = t.flow?.nodes ?? [];
   const edges = t.flow?.edges ?? [];
   const types = [...new Set(nodes.map((n) => n.type))].filter((x) => x in NODE_META) as NodeType[];
@@ -113,6 +120,7 @@ function TemplateCard({ t, busy, disabled, onUse }: { t: Template; busy: boolean
         <MiniGraph nodes={nodes} edges={edges} className="h-36 w-full border-b border-line" label={`Preview of the ${t.name} template`} />
         <div className="flex flex-1 flex-col gap-3 p-4">
           <div>
+            {category && <div className="eyebrow mb-1 text-muted">{category}</div>}
             <h3 className="text-base font-semibold leading-snug">{t.name}</h3>
             <p className="mt-1 text-sm text-muted">{t.description}</p>
           </div>

@@ -7,7 +7,7 @@ type Target = { id: string; name: string; body: string; logo?: string; icon?: ty
 const TARGETS: Target[] = [
   { id: "aws", name: "AWS", logo: "aws-color.svg", kind: "Cloud", body: "Run in your own AWS account. Keep memory in an S3 bucket." },
   { id: "gcp", name: "Google Cloud", logo: "google-color.svg", kind: "Cloud", body: "Run in your own project. Keep memory in Cloud Storage." },
-  { id: "azure", name: "Azure", logo: "azure-color.svg", kind: "Cloud", body: "Run in your own subscription. Keep memory in Blob Storage." },
+  { id: "azure", name: "Azure", logo: "azure-color.svg", kind: "Cloud", body: "Run in your own subscription. Keep memory on a managed disk." },
   { id: "kubernetes", name: "Kubernetes", icon: Boxes, kind: "Either", body: "Any cluster, in a cloud or in your data center." },
   { id: "docker", name: "Docker on your servers", icon: Server, kind: "On-prem", body: "One machine behind your firewall, with local disk or MinIO." },
 ];

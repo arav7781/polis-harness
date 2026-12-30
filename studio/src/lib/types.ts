@@ -250,4 +250,6 @@ export interface Info {
   connections: number;
   flows: number;
   runs: number;
+  demo?: boolean; // the backend offers the free scripted demo model
+  max_agents?: number;
 }

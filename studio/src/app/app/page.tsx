@@ -16,7 +16,7 @@ export default function OverviewPage() {
   const conns = useLoad(() => api.connections());
 
   const i = info.data;
-  const hasModel = (conns.data?.length ?? i?.connections ?? 0) > 0;
+  const hasModel = (conns.data?.length ?? i?.connections ?? 0) > 0 || !!i?.demo;
   const hasFlow = (flows.data?.length ?? i?.flows ?? 0) > 0;
   const hasRun = (runs.data?.length ?? i?.runs ?? 0) > 0;
   const checklist = [

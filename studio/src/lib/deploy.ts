@@ -55,7 +55,7 @@ export const SOURCE_REPO = "https://github.com/arav7781/polis-harness.git";
 /** Placeholder registry for Kubernetes images; the user replaces it. */
 export const IMAGE_REGISTRY = "registry.example.com/polis";
 
-export const APP_VERSION = "0.3.0";
+export const APP_VERSION = "0.4.0";
 
 export const SIZES = {
   small: { agents: 100, shards: 16, label: "Small", detail: "about 100 agents at once" },
