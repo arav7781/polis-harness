@@ -44,7 +44,7 @@ Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the harness) and
 [docs/SPEC.md](docs/SPEC.md) (the coordination core). Measurements:
 [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
-> Developer preview. Python 3.11+, one dependency (`cryptography`).
+> Developer preview, MIT license. Python 3.11+, one dependency (`cryptography`).
 > Sandboxing and approvals reduce risk; they are not a security boundary.
 
 ## Quick start
@@ -226,3 +226,6 @@ async with Polis(profile="headless") as p:
 * Memory writes land before the verifier's verdict and are made idempotent
   per task; staging them until the verdict is planned.
 
+## License
+
+MIT. See [LICENSE](LICENSE). Provider logos in `studio/public/providers/` belong to their owners.

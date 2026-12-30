@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,8 @@ version = "0.4.0"
 description = "A plugin-first agent harness where many agents coordinate without losing or corrupting work, and remember across crashes and months."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["cryptography>=41"]
 
 [project.optional-dependencies]

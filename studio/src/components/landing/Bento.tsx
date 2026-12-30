@@ -71,7 +71,7 @@ export function Bento() {
             <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
               <Glaux size={48} />
               <div className="flex-1">
-                <div className="eyebrow text-olive-2">Source on GitHub</div>
+                <div className="eyebrow text-olive-2">Open source, MIT license</div>
                 <h3 className="mt-1 text-lg font-semibold tracking-tight text-ink">Read every line, then run it yourself</h3>
                 <p className="mt-1 text-sm text-ink-2">The harness is Python with one dependency. Its test suite runs offline on scripted models, with no paid calls.</p>
               </div>
