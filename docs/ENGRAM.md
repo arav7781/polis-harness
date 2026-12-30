@@ -35,7 +35,7 @@ Start from the constraints, not from existing memory products.
 | 6, 3 | **An immutable, content-addressed log is the source of truth.** Every memory is a record whose id is the hash of its content. Heads, indexes and digests are views rebuilt from the log. Time travel and audit are free. |
 | 1, 2 | **Scopes form a hierarchy** `agent:<id>` < `task:<id>` < `run:<id>` < `team:<name>` < `org`. Reads cascade outward; writes stay where they are made until promoted. |
 | 1 | **The context pyramid.** Each scope keeps a rolling *digest*: a short, cited summary consolidated from the records below it. A fresh agent reads `org` digest, then `run`, then `task`, then the freshest raw records, so it gets the whole picture in roughly O(log N) tokens. |
-| 1 | **Recall is a budget problem, not top-k.** `recall(query, budget_tokens)` fuses lexical, vector, entity-graph, recency, importance and trust signals, removes near-duplicates (MMR), and packs the best set of records under the token budget, each with a citation. |
+| 1 | **Recall is a budget problem, not top-k.** `recall(query, budget_tokens)` fuses lexical, vector, entity-graph, temporal, recency, importance and trust signals, removes near-duplicates (MMR), and packs the best set of records under the token budget, each with a short citation. Digests never take the room of the hits that matched the query decisively (see below). |
 | 2 | **Interests (standing queries).** An agent can register what it cares about. A new record that matches is pushed to that agent's inbox. Matching uses an inverted index over interests, so cost grows with matches, not with agents. |
 | 4 | **Three write modes per key.** `cas` (compare-and-set on the key's head; conflicts carry the current head), `crdt` (`lww` register with hybrid logical clocks, `counter`, `set`), and unkeyed appends (episodes, notes). |
 | 4 | **Fences.** A write made for a board task carries the lease's fencing token. For each task, Engram refuses a fence lower than the highest it has accepted, so a zombie is stopped even if the board check raced. |
@@ -49,8 +49,11 @@ Start from the constraints, not from existing memory products.
 Per shard:
 
 * **WAL** `shard-XX/wal.log`: framed records `[u32 length][u32 crc32][json]`.
-  A commit appends and fsyncs (`durability="sync"`), or batches fsyncs within
-  a few milliseconds (`"group"`, default), or skips them (`"none"`, tests).
+  A commit appends and fsyncs (`durability="sync"`), or shares one fsync
+  with every append that arrived while the previous one ran (`"group"`,
+  default; when the last fsync covered several appends the flusher first
+  waits `group_ms` so more can join, a lone writer never waits), or skips
+  them (`"none"`, tests).
 * **Memtable**: recent records in memory, indexed by id and by (scope, key).
 * **Segments** `shard-XX/seg-<first>-<last>.eng`: immutable files written when
   the memtable passes a size; records sorted by seq, with a footer holding an
@@ -61,6 +64,91 @@ Per shard:
   truncate a torn final frame (bad length or CRC).
 * **Compaction**: merges small segments; drops expired working memory, but
   keeps tombstones so an id is never resurrected.
+
+### Write path, group commit and visibility
+
+A write is *sequenced* under its shard's lock and made *durable* outside it:
+
+1. Under the shard lock: check compare-and-set against the key's head (the
+   head as writers see it, including writes still in flight), check the
+   fence, build and sign the record, and `append_nowait` it: the store fixes
+   its `seq` and writes the WAL frame but does not wait for the fsync. The
+   record joins the catalog as *in flight*. The lock is released.
+2. Outside any lock: wait for the store's ticket (the group fsync).
+3. Under the shard's *apply* lock, in seq order: every in-flight record of
+   the shard that is now durable becomes visible, its trust effects apply,
+   it is indexed (consecutive unkeyed records in one batch) and published
+   on the change feed. `remember` returns after this, so a writer always
+   reads its own write in `head`, `scan` and `search`.
+
+Holding the lock only while sequencing is what lets concurrent writers of
+one shard share an fsync. Before this, the lock was held across the fsync,
+so `group` cost one fsync and a whole group window per record; on a disk
+with a 2 ms fsync, 64 writers on one scope now commit about 6x as many
+records per second as with `sync` (see docs/bench/MEMORY.md).
+
+Guarantees kept:
+
+* **CAS stays exact.** A write is checked against in-flight writes too, so
+  two writers can never both win `expected=n`. A `Conflict` whose head is
+  still in flight waits for it to land, so the head it carries is readable.
+* **No reader sees a record before it is durable** (`head`, `value`,
+  `history`, `scan`, `search`, trust, the change feed). In-flight records
+  exist only in the writers' sequencing view.
+* **Fences are enforced from the moment of sequencing**: a lower fence is
+  refused even while the higher one is in flight (refusing early is the
+  safe side).
+* **An fsync failure** makes the shard refuse every later write (sticky, as
+  before); the records it covered stay invisible.
+
+### Index snapshots
+
+The search index is a view of the log. Rebuilding it on open meant
+re-tokenising and re-embedding every record (91 s for 200,000 records).
+The engine now writes an **index snapshot** (`index/snapshot.idx` in the
+store's backend: postings, document lengths, quantised vectors, IVF
+centroids and lists, which records are heads) at `close`, after
+`compact`, on `checkpoint()`, and geometrically while it runs (when the
+records indexed since the last snapshot reach `max(snapshot_every,
+records in that snapshot)`, default 50,000, so snapshotting costs O(1)
+amortised per write and a crash's tail is at most about half the index).
+A snapshot records the last seq per shard it covers; `open` loads it and
+indexes only the log written after it (tombstones, superseded heads and
+expired working memory included). It is ignored, and the log fully
+re-indexed, if it is damaged (CRC), covers seqs the log does not have, or
+was written with another index fingerprint (tokenizer, term weights,
+embedder and its version). Tests check that a snapshot plus its tail
+gives exactly the index state of a full re-index. A `CallableEmbedder`
+takes part only when given a `fingerprint` (its model name), since the
+index cannot tell two embedding functions apart otherwise. In-memory stores
+(`mem://`) are not snapshotted automatically.
+
+## Recall under a budget
+
+What an agent's context should maximise is the expected number of facts it
+needs per token. Two consequences:
+
+* **Digests yield to strong hits.** A digest is the same for every query;
+  a hit that scored at least half of the best hit matched this query
+  decisively. `pack` first reserves the room those strong hits need, and
+  digests get at most `digest_share` (60 %) of what is left, trimmed to fit.
+  At 1,500 tokens this changes nothing (strong hits take a small part); at
+  500 tokens it stops the digest from crowding out the facts (in the swarm
+  experiment, coverage at 500 tokens went from 0.635 to 1.0).
+* **Short citations.** A line starts `[ab12cd run:r1 supplier/27AAB/status v3
+  trust 0.92]`: the 6-hex short id that `pin` resolves, scope, kind only
+  when it is not the usual one (semantic for keyed, episodic for unkeyed),
+  key and version, trust. About 5 tokens shorter than the earlier
+  `[m_ab12.. | scope | kind | key vN | trust x]`.
+
+Search fuses its channels as described in `polis/engram/index.py`. In short:
+BM25 (IDF over the records being ranked when a scope filter names them) and
+an IDF-weighted hashing vector channel, plus a temporal cue (a month or year
+named in the query matches `valid_from`); an entity named in the query
+*re-ranks* what the text matched, by its information content among the
+ranked records (a speaker who said half a conversation barely counts, a
+supplier id on three records counts a lot), instead of adding a fixed bonus
+that let the wrong speaker's lines outrank a better match.
 
 ## Records
 

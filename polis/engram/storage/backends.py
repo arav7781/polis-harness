@@ -54,6 +54,8 @@ class Backend:
 
     #: True when other processes may read and write the same storage
     shared = False
+    #: True when the bytes do not outlive the process (nothing is worth snapshotting there)
+    volatile = False
 
     def __init__(self):
         self.fsyncs = 0
@@ -114,6 +116,8 @@ class MemoryBackend(Backend):
     survive a power cut. ``append`` grows the bytes only; ``sync`` moves the
     synced length to the end; ``write_atomic``, ``truncate`` and ``delete``
     are durable at once (like the real backends, which fsync for them)."""
+
+    volatile = True
 
     def __init__(self):
         super().__init__()

@@ -290,8 +290,21 @@ def test_group_commit_batches_fsyncs_and_loses_nothing_acknowledged(kind, tmp_pa
     store2.close()
 
 
+class _GatedBackend(MemoryBackend):
+    """A MemoryBackend whose WAL fsync blocks until the test opens the gate."""
+
+    def __init__(self):
+        super().__init__()
+        self.gate = threading.Event()
+
+    def sync(self, name):
+        if name.endswith("wal.log"):
+            self.gate.wait(5)
+        super().sync(name)
+
+
 def test_group_commit_reads_see_only_durable_records():
-    be = MemoryBackend()
+    be = _GatedBackend()
     st = ShardedLogStore(be, shards=1, durability="group", group_ms=50.0)
     r = rec(1)
     done = threading.Event()
@@ -300,8 +313,47 @@ def test_group_commit_reads_see_only_durable_records():
     time.sleep(0.01)
     assert not done.is_set()
     assert st.get(0, r["id"]) is None and st.last_seq(0) == 0   # written, not yet fsynced
+    be.gate.set()
     th.join()
     assert st.get(0, r["id"])["seq"] == 1 and st.last_seq(0) == 1
+    st.close()
+
+
+def test_group_commit_lone_writer_is_not_delayed_and_concurrent_writers_share_fsyncs():
+    be = MemoryBackend()
+    st = ShardedLogStore(be, shards=1, durability="group", group_ms=50.0)
+    t0 = time.perf_counter()
+    for i in range(20):
+        st.append(0, [rec(i)])
+    assert time.perf_counter() - t0 < 0.5          # 20 x 50 ms if a lone writer waited a window
+    syncs0 = st.stats()["wal_syncs"]
+    barrier = threading.Barrier(16)
+
+    def work(t):
+        barrier.wait()
+        for j in range(10):
+            st.append(0, [rec(1000 + 100 * t + j)])
+
+    ths = [threading.Thread(target=work, args=(t,)) for t in range(16)]
+    for th in ths:
+        th.start()
+    for th in ths:
+        th.join()
+    assert st.stats()["wal_syncs"] - syncs0 < 160   # fewer fsyncs than appends: they were grouped
+    assert st.last_seq(0) == 180
+    st.close()
+
+
+def test_append_nowait_hides_records_until_the_ticket_is_durable():
+    be = _GatedBackend()
+    st = ShardedLogStore(be, shards=1, durability="group")
+    out, ticket = st.append_nowait(0, [rec(1), rec(2)])
+    assert [r["seq"] for r in out] == [1, 2] and ticket is not None
+    assert st.last_seq(0) == 0 and st.get(0, out[0]["id"]) is None
+    be.gate.set()
+    st.wait_durable(0, ticket)
+    st.wait_durable(0, ticket)                     # waiting twice is fine
+    assert st.last_seq(0) == 2 and st.get(0, out[1]["id"])["seq"] == 2
     st.close()
 
 

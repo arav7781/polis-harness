@@ -50,13 +50,25 @@ entity whose name appears in the query text) and records under
 newest records that pass the filters. Every candidate passes the filters
 first. A candidate's **relevance** is::
 
-    rel = w_lexical * rrf(BM25 rank) * bm25 / best bm25
-        + w_vector  * rrf(vector rank) * (cos - median cos) / (best cos - median cos)
-                                        * min(1, best cos / vector_saturation)
-        + w_entity  * share of query entities it carries
-        + w_key     * [key matches q.key_prefix]          (+ w_base for a browse)
+    content = w_lexical * rrf(BM25 rank) * bm25 / best bm25
+            + w_vector  * rrf(vector rank) * (cos - median cos) / (best cos - median cos)
+                                            * min(1, best cos / vector_saturation)
+            + w_time    * [the query names a month / year and valid_from falls in it]
+            + w_key     * [key matches q.key_prefix]          (+ w_base for a browse)
+    rel = content * (1 + w_entity * E) + w_entity_floor * E
 
-with ``rrf(r) = (rrf_k + 1) / (rrf_k + r)`` (reciprocal-rank fusion scaled so
+where ``E`` is the information-weighted share of the query's entities the
+record carries: an entity passed in ``q.entities`` counts 1, an entity whose
+name appears in the query text counts ``log(N / n_e) / log(N)`` over the
+``N`` records being ranked (1 for an entity on one record, near 0 for a
+speaker who said half of a conversation). So a named entity *re-ranks* what
+the text matched, strongly when the name is rare, and past the content
+matches puts the entity's other records ahead of unrelated ones; it can no
+longer lift a frequent speaker's every line above a better content match,
+which is what made questions with a false premise (the wrong speaker named)
+fail. A query with no text (an entity lookup) scores ``E``.
+
+``rrf(r) = (rrf_k + 1) / (rrf_k + r)`` (reciprocal-rank fusion scaled so
 rank 1 gives 1.0; tied scores share a rank; a record missing from a list
 gets 0 for it; medians and bests are over the candidate list). Plain RRF
 ignores *how much* better rank 1 is; weighting each rank by its list's
@@ -64,9 +76,19 @@ confidence lets one decisive exact match (a rare id that BM25 is sure about)
 beat many vague matches that both lists rank moderately, and keeps a flat,
 undecided vector list (common words, everything ~equally similar) from
 drowning a sharp lexical one. ``w_vector`` is 1.0 with a learned embedder
-but :data:`HASHING_VECTOR_WEIGHT` (0.35) with the default hashing embedder,
-which is mostly a word-form channel: it should rescue what BM25 misses, not
-outvote it.
+but :data:`HASHING_VECTOR_WEIGHT` (0.1) with the default hashing embedder,
+which is mostly a word-form channel: it should rescue what BM25 misses
+(inflections, misspellings, through shared 3-grams), not outvote it. The
+query's words are IDF-weighted in the vector channel (see ``_qvec``).
+
+When a filter names the records being ranked (one scope or a scope chain,
+small enough to enumerate), BM25's IDF and average length are computed over
+those records, not the whole store: a word that is everywhere in this
+conversation says little here even if it is rare elsewhere.
+
+The tunables chosen on data (``w_entity`` 4.0, ``w_entity_floor`` 0.6,
+``w_time`` 0.3, hashing ``w_vector`` 0.1) were picked on 3 of the 10 LoCoMo
+conversations and checked on the other 7; see docs/bench/MEMORY.md.
 
 A candidate's **prior** is a weighted mean in ``[0, 1]`` of recency (``0.5 ** (age / half_life)``
 on HLC milliseconds, measured from the newest record or ``q.as_of_hlc``),
@@ -78,7 +100,7 @@ first, so a task record beats the same text in ``org``). The score is::
 
 so priors re-rank relevant records but cannot lift an irrelevant one.
 ``Hit.why`` splits the score into one additive contribution per signal
-(``lexical``, ``vector``, ``entity``, ``key``, ``base``, ``recency``,
+(``lexical``, ``vector``, ``entity``, ``time``, ``key``, ``base``, ``recency``,
 ``importance``, ``trust``, ``scope``); they sum to ``Hit.score``.
 
 Filters: ``scopes`` (record scope in the list), ``kinds``, ``entities``
@@ -98,9 +120,11 @@ from __future__ import annotations
 
 import bisect
 import heapq
+import json
 import math
 import re
 import threading
+import zlib
 from array import array
 from operator import mul
 from typing import Any, Iterable, Optional, Sequence
@@ -118,13 +142,39 @@ STEM_WEIGHT = 0.5            # tf weight of the extra "~stem" term of each word
 
 DEFAULT_WEIGHTS: dict[str, float] = {
     # relevance (added up)
-    "lexical": 1.0, "vector": 1.0, "entity": 0.6, "key": 0.4, "base": 0.5,
+    "lexical": 1.0, "vector": 1.0, "entity": 4.0, "entity_floor": 0.6, "key": 0.4, "base": 0.5,
+    "time": 0.3,
     # priors (weighted mean in [0, 1])
     "recency": 0.25, "importance": 0.2, "trust": 0.3, "scope": 0.25,
 }
 PRIORS = ("recency", "importance", "trust", "scope")
 #: vector weight used with the default HashingEmbedder unless ``weights`` sets one
-HASHING_VECTOR_WEIGHT = 0.35
+HASHING_VECTOR_WEIGHT = 0.1
+
+SNAPSHOT_FORMAT = 1          # bump when the snapshot layout or the stored per-record state changes
+_SNAP_MAGIC = b"ENGIDX\x00\x01"
+
+
+def _snap_sections(data: bytes) -> Optional[list[bytes]]:
+    """Split snapshot bytes into sections, checking the magic and the CRC."""
+    if not isinstance(data, (bytes, bytearray)) or len(data) < len(_SNAP_MAGIC) + 4 \
+            or not data.startswith(_SNAP_MAGIC):
+        return None
+    body = bytes(data[len(_SNAP_MAGIC):-4])
+    if zlib.crc32(body) != int.from_bytes(data[-4:], "little"):
+        return None
+    out, at = [], 0
+    while at < len(body):
+        if at + 8 > len(body):
+            return None
+        ln = int.from_bytes(body[at:at + 8], "little")
+        at += 8
+        if at + ln > len(body):
+            return None
+        out.append(body[at:at + ln])
+        at += ln
+    return out
+
 
 DIRECT_LIMIT = 2048          # filters narrower than this score their records one by one
 QSCALE = 1024                # vector quantisation: value v -> round(v * QSCALE)
@@ -436,6 +486,45 @@ def _ranks(scores: Sequence[float]) -> list[int]:
     return out
 
 
+# -- temporal cues ----------------------------------------------------------------
+
+_MONTHS = {m: i + 1 for i, m in enumerate(("january february march april may june july august september "
+                                            "october november december").split())}
+_MONTHS.update({m[:3]: i for m, i in list(_MONTHS.items()) if m != "may"})
+_MONTHS["sept"] = 9
+
+
+def query_time(toks: Sequence[str]) -> Optional[tuple[Optional[int], Optional[int]]]:
+    """(year, month) the query names, either may be None; None if it names
+    neither. ``may`` and ``march`` count as months only next to a number
+    ("may 2023", "8 may"), not as verbs."""
+    year = month = None
+    for i, t in enumerate(toks):
+        if t.isdigit() and len(t) == 4 and 1900 <= int(t) <= 2200:
+            year = int(t)
+        m = _MONTHS.get(t)
+        if m is not None:
+            if t in ("may", "march", "mar"):
+                near = toks[max(0, i - 1):i] + toks[i + 1:i + 2]
+                if not any(x.isdigit() for x in near):
+                    continue
+            month = m
+    if year is None and month is None:
+        return None
+    return year, month
+
+
+def time_matches(when: tuple[Optional[int], Optional[int]], ts: float) -> bool:
+    """Whether a unix time falls in the (year, month) a query named."""
+    import datetime as _dt
+    try:
+        d = _dt.datetime.fromtimestamp(float(ts), _dt.timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return False
+    year, month = when
+    return (year is None or d.year == year) and (month is None or d.month == month)
+
+
 # -- the index --------------------------------------------------------------------
 
 class MemoryIndex:
@@ -465,12 +554,24 @@ class MemoryIndex:
             self.weights.update(weights)
         self.rrf_k = rrf_k
         self.vector_saturation = vector_saturation
+        #: IDF and average length over the ranked records when a filter names them (see _lexical)
+        self.scoped_idf = True
+        #: weigh a mentioned entity by its information content (see _entity_weights)
+        self.entity_ic = True
+        self.entity_mode = "mul"
+        #: weigh query words by IDF in the vector channel (see _qvec)
+        self.vector_idf = True
         self.prior_floor = prior_floor
         self.probe_fraction = probe_fraction
         self.probe_min = probe_min
         self.sample_per_centroid = sample_per_centroid
         self.kmeans_iters = kmeans_iters
         self._sparse = getattr(self.embedder, "embed_sparse", None)
+        try:
+            import inspect
+            self._sparse_weights = self._sparse is not None and "weights" in inspect.signature(self._sparse).parameters
+        except (TypeError, ValueError):
+            self._sparse_weights = False
         self._lock = threading.RLock()
 
         # records and status
@@ -608,9 +709,78 @@ class MemoryIndex:
             out.append(_quantise_dense(v))
         return out, [_row_nz(r) for r in out]
 
-    def _qvec(self, text: str) -> _QVec:
+    def _qvec(self, text: str, restrict=None) -> _QVec:
+        """The query's vector. With a sparse embedder that takes word weights
+        (the hashing one) and ``vector_idf`` on, each query word is weighted
+        by its IDF over the records being ranked, so the vector channel stops
+        matching on "what", "did" and "the" and matches rare words, and their
+        misspellings and inflections through the shared 3-grams."""
+        if self.vector_idf and self._sparse is not None and self._sparse_weights:
+            toks = tokenize(text)
+            if toks:
+                wts = self._idf_weights(toks, restrict)
+                vec = self._sparse(text, weights=wts)
+                row = array("H", [QSCALE]) * self.dim
+                for d, x in vec.items():
+                    row[d] = int(x * QSCALE + QSCALE + 0.5)
+                return _row_qvec(row)
         rows, _ = self._embed_rows([text])
         return _row_qvec(rows[0])
+
+    def _idf_weights(self, toks: Sequence[str], restrict=None) -> dict[str, float]:
+        """IDF of each token over the ranked records (``restrict``) or the store;
+        a token in no record gets the largest IDF (it may be a misspelling
+        that only the 3-grams can match)."""
+        post = self._post
+        if restrict is not None and self.scoped_idf:
+            n = len(restrict)
+            rset = None
+        else:
+            n = self._n_present
+        out: dict[str, float] = {}
+        top = math.log(1.0 + (n + 0.5) / 0.5)
+        for t in set(toks):
+            p = post.get(t)
+            if not p:
+                out[t] = top
+                continue
+            if restrict is not None and self.scoped_idf:
+                if rset is None:
+                    rset = set(restrict)
+                df = sum(1 for d in p if d in rset) if len(p) < n else sum(1 for d in restrict if d in p)
+            else:
+                df = len(p)
+            out[t] = math.log(1.0 + (n - df + 0.5) / (df + 0.5)) if df else top
+        return out
+
+    def _entity_weights(self, q: Query, toks: list[str], restrict) -> dict[str, float]:
+        """Query entities and how much each one tells: entities passed in
+        ``q.entities`` count fully; an entity *mentioned* in the query text
+        counts by its information content among the ranked records,
+        ``log(N / n_e) / log(N)`` (1 for an entity on one record, 0 for one on
+        every record). A speaker who said half of a conversation is a weak
+        cue; a supplier id on three records of a million is a strong one.
+        Entities on none of the ranked records are dropped."""
+        out = {norm_entity(e): 1.0 for e in q.entities}
+        out.pop("", None)
+        for e in self._mentioned_entities(toks):
+            if e in out:
+                continue
+            if not self.entity_ic:
+                out[e] = 1.0
+                continue
+            lst = self._by_entity.get(e, ())
+            if restrict is not None:
+                rset = set(restrict) if len(lst) > 64 else None
+                n_e = sum(1 for d in lst if (d in rset if rset is not None else d in restrict))
+                n = len(restrict)
+            else:
+                n_e = sum(1 for d in lst if self._present[d])
+                n = self._n_present
+            if n_e <= 0:
+                continue
+            out[e] = 1.0 if n <= 1 else min(1.0, max(0.0, math.log(n / n_e) / math.log(n)))
+        return out
 
     def _tf(self, rec: Record) -> tuple[dict[str, float], float]:
         tf: dict[str, float] = {}
@@ -662,15 +832,6 @@ class MemoryIndex:
         self._present.append(1)
         self._head.append(1)
         self._n_present += 1
-        try:
-            ms = HLC.millis(rec.hlc)
-        except (ValueError, AttributeError):
-            ms = int(rec.committed_at * 1000)
-        self._ms.append(ms)
-        if ms > self._max_ms:
-            self._max_ms = ms
-        ents = self._entities_of(rec)
-        self._ents.append(ents)
         # lexical
         tf, length = self._tf(rec)
         post = self._post
@@ -688,6 +849,28 @@ class MemoryIndex:
             self._ivf.lists[self._ivf.assign(nz)].add(dn, self._rows, self.dim)
         else:
             self._flat.add(dn, self._rows, self.dim)
+        self._insert_meta(dn, rec)
+        if rec.key is not None:
+            self._make_head(dn)
+        if self._ivf is None and len(self._recs) > self.ann_threshold:
+            self.build_ann()
+        elif self._ivf is not None and len(self._recs) >= 8 * self._ivf.trained_n:
+            self.build_ann()
+
+    def _insert_meta(self, dn: int, rec: Record) -> None:
+        """Everything about a new docno that is cheap to derive from the record
+        alone (no tokenizing, no embedding): time, entities, scope / kind /
+        key / chain indexes and the link graph. Shared by ``_insert`` and
+        snapshot loading."""
+        try:
+            ms = HLC.millis(rec.hlc)
+        except (ValueError, AttributeError):
+            ms = int(rec.committed_at * 1000)
+        self._ms.append(ms)
+        if ms > self._max_ms:
+            self._max_ms = ms
+        ents = self._entities_of(rec)
+        self._ents.append(ents)
         # secondary indexes
         self._by_scope.setdefault(rec.scope, set()).add(dn)
         self._by_kind.setdefault(rec.kind, set()).add(dn)
@@ -714,12 +897,6 @@ class MemoryIndex:
         self._out.append(out)
         for t in out:
             self._in.setdefault(t, []).append(dn)
-        if rec.key is not None:
-            self._make_head(dn)
-        if self._ivf is None and len(self._recs) > self.ann_threshold:
-            self.build_ann()
-        elif self._ivf is not None and len(self._recs) >= 8 * self._ivf.trained_n:
-            self.build_ann()
 
     def _revive(self, dn: int, rec: Record) -> None:
         self._present[dn] = 1
@@ -916,33 +1093,56 @@ class MemoryIndex:
         if not toks or self._n_present <= 0:
             return []
         post = self._post
-        n_docs = self._n_present
-        avgdl = (self._lex_total / n_docs) if n_docs else 1.0
-        if avgdl <= 0:
-            avgdl = 1.0
         dlen = self._dlen
-        terms = []
-        for t in dict.fromkeys(toks):
-            p = post.get(t)
-            if p:
-                idf = math.log(1.0 + (n_docs - len(p) + 0.5) / (len(p) + 0.5))
-                terms.append((len(p), t, p, idf))
-        if not terms:
-            return []
-        terms.sort()
         acc: dict[int, float] = {}
-        kb = K1 * B / avgdl
         k1b = K1 * (1.0 - B)
         if restrict is not None:
-            for dn in restrict:
-                s = 0.0
-                for _, _, p, idf in terms:
-                    f = p.get(dn)
-                    if f:
-                        s += idf * f * (K1 + 1.0) / (f + k1b + kb * dlen[dn])
-                if s > 0:
-                    acc[dn] = s
+            # The filter names the documents being ranked (one scope, a scope
+            # chain), so IDF and the average length are taken over them, not
+            # over the whole store: a word that is everywhere in this
+            # conversation (a speaker's name) says little here, even if it is
+            # rare in the store. Tokens in no ranked document score nothing.
+            plist = [(t, post[t]) for t in dict.fromkeys(toks) if t in post]
+            if not plist or not restrict:
+                return []
+            n_docs = len(restrict) if self.scoped_idf else self._n_present
+            avgdl = (sum(dlen[dn] for dn in restrict) / len(restrict)) if self.scoped_idf else \
+                (self._lex_total / max(1, self._n_present))
+            if avgdl <= 0:
+                avgdl = 1.0
+            kb = K1 * B / avgdl
+            cols = []
+            rset = None
+            for t, p in plist:
+                if len(p) < len(restrict):
+                    if rset is None:
+                        rset = set(restrict)
+                    hits = [(dn, f) for dn, f in p.items() if dn in rset]
+                else:
+                    hits = [(dn, p[dn]) for dn in restrict if dn in p]
+                if not hits:
+                    continue
+                df = len(hits) if self.scoped_idf else len(p)
+                idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+                cols.append((idf, hits))
+            for idf, hits in cols:
+                for dn, f in hits:
+                    acc[dn] = acc.get(dn, 0.0) + idf * f * (K1 + 1.0) / (f + k1b + kb * dlen[dn])
         else:
+            n_docs = self._n_present
+            avgdl = (self._lex_total / n_docs) if n_docs else 1.0
+            if avgdl <= 0:
+                avgdl = 1.0
+            kb = K1 * B / avgdl
+            terms = []
+            for t in dict.fromkeys(toks):
+                p = post.get(t)
+                if p:
+                    idf = math.log(1.0 + (n_docs - len(p) + 0.5) / (len(p) + 0.5))
+                    terms.append((len(p), t, p, idf))
+            if not terms:
+                return []
+            terms.sort()
             # very common terms only re-score documents already found by rarer ones
             big = max(5000, n_docs // 10)
             for df, _, p, idf in terms:
@@ -1031,8 +1231,10 @@ class MemoryIndex:
             ok, restrict = self._filter(q)
             toks = tokenize(q.text)
             n_cand = max(50, 4 * q.k)
-            qents = {norm_entity(e) for e in q.entities} | self._mentioned_entities(toks)
-            qents.discard("")
+            ent_w = self._entity_weights(q, toks, restrict)
+            qents = set(ent_w)
+            ent_norm = len(qents) or 1
+            when = query_time(toks) if w.get("time") else None
 
             rk = self.rrf_k
             lex_part: dict[int, float] = {}
@@ -1042,7 +1244,7 @@ class MemoryIndex:
                 top = lex[0][1] if lex else 1.0
                 for (dn, s), r in zip(lex, _ranks([s for _, s in lex])):
                     lex_part[dn] = w["lexical"] * (rk + 1) / (rk + r) * (s / top)
-                qv = self._qvec(q.text)
+                qv = self._qvec(q.text, restrict)
                 vec = self._vector(qv, n_cand, ok, restrict)
                 for (dn, c), r in zip(vec, _ranks([c for _, c in vec])):
                     conf = self._vec_conf(c, vec)
@@ -1052,6 +1254,8 @@ class MemoryIndex:
             cands.update(dict.fromkeys(vec_part))
             # entity candidates: newest first, a bounded number per entity
             for e in sorted(qents):
+                if ent_w[e] <= 0:
+                    continue
                 taken = 0
                 for dn in reversed(self._by_entity.get(e, ())):
                     if dn not in cands and ok(dn):
@@ -1097,9 +1301,24 @@ class MemoryIndex:
                 if dn in vec_part:
                     rel_parts["vector"] = vec_part[dn]
                 if qents:
-                    share = len(qents.intersection(self._ents[dn])) / len(qents)
+                    share = sum(ent_w[e] for e in qents.intersection(self._ents[dn])) / ent_norm
                     if share > 0:
-                        rel_parts["entity"] = w["entity"] * share
+                        if self.entity_mode == "mul" and toks:
+                            # a name in the query re-ranks what its text matched;
+                            # it never lifts a record that matched nothing
+                            base = sum(rel_parts.values())
+                            ent = base * w["entity"] * share if base > 0 else 0.0
+                            # and a small floor, so that past the content matches the
+                            # named entity's other records come before unrelated ones
+                            ent += w["entity_floor"] * share
+                            if ent > 0:
+                                rel_parts["entity"] = ent
+                        elif self.entity_mode == "mul":
+                            rel_parts["entity"] = share          # an entity lookup (no text)
+                        else:
+                            rel_parts["entity"] = w["entity"] * share
+                if when is not None and rec.valid_from is not None and rel_parts and time_matches(when, rec.valid_from):
+                    rel_parts["time"] = w["time"]
                 if key_match and rec.key is not None and rec.key.startswith(q.key_prefix):
                     rel_parts["key"] = w["key"]
                 if browse:
@@ -1161,6 +1380,205 @@ class MemoryIndex:
                 if not frontier:
                     break
             return out
+
+    # ---- snapshots -----------------------------------------------------------------
+    def fingerprint(self) -> Optional[dict]:
+        """What a snapshot must have been written with to be loadable here:
+        the snapshot format, how records are tokenized and weighted into
+        postings, and the embedder (class, dimension and its own fingerprint).
+        None when the embedder cannot say what it is (a callable without a
+        ``fingerprint``): then snapshots are neither written nor loaded."""
+        emb = self.embedder
+        efp = getattr(emb, "fingerprint", None)
+        if callable(efp):
+            efp = efp()
+        if efp is None:
+            return None
+        return {"format": SNAPSHOT_FORMAT, "tf": [KEY_WEIGHT, ENTITY_WEIGHT, STEM_WEIGHT, list(_SUFFIXES),
+                                                   _TOKEN.pattern], "qscale": QSCALE, "dim": self.dim,
+                "embedder": efp}
+
+    def snapshot(self, meta: Optional[dict] = None) -> bytes:
+        """The index as bytes (see :meth:`load_snapshot`). Only present records
+        are written, renumbered in arrival order, so a snapshot is also a
+        compaction of removed ones. ``meta`` (JSON) is stored alongside: the
+        engine records which log positions the snapshot covers."""
+        fp = self.fingerprint()
+        if fp is None:
+            raise ValueError("this index's embedder has no fingerprint; it cannot be snapshotted")
+        with self._lock:
+            live = [dn for dn in range(len(self._recs)) if self._present[dn]]
+            remap = {dn: i for i, dn in enumerate(live)}
+            n = len(live)
+            ids = [self._recs[dn].id for dn in live]
+            head = bytes(self._head[dn] for dn in live)
+            dlen = array("f", [self._dlen[dn] for dn in live])
+            terms: list[str] = []
+            counts = array("I")
+            docs = array("I")
+            tfs = array("f")
+            for t, p in self._post.items():
+                pairs = [(remap[d], f) for d, f in p.items() if d in remap]
+                if not pairs:
+                    continue
+                terms.append(t)
+                counts.append(len(pairs))
+                docs.extend(d for d, _ in pairs)
+                tfs.extend(f for _, f in pairs)
+            rows = array("H")
+            for dn in live:
+                rows.extend(self._rows[dn])
+            ivf = None
+            members = array("I")
+            cents = array("H")
+            if self._ivf is not None:
+                for c in self._ivf.centroids:
+                    cents.extend(c)
+                where = {}
+                for j, g in enumerate(self._ivf.lists):
+                    for d in g.docnos:
+                        if d in remap:
+                            where[remap[d]] = j
+                members = array("I", [where.get(i, 0) for i in range(n)])
+                ivf = {"centroids": len(self._ivf.centroids), "trained_n": self._ivf.trained_n}
+            header = {"fingerprint": fp, "n": n, "ids": ids, "terms": terms, "lex_total": sum(dlen),
+                      "ivf": ivf, "meta": meta or {}}
+        sections = [json.dumps(header, separators=(",", ":")).encode(), head, dlen.tobytes(), counts.tobytes(),
+                    docs.tobytes(), tfs.tobytes(), zlib.compress(rows.tobytes(), 1), cents.tobytes(),
+                    members.tobytes()]
+        body = b"".join(len(x).to_bytes(8, "little") + x for x in sections)
+        return _SNAP_MAGIC + body + zlib.crc32(body).to_bytes(4, "little")
+
+    @staticmethod
+    def snapshot_meta(data: bytes) -> Optional[dict]:
+        """The header of a snapshot (fingerprint, n, meta; no ids), or None if
+        ``data`` is not an intact snapshot."""
+        sections = _snap_sections(data)
+        if sections is None:
+            return None
+        try:
+            h = json.loads(sections[0])
+        except ValueError:
+            return None
+        h.pop("ids", None)
+        h.pop("terms", None)
+        return h
+
+    def load_snapshot(self, data: bytes, records: dict) -> Optional[dict]:
+        """Fill this (empty) index from :meth:`snapshot` bytes. ``records`` maps
+        record id -> :class:`Record` (the engine has them from its log
+        replay); a snapshotted id missing there (compacted away since) is left
+        out. Returns the snapshot's ``meta``, or None (index untouched) if the
+        bytes are damaged, were written with another fingerprint, or the index
+        is not empty."""
+        sections = _snap_sections(data)
+        if sections is None or len(sections) != 9:
+            return None
+        try:
+            h = json.loads(sections[0])
+        except ValueError:
+            return None
+        if h.get("fingerprint") != self.fingerprint():
+            return None
+        n, dim = int(h["n"]), self.dim
+        ids: list[str] = h["ids"]
+        head = sections[1]
+        dlen = array("f")
+        dlen.frombytes(sections[2])
+        counts, docs, tfs = array("I"), array("I"), array("f")
+        counts.frombytes(sections[3])
+        docs.frombytes(sections[4])
+        tfs.frombytes(sections[5])
+        rows_all = array("H")
+        rows_all.frombytes(zlib.decompress(sections[6]))
+        cents = array("H")
+        cents.frombytes(sections[7])
+        members = array("I")
+        members.frombytes(sections[8])
+        if (len(ids) != n or len(head) != n or len(dlen) != n or len(rows_all) != n * dim
+                or len(counts) != len(h["terms"]) or len(docs) != len(tfs) or sum(counts) != len(docs)):
+            return None
+        with self._lock:
+            if self._recs:
+                return None
+            keep = [i for i, rid in enumerate(ids) if rid in records]
+            full = len(keep) == n
+            remap = None if full else {old: new for new, old in enumerate(keep)}
+            for new_dn, old in enumerate(keep):
+                rec = records[ids[old]]
+                self._ord[rec.id] = new_dn
+                self._recs.append(rec)
+                self._present.append(1)
+                self._head.append(head[old])
+                self._dlen.append(dlen[old])
+                self._rows.append(rows_all[old * dim:(old + 1) * dim])
+                self._insert_meta(new_dn, rec)
+                if rec.key is not None and head[old]:
+                    self._heads[(rec.scope, rec.key)] = new_dn
+            self._n_present = len(keep)
+            self._lex_total = float(sum(self._dlen))
+            post = self._post
+            at = 0
+            for t, c in zip(h["terms"], counts):
+                d = docs[at:at + c]
+                f = tfs[at:at + c]
+                at += c
+                if full:
+                    post[t] = dict(zip(d, f))
+                else:
+                    p = {remap[x]: y for x, y in zip(d, f) if x in remap}
+                    if p:
+                        post[t] = p
+            if h.get("ivf"):
+                nc = int(h["ivf"]["centroids"])
+                ivf = _IVF([cents[j * dim:(j + 1) * dim] for j in range(nc)], dim)
+                buckets: list[list[int]] = [[] for _ in range(nc)]
+                for new_dn, old in enumerate(keep):
+                    buckets[members[old]].append(new_dn)
+                for j, dns in enumerate(buckets):
+                    ivf.lists[j].bulk(dns, self._rows, dim)
+                ivf.trained_n = int(h["ivf"]["trained_n"])
+                self._ivf = ivf
+                self._flat = None
+            else:
+                self._flat = _Group(seal=256, fan=4)
+                self._flat.bulk(list(range(len(keep))), self._rows, dim)
+                if len(self._recs) > self.ann_threshold:
+                    self.build_ann()
+        return h.get("meta") or {}
+
+    def prune(self, drop) -> int:
+        """Remove every present record for which ``drop(record)`` is true (the
+        engine passes "expired"); returns how many."""
+        with self._lock:
+            gone = [self._recs[dn].id for dn in range(len(self._recs)) if self._present[dn] and drop(self._recs[dn])]
+            for rid in gone:
+                self.remove(rid)
+            return len(gone)
+
+    def canonical_state(self) -> dict:
+        """The searchable state keyed by record id, independent of arrival order
+        (what a snapshot reload must reproduce exactly): present and head ids,
+        postings, lengths, vectors and the entity / scope / key indexes."""
+        with self._lock:
+            live = [dn for dn in range(len(self._recs)) if self._present[dn]]
+            rid = {dn: self._recs[dn].id for dn in live}
+            post = {}
+            for t, p in self._post.items():
+                q = {rid[d]: round(f, 6) for d, f in p.items() if d in rid}
+                if q:
+                    post[t] = q
+            return {"present": sorted(rid.values()),
+                    "head": sorted(rid[dn] for dn in live if self._head[dn]),
+                    "heads": sorted((ck, rid[dn]) for ck, dn in self._heads.items() if dn in rid),
+                    "postings": post,
+                    "dlen": {rid[dn]: round(self._dlen[dn], 6) for dn in live},
+                    "rows": {rid[dn]: self._rows[dn].tobytes() for dn in live},
+                    "entities": {e: sorted(rid[d] for d in lst if d in rid) for e, lst in self._by_entity.items()
+                                 if any(d in rid for d in lst)},
+                    "scopes": {sc: sorted(rid[d] for d in st if d in rid) for sc, st in self._by_scope.items()
+                               if any(d in rid for d in st)},
+                    "lex_total": round(sum(self._dlen[dn] for dn in live), 3)}
 
     def close(self) -> None:
         """Nothing to release (in-memory); present for the engine's shutdown."""

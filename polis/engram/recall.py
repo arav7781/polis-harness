@@ -27,13 +27,17 @@ The result is a :class:`~polis.engram.model.Packed` whose ``context`` an
 agent pastes into its prompt::
 
     ## What the team knows
-    [m_9f31.. | org | digest | trust 0.95] Suppliers 27AAB.. and 29XYZ.. are ...
+    [9f31c2 org digest trust 0.95] Suppliers 27AAB.. and 29XYZ.. are ...
     ## Relevant memories
-    [m_ab12.. | task:t9 | semantic | supplier/27AAB/status v3 | trust 0.92] cancelled on 2026-03-02
+    [ab12cd task:t9 supplier/27AAB/status v3 trust 0.92] cancelled on 2026-03-02
 
-Every line starts with a citation (record id prefix, scope, kind, key and
-version, trust) so the agent can quote its sources and the verifier can
-trace them.
+Every line starts with a citation (short record id, scope, kind unless it is
+the usual one, key and version, trust) so the agent can quote its sources and
+the verifier can trace them.
+
+Digests never take the room of the *strong* hits (scoring at least half the
+best): at a generous budget that changes nothing, at a tight one it keeps the
+facts the query decisively matched in context (see :func:`strong_reserve`).
 
 Token accounting: an item costs ``max(record tokens, ceil((len(line) + 1) / 4))``
 where record tokens is :meth:`Record.tokens` of the record as shown (its
@@ -53,6 +57,8 @@ from .model import KINDS, Actor, Hit, Packed, Query, Record, ScopeChain, scope_k
 
 DIGEST_HEADING = "## What the team knows"
 HITS_HEADING = "## Relevant memories"
+#: a hit scoring at least this share of the best hit's score is *strong*: digests never take its room
+STRONG_HIT = 0.5
 
 _WORD = re.compile(r"[^\W_]+", re.UNICODE)
 _SPACE = re.compile(r"\s+")
@@ -97,14 +103,30 @@ def _trust_of(rec: Record, trust: TrustLike) -> float:
     return float(trust.get(rec.id, rec.confidence))
 
 
+def short_id(record_id: str) -> str:
+    """The 6 hex digits a context line shows for a record id (``m_ab12cd...`` ->
+    ``ab12cd``), the same as digest citations; the plugin's ``pin`` resolves it."""
+    return record_id[2:8] if record_id.startswith("m_") else record_id[:6]
+
+
+#: the kind a line leaves out because it is the usual one (keyed -> semantic, unkeyed -> episodic)
+_DEFAULT_KIND = {True: "semantic", False: "episodic"}
+
+
 def cite(rec: Record, trust: TrustLike = None) -> str:
     """The citation prefix of a context line:
-    ``[m_ab12.. | task:t9 | semantic | supplier/27AAB/status v3 | trust 0.92]``."""
-    parts = [rec.id[:6] + "..", rec.scope, rec.kind]
+    ``[ab12cd task:t9 supplier/27AAB/status v3 trust 0.92]``: short id, scope,
+    kind (left out when it is the usual one: ``semantic`` for a keyed record,
+    ``episodic`` for an unkeyed one), key and version, trust. About 5 tokens
+    shorter than the earlier ``[m_ab12.. | scope | kind | key vN | trust x]``
+    form, which at tight budgets is one more fact in context per five lines."""
+    parts = [short_id(rec.id), rec.scope]
+    if rec.kind != _DEFAULT_KIND[bool(rec.key)] and rec.kind != rec.key:
+        parts.append(rec.kind)
     if rec.key:
         parts.append(f"{rec.key} v{rec.version}" if rec.version else rec.key)
     parts.append(f"trust {_trust_of(rec, trust):.2f}")
-    return "[" + " | ".join(parts) + "]"
+    return "[" + " ".join(parts) + "]"
 
 
 def render_line(rec: Record, trust: TrustLike = None, max_chars: int = 400) -> tuple[str, str]:
@@ -150,17 +172,50 @@ def _cos(a: Sequence[float], b: Sequence[float]) -> float:
 
 # -- packing ---------------------------------------------------------------------------
 
+def strong_reserve(hits: Sequence[Hit], costs: Sequence[int], budget: int, strong: float = None) -> int:
+    """Tokens to keep free for the *strong* hits: those scoring at least
+    ``strong`` (default :data:`STRONG_HIT`) of the best score, cheapest
+    claim first in rank order, capped by the budget.
+
+    Why: what an agent's context should maximise is the expected number of
+    facts it needs per token. A digest is the same for every query; a strong
+    hit matched this query decisively (a rare id, most of the query's words),
+    so at a tight budget a strong hit is worth more per token than the
+    digest's general picture. Reserving their room first, and giving digests
+    at most ``digest_share`` of what is left, keeps the pyramid at generous
+    budgets (strong hits take a small part of them) and stops it from
+    crowding out the facts at small ones."""
+    strong = STRONG_HIT if strong is None else strong
+    if not hits:
+        return 0
+    best = max(h.score for h in hits)
+    if best <= 0:
+        return 0
+    order = sorted(range(len(hits)), key=lambda i: -hits[i].score)
+    reserve = 0
+    for i in order:
+        if hits[i].score < strong * best:
+            break
+        if reserve + costs[i] > budget:
+            break
+        reserve += costs[i]
+    return reserve
+
+
 def pack(hits: Sequence[Hit], budget_tokens: int, digests: Sequence[Record] = (), mmr_lambda: float = 0.7,
          header: bool = True, *, trust: TrustLike = None, embedder: Any = None, dup_threshold: float = 0.85,
-         max_item_chars: int = 400, max_digest_chars: int = 1200, digest_share: float = 0.6) -> Packed:
+         max_item_chars: int = 400, max_digest_chars: int = 1200, digest_share: float = 0.6,
+         strong_hit: float = None) -> Packed:
     """Choose what goes into an agent's context under ``budget_tokens``.
 
     ``digests`` (outermost scope first) go in first, each if it fits; all of
-    them together may use at most ``digest_share`` of the budget, and a digest
-    longer than its share is trimmed rather than dropped. Then ``hits`` are
-    chosen by MMR (see the module docstring). ``header`` adds the two section
-    headings. ``trust`` (a mapping or ``fn(record_id)``) is only shown in the
-    citations; it defaults to each record's confidence.
+    them together may use at most ``digest_share`` of the budget, and never
+    the room the strong hits need (:func:`strong_reserve`: hits scoring at
+    least ``strong_hit`` of the best, default :data:`STRONG_HIT`); a digest
+    longer than its allowance is trimmed rather than dropped. Then ``hits``
+    are chosen by MMR (see the module docstring). ``header`` adds the two
+    section headings. ``trust`` (a mapping or ``fn(record_id)``) is only
+    shown in the citations; it defaults to each record's confidence.
 
     Returns a :class:`Packed`: ``hits`` in context order, ``digests`` that
     went in, ``tokens`` used, and ``dropped`` = hits that are not in the
@@ -169,11 +224,27 @@ def pack(hits: Sequence[Hit], budget_tokens: int, digests: Sequence[Record] = ()
     used = 0
     lines: list[str] = []
 
+    # ---- 0. what the strong hits will need (so the digests leave it free)
+    reserve = 0
+    if digests and hits:
+        given = {d.id for d in digests if d is not None}
+        pre: list[Hit] = []
+        seen_pre: set[str] = set()
+        for h in hits:
+            rid = h.record.id
+            if rid not in seen_pre and rid not in given:
+                seen_pre.add(rid)
+                pre.append(h)
+        pre_costs = [item_cost(h.record, *render_line(h.record, trust, max_item_chars)) for h in pre]
+        reserve = strong_reserve(pre, pre_costs, budget, strong_hit)
+        if reserve:
+            reserve += _tokens_of("\n" + HITS_HEADING) if header else 0
+
     # ---- 1. digests, outermost first
     chosen_digests: list[Record] = []
     digest_lines: list[str] = []
     dh_cost = _tokens_of(DIGEST_HEADING) if header else 0
-    d_cap = int(budget * digest_share)
+    d_cap = max(0, min(int(budget * digest_share), budget - reserve))
     d_used = 0
     for d in digests:
         if d is None or any(c.id == d.id for c in chosen_digests):
@@ -184,7 +255,9 @@ def pack(hits: Sequence[Hit], budget_tokens: int, digests: Sequence[Record] = ()
         room = min(d_cap - d_used, budget - used) - head
         if cost > room:
             # trim to fit the remaining digest allowance, if a useful amount is left
-            prefix = len(cite(d, trust)) + 1
+            # the line's cost is max(its own length, Record.tokens() of what is shown),
+            # so leave room for whichever overhead is larger
+            prefix = max(len(cite(d, trust)) + 1, len(d.key or "") + 41)
             chars = room * 4 - 1 - prefix
             if chars < 80:
                 continue
@@ -329,5 +402,5 @@ def recall(source: Any, actor_chain: Union[ScopeChain, Sequence[str]], query_tex
                 **pack_options)
 
 
-__all__ = ["pack", "recall", "render_line", "cite", "content_text", "item_cost", "jaccard",
+__all__ = ["pack", "recall", "render_line", "cite", "short_id", "strong_reserve", "content_text", "item_cost", "jaccard",
            "DIGEST_HEADING", "HITS_HEADING"]

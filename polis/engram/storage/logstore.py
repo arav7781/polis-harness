@@ -76,6 +76,15 @@ class ShardedLogStore:
     def append(self, shard: int, records: Sequence[dict]) -> list[dict]:
         return self._s(shard).append(records)
 
+    def append_nowait(self, shard: int, records: Sequence[dict]):
+        """Sequence and write without waiting for the fsync: ``(stored, ticket)``;
+        see :meth:`Shard.append_nowait`. Pass the ticket to :meth:`wait_durable`."""
+        return self._s(shard).append_nowait(records)
+
+    def wait_durable(self, shard: int, ticket) -> None:
+        """Wait until an :meth:`append_nowait` is durable (raises StorageError on failure)."""
+        self._shards[shard].wait_durable(ticket)
+
     def get(self, shard: int, record_id: str) -> Optional[dict]:
         return self._s(shard).get(record_id)
 

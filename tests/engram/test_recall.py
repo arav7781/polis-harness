@@ -27,8 +27,10 @@ def test_line_format_and_citation():
     r = mk({"status": "cancelled", "since": "2026-03-02"}, 1, scope="task:t9", kind="semantic",
            key="supplier/27AAB/status", version=3, confidence=0.92)
     line, _ = render_line(r)
-    assert re.match(r"^\[m_[0-9a-f]{4}\.\. \| task:t9 \| semantic \| supplier/27AAB/status v3 \| trust 0\.92\] "
+    assert re.match(r"^\[[0-9a-f]{6} task:t9 supplier/27AAB/status v3 trust 0\.92\] "
                     r"status: cancelled; since: 2026-03-02$", line)
+    p2 = mk("how to file a refund", 2, scope="team:t", kind="procedural")
+    assert render_line(p2)[0].startswith(f"[{p2.id[2:8]} team:t procedural trust 1.00] ")
     p = pack([hit(r, 1.0)], 200, trust={r.id: 0.5})
     assert p.context.splitlines() == [HITS_HEADING, render_line(r, {r.id: 0.5})[0]]
     assert "trust 0.50" in p.context

@@ -39,7 +39,7 @@ import math
 import re
 import hashlib
 import threading
-from typing import Callable, Sequence
+from typing import Callable, Optional, Sequence
 
 _TOKEN = re.compile(r"[^\W_]+", re.UNICODE)
 
@@ -47,6 +47,7 @@ UNIGRAM_WEIGHT = 1.0
 BIGRAM_WEIGHT = 0.6
 TRIGRAM_WEIGHT = 0.9        # spread over a word's 3-grams: each gets TRIGRAM_WEIGHT / sqrt(n)
 _SPREAD = 1.0 / math.sqrt(2.0)   # a word's unigram goes to two buckets at this weight each
+EMBED_VERSION = 1                # bump when the features or hashing change (invalidates index snapshots)
 
 
 def tokenize(text: str) -> list[str]:
@@ -128,10 +129,16 @@ class HashingEmbedder:
             self._words[word] = feats
         return feats
 
-    def embed_sparse(self, text: str) -> dict[int, float]:
+    def embed_sparse(self, text: str, weights: Optional[dict] = None) -> dict[int, float]:
         """The unit vector of one text as ``{bucket: value}`` (only non-zero
         buckets). Short texts touch ~100 of the 384 buckets, so this form is
-        cheaper for the index to quantise than the dense list."""
+        cheaper for the index to quantise than the dense list.
+
+        ``weights`` (word -> factor, default 1) scales each word's features
+        (a bigram by the geometric mean of its two words). The index passes
+        IDF weights for a *query*, so the cosine counts a rare word's (and
+        its 3-grams') overlap far more than "what" or "did"; records are
+        embedded unweighted."""
         toks = tokenize(text)
         acc: dict[int, float] = {}
         if not toks:
@@ -142,6 +149,8 @@ class HashingEmbedder:
         get = acc.get
         for word, c in counts.items():
             tf = 1.0 + math.log(c) if c > 1 else 1.0
+            if weights is not None:
+                tf *= weights.get(word, 1.0)
             for b, v in self._word_features(word):
                 acc[b] = get(b, 0.0) + tf * v
         bigrams: dict[str, int] = {}
@@ -151,6 +160,9 @@ class HashingEmbedder:
         cache = self._bigrams
         for g, c in bigrams.items():
             w = (1.0 + math.log(c) if c > 1 else 1.0) * BIGRAM_WEIGHT
+            if weights is not None:
+                a, b = g.split(" ", 1)
+                w *= math.sqrt(max(0.0, weights.get(a, 1.0)) * max(0.0, weights.get(b, 1.0)))
             hit = cache.get(g)
             if hit is None:
                 hit = _buckets("b:" + g, self.dim)[0]
@@ -164,6 +176,13 @@ class HashingEmbedder:
             return {}
         inv = 1.0 / n
         return {i: x * inv for i, x in acc.items() if x}
+
+    def fingerprint(self) -> dict:
+        """Everything that decides this embedder's vectors (index snapshots
+        written with another fingerprint are not loaded)."""
+        return {"class": "HashingEmbedder", "version": EMBED_VERSION, "dim": self.dim,
+                "trigram_buckets": self.trigram_buckets,
+                "weights": [UNIGRAM_WEIGHT, BIGRAM_WEIGHT, TRIGRAM_WEIGHT]}
 
     def embed_one(self, text: str) -> list[float]:
         """The unit vector of one text (dense)."""
@@ -180,19 +199,32 @@ class HashingEmbedder:
 class CallableEmbedder:
     """Adapt any ``fn(texts) -> list of vectors`` to the Embedder protocol.
 
-    ``fn`` might call an embedding API or a local model. Texts are sent in
+    ``fn`` might call an embedding API or a local model. ``fingerprint``
+    names the model (e.g. ``"bge-small-en-v1.5"``) so index snapshots can be
+    reused across restarts; without it every open re-embeds. Texts are sent in
     batches of ``batch_size``; every vector must have ``dim`` entries, and is
     L2 normalised unless ``normalise=False`` (the index assumes unit
     vectors, so leave it on unless ``fn`` already returns them)."""
 
     def __init__(self, fn: Callable[[Sequence[str]], Sequence[Sequence[float]]], dim: int,
-                 batch_size: int = 64, normalise: bool = True):
+                 batch_size: int = 64, normalise: bool = True, fingerprint: Optional[str] = None):
         if dim < 1:
             raise ValueError("dim must be positive")
         self.fn = fn
+        self._fingerprint = fingerprint
         self.dim = dim
         self.batch_size = max(1, batch_size)
         self.normalise = normalise
+
+    def fingerprint(self) -> Optional[dict]:
+        """``{"callable": fingerprint, dim, normalise}`` when a ``fingerprint``
+        (for example the model's name and version) was given, else None: the
+        index cannot tell whether two functions embed alike, so without one
+        it neither writes nor loads snapshots."""
+        if self._fingerprint is None:
+            return None
+        return {"class": "CallableEmbedder", "callable": str(self._fingerprint), "dim": self.dim,
+                "normalise": self.normalise}
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         out: list[list[float]] = []

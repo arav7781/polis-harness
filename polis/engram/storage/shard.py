@@ -21,10 +21,15 @@ Write path (:meth:`Shard.append`), under the shard lock:
 4. make it durable according to ``durability``:
 
    * ``"sync"`` - fsync the WAL before returning;
-   * ``"group"`` - a background flusher thread fsyncs the WAL at most
-     ``group_ms`` after the first pending write, covering every append made
-     before the fsync started. ``append`` releases the lock and waits until
-     its bytes are covered, so concurrent appenders share one fsync;
+   * ``"group"`` - a background flusher thread fsyncs the WAL, covering
+     every append made before the fsync started. ``append`` releases the
+     lock and waits until its bytes are covered, so concurrent appenders
+     share one fsync. When the previous fsync covered more than one append
+     (there is concurrency), the flusher first waits ``group_ms`` so more
+     appends join; a lone writer is never delayed. :meth:`Shard.append_nowait`
+     returns before the fsync with a ticket, and :meth:`Shard.wait_durable`
+     waits for it, so a caller can sequence under its own lock and wait
+     outside it;
    * ``"none"`` - never fsync the WAL (tests, scratch stores). Segments and
      the MANIFEST are still written atomically and durably.
 
@@ -71,6 +76,20 @@ class StorageError(Exception):
     """The shard cannot accept writes (closed, or a durability failure)."""
 
 
+class Ticket:
+    """What :meth:`Shard.append_nowait` hands back in ``group`` mode: the WAL
+    position the append must reach durability at, its last seq, and the lock
+    the flusher releases once it has."""
+
+    __slots__ = ("target", "last_seq", "waiter", "done")
+
+    def __init__(self, target: int, last_seq: int, waiter: threading.Lock):
+        self.target = target
+        self.last_seq = last_seq
+        self.waiter = waiter
+        self.done = False
+
+
 class Shard:
     def __init__(self, backend: Backend, index: int = 0, prefix: str = "", durability: str = "group",
                  flush_records: int = 4096, group_ms: float = 2.0, clock: Callable[[], float] = time.time,
@@ -113,6 +132,7 @@ class Shard:
         self._wal_written = 0                  # logical bytes ever appended (monotonic)
         self._wal_synced = 0                   # logical bytes known durable
         self._pending: deque[tuple[int, int]] = deque()   # (logical wal end, last seq) awaiting fsync
+        self._last_batch = 1                   # waiters the last group fsync released
 
         self._flusher: Optional[threading.Thread] = None
         self._closed = False
@@ -181,8 +201,12 @@ class Shard:
             self._wal_synced = upto
         while self._pending and self._pending[0][0] <= self._wal_synced:
             self._visible = self._pending.popleft()[1]
+        released = 0
         while self._waiters and self._waiters[0][0] <= self._wal_synced:
             self._waiters.popleft()[1].release()
+            released += 1
+        if released:
+            self._last_batch = released
 
     def _wake_all(self) -> None:
         while self._waiters:
@@ -208,8 +232,11 @@ class Shard:
                     self._work.wait()
                 if self._wal_synced >= self._wal_written:
                     return
-            if self.group_ms and not self._closed:
-                time.sleep(self.group_ms / 1000.0)     # let concurrent appenders join this fsync
+            if self.group_ms and not self._closed and self._last_batch > 1:
+                # concurrent appenders exist (the last fsync covered several):
+                # wait a moment so more of them join this one. A lone writer
+                # is never delayed: there is nobody to wait for.
+                time.sleep(self.group_ms / 1000.0)
             with self._lock:
                 target = self._wal_written
             try:
@@ -228,9 +255,24 @@ class Shard:
         """Append ``records`` atomically; returns the stored dicts (with
         ``seq`` and ``shard`` set, and ``committed_at`` set to the shard clock
         unless the caller already stamped one). Durable per the shard's mode
-        when it returns."""
+        when it returns. Equivalent to :meth:`append_nowait` followed by
+        :meth:`wait_durable`."""
+        out, ticket = self.append_nowait(records)
+        self.wait_durable(ticket)
+        return out
+
+    def append_nowait(self, records: Sequence[dict]) -> tuple[list[dict], Optional["Ticket"]]:
+        """Sequence and write ``records`` (one WAL frame) without waiting for
+        the fsync. Returns the stored dicts and a ticket to pass to
+        :meth:`wait_durable` (None when they are already durable: modes
+        ``sync`` and ``none``). Readers of this shard do not see the records
+        until they are durable, exactly as with :meth:`append`; only their
+        seqs are fixed. This is what lets a caller that must sequence under
+        its own lock (the engine's per-shard compare-and-set lock) release that
+        lock before it waits, so concurrent writers share one fsync."""
         if not records:
-            return []
+            return [], None
+        ticket: Optional[Ticket] = None
         with self._lock:
             self._check_writable()
             now = self.clock()
@@ -282,6 +324,7 @@ class Shard:
                 waiter = threading.Lock()
                 waiter.acquire()
                 self._waiters.append((target, waiter))
+                ticket = Ticket(target, last, waiter)
                 self._ensure_flusher()
                 self._work.notify()
             if len(self._mem) >= self.flush_records:
@@ -292,11 +335,20 @@ class Shard:
                     # stands; the flush is retried on the next append
                     self.counters["flush_errors"] += 1
                     self.last_flush_error = e
-        if self.durability == "group":
-            waiter.acquire()            # released once our bytes are durable (or on failure)
-            if self._wal_synced < target:
-                raise StorageError(f"shard {self.index}: WAL fsync failed: {self._failed!r}")
-        return out
+        return out, ticket
+
+    def wait_durable(self, ticket: Optional["Ticket"]) -> None:
+        """Block until the append that returned ``ticket`` is durable; raises
+        :class:`StorageError` if the fsync failed or the shard closed first.
+        ``None`` returns at once. Waiting twice on one ticket is allowed."""
+        if ticket is None:
+            return
+        if not ticket.done:
+            ticket.waiter.acquire()     # released once our bytes are durable (or on failure)
+            ticket.waiter.release()     # let a second wait on the same ticket through
+            ticket.done = True
+        if self._wal_synced < ticket.target:
+            raise StorageError(f"shard {self.index}: WAL fsync failed: {self._failed!r}")
 
     def _write_manifest(self, segments: list[Segment], flushed_seq: int) -> None:
         self._gen += 1
