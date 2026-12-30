@@ -16,6 +16,13 @@ What it adds on top of the core:
 * ``keep_alive(identity, lease)``: an async context manager that heartbeats
   the lease every ``lease_ttl / 3`` seconds while a (slow) model works on it.
   If a heartbeat is refused the task was lost: ``.lost`` becomes True.
+* ``run_task(agents, sessions, identity, lease, spec, prompt)``: runs the
+  task's agent and records its session in the task journal (fenced); when an
+  earlier holder died mid-task, the new holder continues its transcript
+  from the durable session log instead of starting over (``task_agent``).
+* Identities are group-committed: concurrent ``identity_for`` calls are made
+  in one transaction (a savepoint each), a fan-out's new subagents in a few
+  multi-row statements.
 * ``verify(checks)``: one verifier round with the given checks; tasks that
   failed their check ``max_attempts`` times are given up (state ``failed``).
 * ``board/event`` is emitted for post, claim, submit, verdict, failed and
@@ -25,6 +32,7 @@ What it adds on top of the core:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import tempfile
@@ -140,7 +148,10 @@ class PolisCoreService:
         self.journal_ = Journal(self.store, self.board)
         self._verifier: Optional[Verifier] = None
         self._verify_lock = asyncio.Lock()
-        self._identity_lock = asyncio.Lock()
+        # identity requests waiting for the next group commit (see identity_for)
+        self._id_queue: list[tuple[Any, Optional[Session], "asyncio.Future"]] = []
+        self._id_drainer: Optional["asyncio.Task"] = None
+        self.identity_batches = 0          # commits made for identities (for tests and stats)
 
     # The protocol names both an attribute ``journal`` and an async method
     # ``journal(identity, lease, kind, body)``. This property serves both:
@@ -173,12 +184,193 @@ class PolisCoreService:
             return agent.identity
         parent = getattr(agent, "parent", None)
         parent_s = getattr(parent, "identity", None) if parent is not None else None
-        async with self._identity_lock:
-            if getattr(agent, "identity", None) is not None:
-                return agent.identity
-            s = await asyncio.to_thread(self._identity_sync, agent, parent_s)
-            agent.identity = s
-        return s
+        # Group commit: requests that arrive while a commit is in flight are
+        # made together in the next one, one transaction and one fsync for
+        # all of them (each in its own savepoint, so one request's
+        # IdentityError does not undo the others). Every identity is durable
+        # before its agent gets it, exactly as with one commit per identity;
+        # a fan-out of K subagents costs about one commit instead of 2K.
+        loop = asyncio.get_running_loop()
+        fut = loop.create_future()
+        d = self._id_drainer
+        if d is not None and not d.done() and d.get_loop() is not loop:
+            # a drainer left behind on another (closed) loop: its requests are gone with it
+            self._id_queue = [r for r in self._id_queue if r[2].get_loop() is loop]
+            d = None
+        self._id_queue.append((agent, parent_s, fut))
+        if d is None or d.done():
+            self._id_drainer = asyncio.ensure_future(self._drain_identities())
+        return await asyncio.shield(fut)
+
+    async def _drain_identities(self) -> None:
+        while self._id_queue:
+            batch, self._id_queue = self._id_queue[:256], self._id_queue[256:]
+            todo: list[tuple[Any, Optional[Session]]] = []
+            waiting: dict[int, list["asyncio.Future"]] = {}
+            for agent, parent_s, fut in batch:
+                if getattr(agent, "identity", None) is not None:
+                    if not fut.done():
+                        fut.set_result(agent.identity)
+                    continue
+                if id(agent) not in waiting:          # one identity per agent object
+                    waiting[id(agent)] = []
+                    todo.append((agent, parent_s))
+                waiting[id(agent)].append(fut)
+            if not todo:
+                continue
+            try:
+                results = await asyncio.to_thread(self._identity_batch_sync, todo)
+            except BaseException as e:  # the commit itself failed: every request fails
+                results = [(None, e)] * len(todo)
+                if isinstance(e, asyncio.CancelledError):
+                    for futs in waiting.values():
+                        for f in futs:
+                            if not f.done():
+                                f.cancel()
+                    raise
+            for (agent, _), (sess, err) in zip(todo, results):
+                if sess is not None and getattr(agent, "identity", None) is None:
+                    agent.identity = sess
+                for f in waiting[id(agent)]:
+                    if f.done():
+                        continue
+                    if err is not None:
+                        f.set_exception(err)
+                    else:
+                        f.set_result(agent.identity if agent.identity is not None else sess)
+
+    def _identity_batch_sync(self, reqs: list[tuple[Any, Optional[Session]]]) -> list[tuple]:
+        """Make or wake every identity in ``reqs`` in one transaction."""
+        out: list[Optional[tuple]] = [None] * len(reqs)
+        with self.store.tx() as c:
+            if len(reqs) > 1:
+                self._spawn_children_bulk(c, reqs, out)
+            for i, (agent, parent_s) in enumerate(reqs):
+                if out[i] is not None:
+                    continue
+                c.execute("SAVEPOINT polis_identity")
+                try:
+                    sess = self._identity_sync(agent, parent_s)
+                except Exception as e:
+                    c.execute("ROLLBACK TO polis_identity")
+                    c.execute("RELEASE polis_identity")
+                    out[i] = (None, e)
+                    continue
+                c.execute("RELEASE polis_identity")
+                out[i] = (sess, None)
+        self.identity_batches += 1
+        return out  # type: ignore[return-value]
+
+    def _spawn_children_bulk(self, c: Any, reqs: list[tuple[Any, Optional[Session]]],
+                             out: list[Optional[tuple]]) -> None:
+        """The common case of a batch, new subagents of live parents (a
+        fan-out), in a few multi-row statements instead of about a dozen per
+        identity: the same rows, events and checks as ``_identity_sync`` ->
+        ``Registry.spawn`` + ``Registry.wake`` would make, one after another,
+        in request order. Requests it does not cover (no parent, an identity
+        that already exists, an odd spec) are left for the general path."""
+        from polis.identity import caps_within, check_current, has_cap, new_key, pub_bytes
+        from polis.store import dumps
+        cand = [i for i, (a, ps) in enumerate(reqs) if ps is not None and isinstance(getattr(a, "id", None), str)]
+        if len(cand) < 2:
+            return
+        ids = [reqs[i][0].id for i in cand]
+        existing: set = set()
+        for k in range(0, len(ids), 500):
+            chunk = ids[k:k + 500]
+            existing.update(r[0] for r in c.execute(
+                f"SELECT agent_id FROM identities WHERE agent_id IN ({','.join('?' * len(chunk))})", chunk))
+        seen: set = set()
+        groups: dict[str, list[int]] = {}
+        for i in cand:
+            aid = reqs[i][0].id
+            if aid in existing or aid in seen:
+                continue                 # a re-wake or a duplicate: the general path
+            seen.add(aid)
+            groups.setdefault(reqs[i][1].agent_id, []).append(i)
+        now = self.store.now()
+        ident_rows: list[tuple] = []
+        key_rows: list[tuple] = []
+        event_rows: list[tuple] = []
+        done: list[tuple[int, Session]] = []
+        reserved: dict[str, float] = {}
+        for pid, idx in groups.items():
+            parent_s = reqs[idx[0]][1]
+            try:
+                p = check_current(self.store, c, parent_s)      # the parent's live epoch, or raise
+            except Exception as e:
+                for i in idx:
+                    out[i] = (None, e)
+                continue
+            pcaps = json.loads(p["caps"])
+            available = p["budget"] - p["spent"] - p["reserved"]
+            for i in idx:
+                agent = reqs[i][0]
+                spec = agent.spec
+                try:
+                    if not parent_s.can("spawn"):
+                        raise IdentityError(f"{parent_s.agent_id} may not spawn")
+                    child_depth = p["depth"] + 1
+                    if spec.capabilities is not None:
+                        caps = list(spec.capabilities)
+                    else:
+                        caps = sorted(parent_s.caps)
+                        if child_depth >= self.registry.max_depth:
+                            caps = [x for x in caps if x != "spawn"]
+                    if bool((spec.meta or {}).get("seed")) and "memory:seed" not in caps:
+                        caps.append("memory:seed")
+                    if spec.budget is not None:
+                        budget = float(spec.budget)
+                    else:
+                        budget = self.config.child_budget_fraction * available
+                        if budget <= EPS:
+                            raise IdentityError(f"{parent_s.agent_id} has no budget left to give")
+                    caps = sorted(set(caps))
+                    if not has_cap(pcaps, "spawn"):
+                        raise IdentityError("parent may not spawn")
+                    if not caps_within(caps, pcaps):
+                        raise IdentityError("child capabilities must be within the parent's")
+                    if child_depth > self.registry.max_depth:
+                        raise IdentityError("spawn depth limit reached")
+                    if budget <= 0 or budget > available + EPS:
+                        raise IdentityError(f"budget {budget} exceeds parent's available {available:.4f}")
+                    if p["deadline"] is not None and now > p["deadline"]:
+                        raise IdentityError(f"{agent.id} is past its deadline")   # what wake() would say
+                except Exception as e:
+                    out[i] = (None, e)
+                    continue
+                available -= budget
+                reserved[pid] = reserved.get(pid, 0.0) + budget
+                key = new_key()
+                pub = pub_bytes(key)
+                cj = dumps(caps)
+                ident_rows.append((agent.id, pid, spec.name, cj, float(budget), child_depth, p["deadline"],
+                                   1, pub, "active", now))
+                key_rows.append((agent.id, 1, pub, now))
+                event_rows.append((now, "identity_created", agent.id, None, None, None,
+                                   dumps({"role": spec.name, "parent": pid})))
+                event_rows.append((now, "wake", agent.id, 1, None, None, dumps({})))
+                done.append((i, Session(agent.id, 1, spec.name, frozenset(caps), key)))
+                self.registry._touched(agent.id, pid, created=(agent.id, float(budget)))
+        if not done:
+            return
+        for pid, amount in reserved.items():
+            c.execute("UPDATE identities SET reserved = reserved + ? WHERE agent_id=?", (amount, pid))
+
+        def insert(table: str, cols: str, rows: list[tuple]) -> None:
+            width = len(rows[0])
+            step = max(1, 900 // width)          # stay under SQLite's variable limit
+            one = "(" + ",".join("?" * width) + ")"
+            for k in range(0, len(rows), step):
+                part = rows[k:k + step]
+                c.execute(f"INSERT INTO {table}({cols}) VALUES " + ",".join([one] * len(part)),
+                          [v for r in part for v in r])
+        insert("identities", "agent_id, parent_id, role, caps, budget, depth, deadline, epoch, pubkey, status,"
+               " created_at", ident_rows)
+        insert("epoch_keys", "agent_id, epoch, pubkey, woken_at", key_rows)
+        insert("events", "at, kind, agent_id, epoch, task_id, fence, detail", event_rows)
+        for i, sess in done:
+            out[i] = (sess, None)
 
     def _identity_sync(self, agent: Any, parent_s: Optional[Session]) -> Session:
         spec = agent.spec
@@ -352,6 +544,95 @@ class PolisCoreService:
 
     async def resume(self, task_id: str) -> dict:
         return await asyncio.to_thread(self.journal_.resume, task_id)
+
+    # -- resumable task runs -------------------------------------------------
+    async def task_agent(self, agents: Any, sessions: Any, identity: Session, lease: Lease, spec: Any,
+                         parent: Any = None, workspace: Optional[str] = None,
+                         meta: Optional[dict] = None) -> tuple[Any, bool]:
+        """An agent for the task under ``lease`` that carries on from where an
+        earlier holder's run stopped. Returns ``(agent, resumed)``.
+
+        Every run of a task records its session id in the task's journal
+        (kind ``session``, fenced like any journal entry, durable before the
+        agent starts). When a holder dies, the next one finds that entry and
+        continues the dead holder's transcript instead of starting over: a
+        tool call whose result was logged is not made again (its side effect
+        happened once), and a tool call left without a result gets an
+        ``interrupted`` result, so the model decides what to do about it.
+        The transcript is copied into a new session first (same events, same
+        seq numbers), so a frozen holder that wakes up and keeps writing to
+        its old session cannot touch the successor's. Sessions from before a
+        failed verdict are never resumed: the verifier rejected that work.
+
+        Run the agent with ``run(None)`` when resumed (``run_task`` does all
+        of this), with the task prompt otherwise."""
+        from polis.kernel.types import EV_META, EV_SYSTEM
+        meta = dict(meta or {})
+        meta.setdefault("task", lease.task_id)
+        prev_sid = None
+        try:
+            entries = await asyncio.to_thread(self.journal_.entries, lease.task_id)
+        except Exception:  # an unreadable journal: start fresh, never fail the task for it
+            log.exception("journal of %s unreadable; starting the task afresh", lease.task_id)
+            entries = []
+        for e in entries:
+            if e.get("kind") == "verdict" and not (e.get("body") or {}).get("passed"):
+                prev_sid = None
+            elif e.get("kind") == "session" and int(e.get("fence") or 0) < int(lease.fence or 0):
+                prev_sid = (e.get("body") or {}).get("session_id") or prev_sid
+            elif e.get("kind") == "session":
+                prev_sid = None   # this holder (same fence) already started a run of its own
+        old = None
+        if prev_sid and sessions.exists(prev_sid):
+            try:
+                old = sessions.open(prev_sid)
+            except Exception:
+                log.exception("session %s of task %s unreadable; starting afresh", prev_sid, lease.task_id)
+                old = None
+        if old is not None:
+            evs = list(old.events())
+            ses = sessions.create({**getattr(old, "meta", {}), **meta, "resumed_from": prev_sid,
+                                   "parent_session": getattr(getattr(parent, "session", None), "id", None)
+                                   if parent is not None else getattr(old, "meta", {}).get("parent_session")})
+            for i, ev in enumerate(evs):
+                if i == 0 and ev.type == EV_META:
+                    continue  # the new session wrote its own first meta event
+                ses.append(ev.type, ev.data)
+            resumed = any(ev.type not in (EV_META, EV_SYSTEM) for ev in evs)
+        else:
+            ses = sessions.create(meta)
+            resumed = False
+        await self.journal_append(identity, lease, "session",
+                                  {"session_id": ses.id, "resumed_from": prev_sid if old is not None else None})
+        if resumed:
+            agent = agents.resume(ses.id, spec=spec, parent=parent, workspace=workspace, identity=identity)
+        else:
+            agent = agents.create(spec, session=ses, parent=parent, workspace=workspace, identity=identity)
+        return agent, resumed
+
+    async def run_task(self, agents: Any, sessions: Any, identity: Session, lease: Lease, spec: Any,
+                       prompt: str, parent: Any = None, workspace: Optional[str] = None,
+                       meta: Optional[dict] = None, setup: Optional[Callable[[Any], Any]] = None) -> Any:
+        """Run the task under ``lease`` to its result, resuming an earlier
+        holder's transcript when there is one (see ``task_agent``). A resumed
+        transcript that already ends in a final answer is not run again: its
+        answer is the result. ``setup(agent)`` runs before the agent does."""
+        from polis.kernel.types import AgentResult, Usage
+        agent, resumed = await self.task_agent(agents, sessions, identity, lease, spec, parent=parent,
+                                               workspace=workspace, meta=meta)
+        agent.meta["polis.lease"] = lease
+        agent.meta["polis.resumed"] = resumed
+        if setup is not None:
+            r = setup(agent)
+            if asyncio.iscoroutine(r):
+                await r
+        if resumed:
+            msgs = agent.session.messages()
+            last = msgs[-1] if msgs else None
+            if last is not None and last.role == "assistant" and not last.tool_calls:
+                return AgentResult(last.content, "completed", agent.session.id, Usage(), 0)
+            return await agent.run(None)
+        return await agent.run(prompt)
 
     def counts(self) -> dict:
         return self.board.counts()

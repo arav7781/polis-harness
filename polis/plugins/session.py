@@ -91,12 +91,81 @@ def _dumps(d: dict) -> str:
     return json.dumps(d, ensure_ascii=False, default=_jsonable)
 
 
+class _NotPlain(Exception):
+    pass
+
+
+def _plain_default(o: Any) -> Any:
+    # objects that asdict() would expand differently from _jsonable: take the slow path
+    if is_dataclass(o) or hasattr(o, "to_dict"):
+        raise _NotPlain
+    return _jsonable(o)
+
+
+def _encode_event(ev: SessionEvent) -> tuple[str, Optional[str]]:
+    """``(_dumps(ev.to_dict()), data_json)``: the event's log line, built
+    without ``asdict``'s deep copy of ``data`` when the data is plain JSON
+    (the common case; anything holding a dataclass or a ``to_dict`` object
+    takes the old path). ``data_json`` is the encoded ``data`` (None on the
+    slow path); the line is byte-for-byte what ``json.dumps`` of the
+    dataclass's dict gives (same keys, same order, same separators)."""
+    try:
+        data_json = json.dumps(ev.data, ensure_ascii=False, default=_plain_default)
+    except _NotPlain:
+        return _dumps(ev.to_dict()), None
+    d = json.dumps
+    line = (f'{{"type": {d(ev.type, ensure_ascii=False)}, "data": {data_json}, '
+            f'"session_id": {d(ev.session_id, ensure_ascii=False)}, "seq": {d(ev.seq)}, '
+            f'"ts": {d(ev.ts)}, "id": {d(ev.id, ensure_ascii=False)}}}')
+    return line, data_json
+
+
 # ---------------------------------------------------------------------------
 # backends
 # ---------------------------------------------------------------------------
 
 class StoreClosed(RuntimeError):
     pass
+
+
+# Small appends to the OS page cache take a microsecond or two, but
+# ``FileIO.write`` releases the GIL around the syscall, and getting it back
+# waits for whatever other thread holds it (up to the 5 ms switch interval):
+# with a few busy threads (model clients, thread-pool work) one 300-byte
+# append measured 470 us instead of 0.7 us. libc's write() called through
+# ``ctypes.PyDLL`` keeps the GIL for the syscall, so an append costs what
+# the syscall costs. Used only for unsynced appends up to _GIL_WRITE_MAX
+# bytes on POSIX; anything else (fsync=True, big lines) goes through FileIO.
+_GIL_WRITE_MAX = 1 << 16
+
+
+def _make_gil_write() -> Optional[Any]:
+    if os.name != "posix" or os.environ.get("POLIS_SESSION_GIL_WRITE", "1") == "0":
+        return None
+    try:
+        import ctypes
+        import errno as _errno
+        libc = ctypes.PyDLL(None, use_errno=True)
+        cwrite = libc.write
+        cwrite.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_size_t]
+        cwrite.restype = ctypes.c_ssize_t
+    except Exception:  # pragma: no cover - no libc symbol table: use FileIO
+        return None
+
+    def write_all(fd: int, data: bytes) -> None:
+        off, n = 0, len(data)
+        while off < n:
+            r = cwrite(fd, data[off:] if off else data, n - off)
+            if r < 0:
+                e = ctypes.get_errno()
+                if e == _errno.EINTR:
+                    continue
+                raise OSError(e, os.strerror(e))
+            off += r
+    return write_all
+
+
+_gil_write = _make_gil_write()
 
 
 class _Handle:
@@ -107,15 +176,30 @@ class _Handle:
         self.busy = 0
 
 
+def default_max_open_files() -> int:
+    """Size of the jsonl handle cache when none is configured: half of this
+    process's soft open-files limit (so thousands of concurrent sessions keep
+    their handles instead of reopening a file on every append), at least 128
+    and at most 16,384."""
+    try:
+        import resource
+        soft, _hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    except (ImportError, OSError, ValueError):
+        return 128
+    if soft == getattr(resource, "RLIM_INFINITY", -1) or soft <= 0:
+        return 16384
+    return max(128, min(16384, int(soft) // 2))
+
+
 class JsonlStore:
     """One ``<id>.jsonl`` file per session."""
 
     kind = "jsonl"
 
-    def __init__(self, directory: str, fsync: bool = False, max_open_files: int = 128):
+    def __init__(self, directory: str, fsync: bool = False, max_open_files: Optional[int] = None):
         self.dir = directory
         self.fsync = fsync
-        self.max_open = max(1, int(max_open_files))
+        self.max_open = max(1, int(max_open_files)) if max_open_files else default_max_open_files()
         os.makedirs(directory, exist_ok=True)
         self._lock = threading.Lock()
         self._handles: "OrderedDict[str, _Handle]" = OrderedDict()
@@ -128,6 +212,21 @@ class JsonlStore:
         return os.path.exists(self.path(sid))
 
     # -- writing --------------------------------------------------------
+    def create(self, sid: str) -> None:
+        """Create the file of a new session; ``FileExistsError`` if it exists.
+
+        One ``open(O_CREAT | O_EXCL)`` both checks and creates (no separate
+        ``exists`` stat, and no window between the check and the create),
+        and its handle goes straight into the cache for the first append."""
+        with self._lock:
+            if self.closed:
+                raise StoreClosed("session store is closed")
+            f = open(self.path(sid), "xb", buffering=0)
+            if sid in self._handles:  # pragma: no cover - a stale handle of a deleted file
+                self._handles.pop(sid).f.close()
+            self._handles[sid] = _Handle(f)
+            self._evict_locked()
+
     def _acquire(self, sid: str) -> _Handle:
         with self._lock:
             if self.closed:
@@ -140,25 +239,37 @@ class JsonlStore:
             h.busy += 1
             return h
 
+    def _evict_locked(self) -> None:
+        # oldest first; a handle being written is skipped, never closed
+        over = len(self._handles) - self.max_open
+        if over <= 0:
+            return
+        victims = []
+        for key, cand in self._handles.items():
+            if cand.busy == 0:
+                victims.append(key)
+                if len(victims) >= over:
+                    break
+        for key in victims:
+            self._handles.pop(key).f.close()
+
     def _release(self, h: _Handle) -> None:
         with self._lock:
             h.busy -= 1
             if len(self._handles) > self.max_open:
-                for key in list(self._handles):
-                    if len(self._handles) <= self.max_open:
-                        break
-                    cand = self._handles[key]
-                    if cand.busy == 0:
-                        del self._handles[key]
-                        cand.f.close()
+                self._evict_locked()
 
     def write(self, sid: str, line: str, ev: Optional[SessionEvent] = None) -> None:
         # Caller holds the session lock, so one writer per handle at a time.
         h = self._acquire(sid)
         try:
-            h.f.write(line.encode("utf-8") + b"\n")  # unbuffered: one write syscall
-            if self.fsync:
-                os.fsync(h.f.fileno())
+            data = line.encode("utf-8") + b"\n"
+            if _gil_write is not None and not self.fsync and len(data) <= _GIL_WRITE_MAX:
+                _gil_write(h.f.fileno(), data)         # one write syscall, GIL kept
+            else:
+                h.f.write(data)                        # unbuffered: one write syscall
+                if self.fsync:
+                    os.fsync(h.f.fileno())
         finally:
             self._release(h)
 
@@ -416,15 +527,24 @@ class DurableSession:
         with self._lock:
             seq = self._seq + 1
             ev = SessionEvent(type, dict(data or {}), self.id, seq)
-            line = _dumps(ev.to_dict())
+            line, data_json = _encode_event(ev)
             # what is kept in memory is exactly what a reload will read back
-            ev.data = json.loads(line)["data"]
+            if data_json is not None:
+                ev.data = json.loads(data_json)
+                ev._data_json = data_json     # for listeners that re-encode it (telemetry)
+            else:
+                ev.data = json.loads(line)["data"]
             self._owner._write(self.id, line, ev)
             self._seq = seq
             self._events.append(ev)
             if type == EV_META:
                 self._meta.update(ev.data)
-            self._owner._emit(ev)
+            try:
+                self._owner._emit(ev)
+            finally:
+                # listeners ran (synchronously); don't keep a second copy of
+                # the data in memory for the life of the session
+                ev.__dict__.pop("_data_json", None)
         return ev
 
     async def aappend(self, type: str, data: Optional[dict] = None) -> SessionEvent:
@@ -484,7 +604,15 @@ class SessionStore:
             ws = getattr(self.ctx.root(), "workspace", None)
             m.setdefault("cwd", ws or os.getcwd())
         with self._lock:
-            if sid in self._open or self.store.exists(sid):
+            if sid in self._open:
+                raise ValueError(f"session {sid!r} already exists")
+            make = getattr(self.store, "create", None)
+            if make is not None:
+                try:
+                    make(sid)
+                except FileExistsError:
+                    raise ValueError(f"session {sid!r} already exists") from None
+            elif self.store.exists(sid):
                 raise ValueError(f"session {sid!r} already exists")
             s = DurableSession(self, sid, [])
             self._open[sid] = s
@@ -605,7 +733,7 @@ class Plugin(Plugin):  # type: ignore[no-redef]
         dir: Optional[str] = None         # default <workspace>/.polis/sessions
         fsync: bool = False               # fsync every append
         sqlite_file: str = "sessions.db"  # file name inside dir (sqlite backend)
-        max_open_files: int = 128         # jsonl handle cache size
+        max_open_files: int = 0           # jsonl handle cache size; 0 = half the open-files limit
 
     def _config(self) -> "Plugin.Config":
         cfg = self.config

@@ -58,6 +58,7 @@ import inspect
 import logging
 import os
 import platform
+import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Optional, Union
 
@@ -145,6 +146,8 @@ class SystemPromptService:
         self._seq = 0
         # path -> (mtime_ns, size, text)
         self._project_cache: dict[str, tuple[int, int, str]] = {}
+        # workspace -> (dir mtime_ns, dir inode, names): no project file was there
+        self._project_absent: dict[str, tuple[int, int, tuple]] = {}
         self.project_reads = 0  # how many times a project file was actually read
         self.today: Callable[[], _dt.date] = _dt.date.today
 
@@ -211,7 +214,34 @@ class SystemPromptService:
         return os.path.abspath(ws or os.getcwd())
 
     def read_project(self, workspace: str) -> tuple[Optional[str], str]:
-        """(file name, text) of the first project file found, cached by mtime."""
+        """(file name, text) of the first project file found, cached by mtime.
+
+        A workspace with none of the project files costs one ``stat`` of the
+        directory per turn instead of one per candidate name: a file can only
+        appear by being created or renamed into the directory, which changes
+        the directory's mtime. A directory changed within the last two
+        seconds is not trusted to that (coarse timestamps, the same rule git
+        uses for racy index entries) and is looked through again."""
+        names = tuple(self.config.project_files)
+        try:
+            dst = os.stat(workspace)
+        except OSError:
+            dst = None
+        if dst is not None:
+            neg = self._project_absent.get(workspace)
+            if neg is not None and neg == (dst.st_mtime_ns, dst.st_ino, names):
+                return None, ""
+        found = self._read_project(workspace)
+        if found[0] is None and dst is not None:
+            if time.time() - dst.st_mtime > 2.0:
+                if len(self._project_absent) > 10_000:
+                    self._project_absent.clear()
+                self._project_absent[workspace] = (dst.st_mtime_ns, dst.st_ino, names)
+            else:
+                self._project_absent.pop(workspace, None)
+        return found
+
+    def _read_project(self, workspace: str) -> tuple[Optional[str], str]:
         for name in self.config.project_files:
             path = os.path.join(workspace, name)
             try:

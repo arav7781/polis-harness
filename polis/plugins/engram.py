@@ -53,14 +53,20 @@ stop and sets ``meta["polis.lease_lost"]``.
 
 Automatic context (the "context never lost" path)
 -------------------------------------------------
-Section ``engram`` of the system prompt (order 63) is rebuilt on every turn:
+Section ``engram`` of the system prompt (order 63) is built for every turn
+(and reused, with ``Config.context_cache``, while nothing the agent may read
+has changed: change counters fed by the engine's change feed, one for the
+scopes agents share and one per private agent scope, plus ttl expiries,
+decide that; the text is then the same a fresh recall would give):
 
 1. a restored capsule, if a predecessor left one for this task (verbatim,
    :func:`polis.engram.capsule.restore_context`, outside the budget);
 2. the digests of the chain, outermost first;
 3. the best memories for the agent's task text (reduced to its rarest terms,
    :meth:`EngramService.focus`): one search over every scope the agent may
-   read, re-weighted by place (its own chain ranks higher, innermost first;
+   read (the readable scopes are passed to the engine, so other agents'
+   private scopes are not scored only to be dropped), re-weighted by place
+   (its own chain ranks higher, innermost first;
    other tasks, runs and teams are scored down by ``wide_discount``; with
    ``Config.wide = False`` only the chain is searched), with the records its
    interests pushed to it (resolved to current heads) ranked first;
@@ -78,7 +84,9 @@ Lifecycle
 * ``agent/pre-step``: with ``checkpoint="write"`` save a capsule for the task
   when the agent wrote to memory since the last one (a crash then loses at
   most one step).
-* ``agent/finish``: write an episodic record of the result (task scope);
+* ``agent/finish``: write an episodic record of the result (task scope; the
+  commit runs on a writer thread, so the event loop does not wait for the
+  store's group commit, and ``run()`` returns once it is committed);
   if the run ended ``cancelled`` / ``error`` or the lease was lost, save a
   capsule (fenced: a zombie's capsule is refused); keep the agent's pins and
   writes for the task's verdict; drop its interests.
@@ -98,10 +106,13 @@ Lifecycle
 from __future__ import annotations
 
 import asyncio
+import functools
+import heapq
 import json
 import logging
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter, OrderedDict, deque
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Iterable, Optional, Sequence
@@ -114,6 +125,7 @@ from polis.engram.index import tokenize as _tokenize
 from polis.engram.interests import STOPWORDS as _STOPWORDS, Interests
 from polis.engram.model import KINDS, SCOPE_ORDER, scope_kind
 from polis.engram.recall import pack
+from polis.identity import has_cap as _has_cap
 from polis.kernel import Plugin as _Plugin
 from polis.kernel.services import Tool, ToolInvocation
 from polis.kernel.types import ToolResult
@@ -143,12 +155,14 @@ class Config:
     query_terms: int = 16                 # a long query (a task text) keeps its rarest terms only
     wide: bool = True                     # also search scopes outside the chain the agent may read
     wide_discount: float = 0.85
+    readable_only: bool = True            # search only scopes the agent may read (see candidates)
     agent_caps: list = field(default_factory=lambda: ["mem:read:task:*", "mem:read:run:*",
                                                       "mem:read:team:*"])
     fact_scope: str = "run"               # default scope of keyed writes
     default_confidence: float = 0.8       # an unverified claim; verdicts move it
     min_trust: float = 0.35               # memories below this trust are not put in context
     auto_context: bool = True
+    context_cache: bool = True            # reuse a turn's context until memory the agent can see changes
     capsule_budget: int = 800
     checkpoint: str = "write"             # "write": after steps that wrote; "end": only when lost; "off"
     consolidate_every_s: float = 5.0      # 0 = no background consolidation
@@ -256,6 +270,27 @@ class EngramService:
         self.stats: Counter = Counter()
         self.last_tick: dict = {}
         self._focus_cache: dict[str, tuple[int, str]] = {}
+        # change generations for the per-turn context cache (see ``context``):
+        # ``_gen`` counts every record that any agent might be able to read,
+        # ``_agent_gen`` the records of each ``agent:`` scope (readable only by
+        # that agent unless capabilities or an open policy say otherwise)
+        self._gen = 0
+        self._agent_gen: dict[str, int] = {}
+        self._expiries: list[float] = []       # heap of ttl expiry times seen on the feed
+        self._sub_dropped = 0
+        self._agent_scopes_shared = self._agent_scopes_readable()
+        self._writer: Optional[ThreadPoolExecutor] = None
+        # every non-agent scope that holds records (for readable-only searches)
+        self._shared_scopes: set[str] = set()
+        self._scopes_version = 0
+        self._readable_cache: dict[tuple, tuple[int, list[str]]] = {}
+        try:
+            for row in engine.scopes():
+                sc = row.get("scope") if isinstance(row, dict) else None
+                if sc and scope_kind(sc) != "agent":
+                    self._shared_scopes.add(sc)
+        except Exception:  # noqa: BLE001 - an engine without scopes(): search everything
+            self._shared_scopes = None  # type: ignore[assignment]
 
     # -- who is asking -------------------------------------------------------------------
     def enabled(self, agent: Any) -> bool:
@@ -320,12 +355,17 @@ class EngramService:
     def pump(self, limit: int = 100_000) -> int:
         """Drain the change feed: push to interests, mark scopes dirty."""
         n = 0
+        shared = self._agent_scopes_readable()
+        if shared != self._agent_scopes_shared:
+            self._agent_scopes_shared = shared
+            self._gen += 1
         while n < limit:
             try:
                 rec = self._sub.get_nowait()
             except Exception:
                 break
             n += 1
+            self._note_change(rec)
             try:
                 self.interests.on_record(rec)
             except Exception:  # noqa: BLE001 - matching must never lose the feed
@@ -344,8 +384,53 @@ class EngramService:
                 continue
             self._dirty[rec.scope] = self._dirty.get(rec.scope, 0) + 1
             self.new_since_tick += 1
+        dropped = int(getattr(self._sub, "dropped", 0) or 0)
+        if dropped != self._sub_dropped:      # records we never saw: assume anything changed
+            self._sub_dropped = dropped
+            self._gen += 1
+            self._agent_gen.clear()
         self.stats["fed"] += n
         return n
+
+    def _agent_scopes_readable(self) -> bool:
+        """True when an agent may read *other* agents' scopes (an open access
+        policy, or a capability that reaches into ``agent:`` scopes); the
+        context cache then treats every agent scope as shared."""
+        if getattr(self.engine.access, "open", False):
+            return True
+        for c in self.cfg.agent_caps:
+            c = str(c)
+            if c.startswith(("mem:read:agent:", "mem:write:agent:")) or \
+                    _has_cap([c], "mem:read:agent:\x00") or _has_cap([c], "mem:write:agent:\x00"):
+                return True
+        return False
+
+    def _note_change(self, rec: Record) -> None:
+        private = scope_kind(rec.scope) == "agent"
+        if private and not self._agent_scopes_shared:
+            self._agent_gen[rec.scope] = self._agent_gen.get(rec.scope, 0) + 1
+        else:
+            self._gen += 1
+        if not private and self._shared_scopes is not None and rec.scope not in self._shared_scopes:
+            self._shared_scopes.add(rec.scope)
+            self._scopes_version += 1
+        ttl = getattr(rec, "ttl", None)
+        if ttl is not None:
+            heapq.heappush(self._expiries, float(rec.committed_at or time.time()) + float(ttl))
+
+    def generation(self, agent_scope: Optional[str] = None) -> tuple[int, int]:
+        """A version of everything an agent with ``agent_scope`` as its own scope
+        could read: it changes when a record is committed to a scope the agent
+        may see (any non-agent scope, or that agent scope), when trust moves (an
+        outcome or corroboration is a record too), when a record is forgotten
+        (a tombstone) or when working memory's ttl runs out."""
+        self.pump()
+        if self._expiries:
+            now = self.engine.clock()
+            while self._expiries and self._expiries[0] <= now:
+                heapq.heappop(self._expiries)
+                self._gen += 1
+        return self._gen, self._agent_gen.get(agent_scope, 0) if agent_scope else 0
 
     # -- writes --------------------------------------------------------------------------
     def resolve_scope(self, agent: Any, ids: ScopeIds, scope: Optional[str], keyed: bool) -> str:
@@ -364,12 +449,10 @@ class EngramService:
                 return r
         return f"agent:{ids.principal}"
 
-    def remember(self, agent: Any, content: Any, *, kind: Optional[str] = None, key: Optional[str] = None,
-                 scope: Optional[str] = None, importance: float = 0.5, entities: Iterable[str] = (),
-                 expected: Optional[int] = None, merge: Optional[str] = None,
-                 confidence: Optional[float] = None, parents: Iterable[str] = (), links: Iterable = (),
-                 source: Any = None, fenced: bool = True) -> Record:
-        """Write one memory for ``agent`` (see the module docstring for defaults)."""
+    def _write_args(self, agent: Any, content: Any, kind: Optional[str], key: Optional[str],
+                    scope: Optional[str], importance: float, entities: Iterable[str], expected: Optional[int],
+                    merge: Optional[str], confidence: Optional[float], parents: Iterable[str], links: Iterable,
+                    source: Any, fenced: bool) -> tuple[ScopeIds, tuple, dict]:
         ids = self.scope_ids(agent)
         actor = self.actor(agent, ids)
         sc = self.resolve_scope(agent, ids, scope, key is not None)
@@ -383,11 +466,13 @@ class EngramService:
             session = getattr(agent, "session", None)
             source = {"agent": getattr(agent, "id", None), "session": getattr(session, "id", None),
                       "task": ids.task}
-        rec = self.engine.remember(
-            actor, sc, kind, content, key=key, expected=expected if merge is None else None, merge=merge,
-            parents=tuple(parents), links=tuple(links), entities=tuple(entities), importance=float(importance),
-            confidence=float(self.cfg.default_confidence if confidence is None else confidence),
-            source=source, task_id=task_id if fence is not None else None, fence=fence)
+        kw = dict(key=key, expected=expected if merge is None else None, merge=merge,
+                  parents=tuple(parents), links=tuple(links), entities=tuple(entities), importance=float(importance),
+                  confidence=float(self.cfg.default_confidence if confidence is None else confidence),
+                  source=source, task_id=task_id if fence is not None else None, fence=fence)
+        return ids, (actor, sc, kind, content), kw
+
+    def _wrote(self, agent: Any, ids: ScopeIds, rec: Record) -> Record:
         self.stats["writes"] += 1
         if ids.task:
             self._task_written.setdefault(ids.task, []).append(rec.id)
@@ -398,6 +483,47 @@ class EngramService:
         self.note_topology(ids)
         self.pump()
         return rec
+
+    def remember(self, agent: Any, content: Any, *, kind: Optional[str] = None, key: Optional[str] = None,
+                 scope: Optional[str] = None, importance: float = 0.5, entities: Iterable[str] = (),
+                 expected: Optional[int] = None, merge: Optional[str] = None,
+                 confidence: Optional[float] = None, parents: Iterable[str] = (), links: Iterable = (),
+                 source: Any = None, fenced: bool = True) -> Record:
+        """Write one memory for ``agent`` (see the module docstring for defaults)."""
+        ids, args, kw = self._write_args(agent, content, kind, key, scope, importance, entities, expected, merge,
+                                         confidence, parents, links, source, fenced)
+        return self._wrote(agent, ids, self.engine.remember(*args, **kw))
+
+    async def aremember(self, agent: Any, content: Any, **kw: Any) -> Record:
+        """``remember`` from the event loop without blocking it: the commit (and
+        its wait for the store's group commit) runs on a writer thread, so
+        concurrent agents' writes share fsyncs instead of queueing behind one
+        another on the loop. Returns once the record is committed, exactly as
+        ``remember`` does; the bookkeeping runs on the loop."""
+        a = dict(kind=None, key=None, scope=None, importance=0.5, entities=(), expected=None, merge=None,
+                 confidence=None, parents=(), links=(), source=None, fenced=True)
+        unknown = set(kw) - set(a)
+        if unknown:
+            raise TypeError(f"aremember() got unexpected arguments {sorted(unknown)}")
+        a.update(kw)
+        ids, args, ekw = self._write_args(agent, content, a["kind"], a["key"], a["scope"], a["importance"],
+                                          a["entities"], a["expected"], a["merge"], a["confidence"], a["parents"],
+                                          a["links"], a["source"], a["fenced"])
+        if self._writer is None:
+            self._writer = ThreadPoolExecutor(max_workers=max(1, min(32, int(self.cfg.shards or 1))),
+                                              thread_name_prefix="engram-writer")
+        loop = asyncio.get_running_loop()
+        fut = loop.run_in_executor(self._writer, functools.partial(self.engine.remember, *args, **ekw))
+        try:
+            rec = await asyncio.shield(fut)
+        except asyncio.CancelledError:
+            # the commit goes ahead on its thread; keep the books when it lands
+            def done(f: "asyncio.Future") -> None:
+                if not f.cancelled() and f.exception() is None:
+                    self._wrote(agent, ids, f.result())
+            fut.add_done_callback(done)
+            raise
+        return self._wrote(agent, ids, rec)
 
     # -- reads ---------------------------------------------------------------------------
     def _visible_hit(self, h: Hit, use_trust: bool = True) -> bool:
@@ -438,7 +564,8 @@ class EngramService:
                 # discounted. (One unrestricted search is also cheaper than a
                 # scope-restricted one plus a wide one.)
                 try:
-                    found = self.engine.search(actor, Query(text=query, scopes=None, kinds=kinds, k=k))
+                    found = self.engine.search(actor, Query(text=query, scopes=self._readable_scopes(actor),
+                                                            kinds=kinds, k=k))
                 except Denied:
                     found = []
                 pos = {s: i for i, s in enumerate(chain)}
@@ -453,6 +580,37 @@ class EngramService:
         if self.opt(agent, "push", True):
             hits.extend(self._pushed_hits(agent, hits))
         return self._collapse(hits, by_trust=use_trust)
+
+    def _readable_scopes(self, actor: Actor) -> Optional[list[str]]:
+        """The scopes ``actor`` may read, for a wide search: its own agent
+        scope plus every non-agent scope with records that the access policy
+        lets it read. The engine drops what an actor may not read after
+        scoring; leaving other agents' private scopes out of the query
+        instead means a swarm's thousands of private records are never
+        scored, and cannot crowd readable ones out of the over-fetched
+        candidates. None (search everything, as before) when agents may read
+        each other's scopes, when ``readable_only`` is off, or when the
+        engine cannot list its scopes."""
+        if not self.cfg.readable_only or self._shared_scopes is None or self._agent_scopes_shared:
+            return None
+        own = f"agent:{actor.agent_id}"
+        # which non-agent scopes are readable depends on the team, run, task
+        # and capabilities, not on who the agent is
+        ck = (actor.team, actor.run, actor.task, actor.caps, id(self.engine.access))
+        hit = self._readable_cache.get(ck)
+        if hit is None or hit[0] != self._scopes_version:
+            can_read = self.engine.access.can_read
+            shared = []
+            for sc in sorted(self._shared_scopes):
+                try:
+                    if can_read(actor, sc):
+                        shared.append(sc)
+                except Exception:  # noqa: BLE001 - an odd scope name: leave it out
+                    continue
+            if len(self._readable_cache) > 50_000:
+                self._readable_cache.clear()
+            hit = self._readable_cache[ck] = (self._scopes_version, shared)
+        return [own] + hit[1]
 
     def focus(self, text: str) -> str:
         """Query reduction for long queries (a whole task description): keep the
@@ -590,6 +748,22 @@ class EngramService:
             parts.append(restored)
         header_cost = (len(HEADER) + 1) // 4 + 1
         budget = max(50, self.cfg.budget_tokens - header_cost - 12)
+        key = None
+        if self.cfg.context_cache:
+            # The section is a pure function of what this agent may read and of
+            # its own query, capsule, pushed records and budget. Turns of one
+            # agent usually see the same memory (other agents' private scopes
+            # do not count), so it is computed again only when one of those
+            # changed: same text as a fresh recall, without the search.
+            pushed = self.pushed(agent) if m.get("engram.interests") else None
+            key = (self.generation(f"agent:{self.principal(agent)}"), query, restored, budget,
+                   tuple(pushed) if pushed else (), self.scope_ids(agent),
+                   tuple(self.opt(agent, o, None) for o in ("wide", "push", "trust", "digests")))
+            hit = m.get("engram.context_cache")
+            if isinstance(hit, tuple) and len(hit) == 3 and hit[0] == key:
+                self._remember_shown(agent, hit[1])
+                self.stats["context_cached"] += 1
+                return hit[2]
         packed, disputed = self.recall(agent, query, budget_tokens=budget)
         if packed.context:
             parts.append(packed.context)
@@ -598,9 +772,10 @@ class EngramService:
             if len(disputed) > 8:
                 note += f" (+{len(disputed) - 8} more)"
             parts.append(note)
-        if len(parts) == 1:
-            return ""
-        return "\n\n".join(parts)
+        text = "" if len(parts) == 1 else "\n\n".join(parts)
+        if key is not None:
+            m["engram.context_cache"] = (key, packed, text)
+        return text
 
     # -- pins ----------------------------------------------------------------------------
     def pins(self, agent: Any) -> Pins:
@@ -863,9 +1038,15 @@ class EngramService:
             self._sub.close()
         except Exception:  # noqa: BLE001
             pass
+        if self._writer is not None:
+            self._writer.shutdown(wait=True)
+            self._writer = None
 
     def close(self) -> None:
         self.detach()
+        if self._writer is not None:
+            self._writer.shutdown(wait=True)
+            self._writer = None
         self.engine.close()
 
 
@@ -1237,7 +1418,7 @@ class Plugin(_Plugin):
             m["engram.dirty"] = False
             log.exception("engram: checkpoint failed")
 
-    def _on_finish(self, agent: Any, result: Any = None, *_: Any) -> None:
+    async def _on_finish(self, agent: Any, result: Any = None, *_: Any) -> None:
         svc = self.ctx.get("engram")
         if svc is None or not svc.enabled(agent):
             return
@@ -1250,9 +1431,9 @@ class Plugin(_Plugin):
                 out = " ".join(str(getattr(result, "output", "") or "").split())
                 if out:
                     name = getattr(getattr(agent, "spec", None), "name", "agent")
-                    svc.remember(agent, f"{name} finished: {out[:svc.cfg.result_chars]}", kind="episodic",
-                                 scope="task" if ids.task else "agent", importance=0.4,
-                                 entities=[RESULT_ENTITY])
+                    await svc.aremember(agent, f"{name} finished: {out[:svc.cfg.result_chars]}",
+                                        kind="episodic", scope="task" if ids.task else "agent", importance=0.4,
+                                        entities=[RESULT_ENTITY])
             if lost and ids.task and svc.cfg.checkpoint != "off":
                 try:
                     svc.save_capsule(agent, "lost" if m.get("polis.lease_lost") else str(status))

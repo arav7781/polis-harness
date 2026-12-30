@@ -246,6 +246,10 @@ class Guard:
         if registry is None or agent_id is None or not hasattr(registry, "get"):
             return None
         try:
+            remaining = getattr(registry, "remaining", None)
+            if callable(remaining):
+                # from memory until the identity's row changes (polis.identity.Registry.remaining)
+                return remaining(agent_id)
             row = registry.get(agent_id)
             if row is None:
                 return None

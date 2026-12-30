@@ -14,8 +14,11 @@ and its deadline is no later than its parent's.
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import sqlite3
+import threading
+import time
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
@@ -108,10 +111,68 @@ def verify_sig(pubkey: bytes, sig: bytes, data: bytes) -> bool:
         return False
 
 
+# Per database file: identity id -> how many committed changes its budget
+# columns have had in this process (its creation, a spawn reserving from it,
+# a charge, a retire).
+# Lets ``Registry.remaining`` answer a per-step budget check from memory.
+_ROW_VERSIONS: dict[str, dict[str, int]] = {}
+_ROW_LOCK = threading.Lock()
+
+
 class Registry:
+    #: a cached budget answer is re-read at least this often, so a change made
+    #: by another process (none of the shipped tools makes one) is seen too
+    budget_cache_s = 5.0
+
     def __init__(self, store: Store, max_depth: int = 8):
         self.store = store
         self.max_depth = max_depth
+        key = os.path.abspath(str(getattr(store, "path", "")))
+        with _ROW_LOCK:
+            self._versions = _ROW_VERSIONS.setdefault(key, {})
+        self._budget_cache: dict[str, tuple[int, float, Optional[float]]] = {}
+
+    def _touched(self, *agent_ids: Optional[str], created: Optional[tuple[str, float]] = None) -> None:
+        """Mark rows as changed once the current transaction commits.
+        ``created=(agent_id, budget)``: that row was just inserted with this
+        budget and nothing spent or reserved, so its remaining budget is known."""
+        ids = [a for a in agent_ids if a]
+
+        def bump() -> None:
+            with _ROW_LOCK:
+                for a in ids:
+                    self._versions[a] = self._versions.get(a, 0) + 1
+                if created is not None:
+                    a, budget = created
+                    self._budget_cache[a] = (self._versions.get(a, 0), time.monotonic(), float(budget))
+        hook = getattr(self.store, "after_commit", None)
+        if hook is None:
+            bump()
+        else:
+            hook(bump)
+
+    def remaining(self, agent_id: str) -> Optional[float]:
+        """``budget - spent - reserved`` of an identity (None if unknown), read
+        from the store once and then from memory until the row changes (any
+        creation, spawn, charge or retire made in this process bumps its version)
+        or ``budget_cache_s`` passes."""
+        now = time.monotonic()
+        ver = self._versions.get(agent_id, 0)
+        hit = self._budget_cache.get(agent_id)
+        if hit is not None and hit[0] == ver and now - hit[1] < self.budget_cache_s:
+            return hit[2]
+        row = self.get(agent_id)
+        if row is None:
+            val = None
+        else:
+            budget = row["budget"]
+            val = None if budget is None else \
+                float(budget) - float(row["spent"] or 0.0) - float(row["reserved"] or 0.0)
+        if len(self._budget_cache) > 100_000:
+            self._budget_cache.clear()
+        if self._versions.get(agent_id, 0) == ver:     # nothing committed while we read
+            self._budget_cache[agent_id] = (ver, now, val)
+        return val
 
     # -- creation -----------------------------------------------------------
     def create_root(self, role: str, caps: Iterable[str], budget: float,
@@ -125,6 +186,7 @@ class Registry:
                  "active", self.store.now()),
             )
             self.store.event(c, "identity_created", agent_id, role=role, parent=None)
+            self._touched(agent_id, created=(agent_id, float(budget)))
         return agent_id
 
     def spawn(self, parent: Session, role: str, caps: Iterable[str], budget: float,
@@ -156,6 +218,7 @@ class Registry:
                  deadline, "active", now),
             )
             self.store.event(c, "identity_created", agent_id, role=role, parent=p["agent_id"])
+            self._touched(agent_id, p["agent_id"], created=(agent_id, float(budget)))
         return agent_id
 
     # -- waking -------------------------------------------------------------
@@ -210,6 +273,7 @@ class Registry:
         row = c.execute("SELECT budget, spent, reserved FROM identities WHERE agent_id=?",
                         (agent_id,)).fetchone()
         c.execute("UPDATE identities SET spent = spent + ? WHERE agent_id=?", (float(cost), agent_id))
+        self._touched(agent_id)
         return row["spent"] + cost <= row["budget"] - row["reserved"] + EPS
 
     # -- retirement ---------------------------------------------------------
@@ -228,6 +292,7 @@ class Registry:
                 continue
             if row["status"] == "active":
                 c.execute("UPDATE identities SET status='retired' WHERE agent_id=?", (a,))
+                self._touched(a)
                 c.execute(
                     "UPDATE tasks SET state='open', holder=NULL, holder_epoch=NULL, lease_expires=NULL,"
                     " updated_at=? WHERE holder=? AND state='claimed'",

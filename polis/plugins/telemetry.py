@@ -71,14 +71,36 @@ def truncate(text: str, max_chars: int) -> str:
 
 
 def _mask(text: str) -> str:
+    # every match of _SECRET_VALUE contains "sk-" or "Bearer": a plain
+    # substring test skips the regex for the (almost) every string that has neither
+    if "sk-" not in text and "Bearer" not in text:
+        return text
     return _SECRET_VALUE.sub(lambda m: m.group(0)[:3] + "***", text)
+
+
+_SECRET_KEY_CACHE: dict[str, bool] = {}
+
+
+def _secret_key(k: str) -> bool:
+    """``_SECRET_KEY.search(k)``, memoised: payload keys come from a small set."""
+    v = _SECRET_KEY_CACHE.get(k)
+    if v is None:
+        v = _SECRET_KEY.search(k) is not None
+        if len(_SECRET_KEY_CACHE) < 4096:
+            _SECRET_KEY_CACHE[k] = v
+    return v
 
 
 def compact(obj: Any, max_chars: int = 2000, _depth: int = 0) -> Any:
     """A JSON-safe, size-bounded, secret-free copy of ``obj``."""
     if _depth > 8:
         return "..."
-    if obj is None or isinstance(obj, (bool, int)):
+    t = type(obj)
+    if t is str:                       # the common case first, exact type
+        return truncate(_mask(obj), max_chars)
+    if obj is None or t is bool or t is int:
+        return obj
+    if isinstance(obj, (bool, int)):
         return obj
     if isinstance(obj, float):
         return obj if math.isfinite(obj) else str(obj)
@@ -92,8 +114,8 @@ def compact(obj: Any, max_chars: int = 2000, _depth: int = 0) -> Any:
             if i >= 200:
                 out["..."] = f"{len(obj) - 200} more keys"
                 break
-            ks = str(k)
-            out[ks] = "***" if _SECRET_KEY.search(ks) and v not in (None, "") else \
+            ks = k if type(k) is str else str(k)
+            out[ks] = "***" if _secret_key(ks) and v not in (None, "") else \
                 compact(v, max_chars, _depth + 1)
         return out
     if isinstance(obj, (list, tuple, set, frozenset)):
@@ -112,6 +134,55 @@ def compact(obj: Any, max_chars: int = 2000, _depth: int = 0) -> Any:
         return compact({f.name: getattr(obj, f.name) for f in dataclasses.fields(obj)
                         if f.name != "raw"}, max_chars, _depth + 1)
     return truncate(_mask(repr(obj)), max_chars)
+
+
+# Everything compact() could change in JSON text, as lower-case substrings: a
+# secret-looking key (_SECRET_KEY's unanchored alternatives anywhere, "token"
+# and "key" as a whole quoted string) and a value it masks ("sk-" and
+# "bearer" are inside every _SECRET_VALUE match). Plain substring tests are
+# several times faster than the case-insensitive regex.
+_SECRET_LITERALS = tuple(
+    a + sep + b for a, b in (("api", "key"), ("access", "token"), ("refresh", "token"), ("session", "token"),
+                             ("private", "key")) for sep in ("_", "-", "")
+) + ("secret", "password", "passwd", "authorization", "bearer", "credential", "sk-", '"token"', '"key"')
+
+
+def _plain_text_ok(text: str, max_chars: int) -> bool:
+    """True if compact() leaves JSON data whose encoding is ``text`` as it is."""
+    if max_chars > 0 and len(text) > max_chars:
+        return False
+    if text.count(",") >= 199 or text.count("{") + text.count("[") > 8:
+        return False
+    low = text.lower()
+    return not any(lit in low for lit in _SECRET_LITERALS)
+
+
+def compact_json(obj: Any, max_chars: int = 2000, encoded: Optional[str] = None) -> str:
+    """``json.dumps(compact(obj, max_chars), ensure_ascii=False, default=str)``,
+    fast for the common case: plain JSON data that compact() would return
+    unchanged (no secret-looking key or value, no string over ``max_chars``,
+    no container over 200 items, at most 8 levels deep) is encoded once and
+    checked on its text, without walking it in Python. Anything else takes
+    the full compact() path, so the output is the same either way.
+
+    ``encoded``: ``obj``'s JSON text when the caller knows ``obj`` is plain
+    JSON with string keys (it came from ``json.loads``), to skip encoding."""
+    if encoded is not None:
+        if _plain_text_ok(encoded, max_chars):
+            return encoded
+    elif isinstance(obj, (dict, list)):
+        try:
+            text = json.dumps(obj, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError):
+            text = None
+        if text is not None and _plain_text_ok(text, max_chars):
+            try:
+                same = json.loads(text) == obj       # only str keys, no tuples, nothing converted
+            except ValueError:  # pragma: no cover - we just wrote it
+                same = False
+            if same:
+                return text
+    return json.dumps(compact(obj, max_chars), ensure_ascii=False, default=str)
 
 
 def percentile(values: Iterable[float], q: float) -> Optional[float]:
@@ -175,17 +246,20 @@ class Telemetry:
         self._recent_errors: collections.deque = collections.deque(maxlen=_RECENT_ERRORS)
 
     # -- writing -----------------------------------------------------------
-    def record(self, kind: str, data: Any) -> None:
+    def record(self, kind: str, data: Any, _encoded: Optional[str] = None) -> None:
         """Buffer one trace line (also usable by other plugins for custom kinds)."""
         if self.closed or not self.enabled:
             return
         self._events_by_kind[kind] += 1
-        line = {"ts": round(float(self.clock()), 6), "kind": kind, "run": self.run_id,
-                "data": compact(data, self.max_chars)}
+        ts = round(float(self.clock()), 6)
         try:
-            self._buffer.append(json.dumps(line, ensure_ascii=False, default=str))
+            # the same text as json.dumps({"ts", "kind", "run", "data": compact(data)})
+            body = compact_json(data, self.max_chars, _encoded)
+            self._buffer.append(f'{{"ts": {json.dumps(ts)}, "kind": {json.dumps(kind, ensure_ascii=False)}, '
+                                f'"run": {json.dumps(self.run_id, ensure_ascii=False, default=str)}, '
+                                f'"data": {body}}}')
         except (TypeError, ValueError):  # pragma: no cover - compact() is JSON safe
-            self._buffer.append(json.dumps({"ts": line["ts"], "kind": kind, "data": repr(data)[:200]}))
+            self._buffer.append(json.dumps({"ts": ts, "kind": kind, "data": repr(data)[:200]}))
         if len(self._buffer) >= self.buffer_size:
             self.flush()
 
@@ -236,8 +310,17 @@ class Telemetry:
                 aid = meta.get("agent_id")
             if aid:
                 self._agents.add(str(aid))
-        self.record("session/event", {"session_id": sid, "seq": _attr(ev, "seq", default=0),
-                                      "type": etype, "data": data})
+        seq = _attr(ev, "seq", default=0)
+        wrapped = {"session_id": sid, "seq": seq, "type": etype, "data": data}
+        enc = getattr(ev, "_data_json", None)
+        if (isinstance(enc, str) and type(sid) is str and type(etype) is str and type(seq) is int
+                and getattr(ev, "data", None) is data):
+            # the session log just encoded this data (plain JSON, read back with json.loads)
+            enc = (f'{{"session_id": {json.dumps(sid, ensure_ascii=False)}, "seq": {seq}, '
+                   f'"type": {json.dumps(etype, ensure_ascii=False)}, "data": {enc}}}')
+        else:
+            enc = None
+        self.record("session/event", wrapped, enc)
 
     def on_board_event(self, ev: Any = None, *rest: Any) -> None:
         if isinstance(ev, dict):

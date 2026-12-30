@@ -215,6 +215,7 @@ class Agent:
         self._inflight: set[asyncio.Future] = set()
         self._pending_calls: list[ToolCall] = []
         self._last_system_hash: Optional[str] = None
+        self._last_system_text: Optional[str] = None
         for ev in reversed(self._events()):
             if ev.type == EV_SYSTEM:
                 self._last_system_hash = ev.data.get("hash") or _hash(ev.data.get("content", ""))
@@ -429,10 +430,16 @@ class Agent:
         sp = self.ctx.get("system_prompt")
         system = await sp.assemble(self) if sp is not None else (self.spec.instructions or "")
         system = system or ""
+        if system == self._last_system_text:
+            # unchanged since the last step: no need to hash it again (sha256
+            # releases the GIL for inputs over 2 KiB, which is costly on a
+            # busy event loop); a string compare gives the same answer
+            return system
         h = _hash(system)
         if h != self._last_system_hash:
             self._last_system_hash = h
             self._append(EV_SYSTEM, {"content": system, "hash": h})
+        self._last_system_text = system
         return system
 
     async def _final(self, req: LLMRequest) -> LLMResponse:

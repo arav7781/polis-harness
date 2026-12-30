@@ -6,16 +6,44 @@ logged to the session event log and replayed.
 
 from __future__ import annotations
 
+import os
+import threading
 import time
-import uuid
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal, Optional
 
 Role = Literal["system", "user", "assistant", "tool"]
 
+# Ids are 48 random bits from the OS's CSPRNG, as before (uuid4().hex[:12]
+# took the same 6 bytes from os.urandom). They are drawn from a pool filled
+# 4 KiB at a time: one getrandom() call per ~680 ids instead of one per id,
+# which matters on a busy event loop where every syscall can wait for the
+# GIL. The pool is thrown away in a forked child, so parent and child never
+# hand out the same ids.
+_ID_BYTES = 6
+_POOL_BYTES = 4096 - 4096 % _ID_BYTES
+_id_lock = threading.Lock()
+_id_pool = b""
+_id_pos = 0
+
+
+def _reset_id_pool() -> None:
+    global _id_pool, _id_pos
+    _id_pool, _id_pos = b"", 0
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_id_pool)
+
 
 def new_id(prefix: str) -> str:
-    return f"{prefix}_{uuid.uuid4().hex[:12]}"
+    global _id_pool, _id_pos
+    with _id_lock:
+        if _id_pos + _ID_BYTES > len(_id_pool):
+            _id_pool, _id_pos = os.urandom(_POOL_BYTES), 0
+        chunk = _id_pool[_id_pos:_id_pos + _ID_BYTES]
+        _id_pos += _ID_BYTES
+    return f"{prefix}_{chunk.hex()}"
 
 
 @dataclass

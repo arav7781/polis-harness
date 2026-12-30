@@ -214,13 +214,31 @@ class Store:
                 time.sleep(min(0.5, 0.01 * (2 ** attempt)) * random.random())
         else:  # pragma: no cover
             raise sqlite3.OperationalError("could not start transaction")
+        self._local.after_commit = []
         try:
             yield conn
         except BaseException:
+            self._local.after_commit = []
             conn.execute("ROLLBACK")
             raise
         else:
             conn.execute("COMMIT")
+            hooks, self._local.after_commit = self._local.after_commit, []
+            for fn in hooks:
+                try:
+                    fn()
+                except Exception:  # pragma: no cover - a hook must not undo a commit
+                    pass
+
+    def after_commit(self, fn: Callable[[], Any]) -> None:
+        """Run ``fn`` once the current transaction on this thread commits (not
+        if it rolls back). Outside a transaction it runs now."""
+        hooks = getattr(self._local, "after_commit", None)
+        conn = getattr(self._local, "conn", None)
+        if hooks is None or conn is None or not conn.in_transaction:
+            fn()
+        else:
+            hooks.append(fn)
 
     def now(self) -> float:
         return self.clock()

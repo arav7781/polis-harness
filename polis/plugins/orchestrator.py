@@ -94,6 +94,7 @@ class Config:
     dep_result_chars: int = 4000     # per dependency result in a worker prompt
     final_chars: int = 4000          # per sink task in the orchestrate tool summary
     drain_seconds: float = 2.0       # grace for workers to stop after a run ends
+    resume_tasks: bool = True        # a worker taking over a task continues the dead holder's transcript
 
 
 # ---------------------------------------------------------------- helpers ---
@@ -612,22 +613,40 @@ class Run:
                 return
             cur = getattr(ka, "lease", None) or lease
             spec = run.svc.spec(run.worker_name, "worker")
-            agent = run.agents.create(spec, parent=run._worker_parent(), identity=w.identity)
-            agent.meta["polis.lease"] = cur
-            agent.meta["orchestrator.run"] = run
-            agent.meta["orchestrator.task"] = tid
-            agent.meta["orchestrator.role"] = "worker"
             prompt = run.worker_prompt(tid, payload)
-            watcher = asyncio.ensure_future(_watch_lost(ka, agent))
+            made: list = []
+            watchers: list = []
+
+            def setup(agent: Any) -> None:
+                agent.meta["polis.lease"] = cur
+                agent.meta["orchestrator.run"] = run
+                agent.meta["orchestrator.task"] = tid
+                agent.meta["orchestrator.role"] = "worker"
+                made.append(agent)
+                watchers.append(asyncio.ensure_future(_watch_lost(ka, agent)))
+
+            run_task = getattr(self.polis, "run_task", None)
+            octx = getattr(self.svc, "ctx", None)
+            sessions = octx.get("sessions") if octx is not None else None
             try:
-                result = await agent.run(prompt)
+                if callable(run_task) and sessions is not None and self.cfg.resume_tasks:
+                    # the run's session goes into the task journal; a worker that
+                    # takes over from a dead one continues its transcript
+                    result = await run_task(run.agents, sessions, w.identity, cur, spec, prompt,
+                                            parent=run._worker_parent(), setup=setup)
+                else:
+                    agent = run.agents.create(spec, parent=run._worker_parent(), identity=w.identity)
+                    setup(agent)
+                    result = await agent.run(prompt)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
+                agent = made[-1] if made else None
                 result = AgentResult("", "error", getattr(getattr(agent, "session", None), "id", ""),
                                      error=f"{type(e).__name__}: {e}")
             finally:
-                watcher.cancel()
+                for wt in watchers:
+                    wt.cancel()
             cost = _cost(result)
             run.cost += cost
             if getattr(ka, "lost", False):

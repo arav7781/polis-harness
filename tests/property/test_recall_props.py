@@ -14,7 +14,7 @@ import hypothesis.strategies as st
 from hypothesis import given
 
 from polis.engram.model import Hit, Record
-from polis.engram.recall import DIGEST_HEADING, HITS_HEADING, pack
+from polis.engram.recall import short_id, DIGEST_HEADING, HITS_HEADING, pack
 
 words = st.sampled_from("supplier invoice gst filing late cancelled 27AAB return credit note amount match".split())
 text_st = st.lists(words, min_size=0, max_size=60).map(" ".join) | st.text(max_size=300)
@@ -61,7 +61,7 @@ def test_pack_invariants(recs, digests, budget, scores, dup_hits, dup_digest, la
         assert [d.id for d in p.digests] == list(dict.fromkeys(order))
         first_hit_line = next((i for i, ln in enumerate(lines) if ln == HITS_HEADING), len(lines))
         for d in p.digests:
-            assert any(d.id[:6] + ".." in ln for ln in lines[:first_hit_line])
+            assert any("[" + short_id(d.id) + " " in ln for ln in lines[:first_hit_line])
     if p.hits and header:
         assert HITS_HEADING in lines
 
