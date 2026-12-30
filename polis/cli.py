@@ -238,6 +238,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-color", dest="no_color", action="store_true", help="plain ASCII")
 
     _add_lex_parser(cmd)
+
+    p = cmd("studio", "Polis Studio: the backend of the no-code web app (docs/STUDIO_API.md)")
+    ssp = p.add_subparsers(dest="studio_command", metavar="ACTION")
+    from .studio.server import add_arguments as _studio_args
+    _studio_args(ssp.add_parser("serve", help="serve the Studio HTTP API (default 127.0.0.1:8080)"))
     return ap
 
 
@@ -1574,6 +1579,15 @@ def run_demo(argv: list[str]) -> int:
     return r if isinstance(r, int) else EXIT_OK
 
 
+def cmd_studio(args: argparse.Namespace) -> int:
+    """``polis studio serve``: run the Studio backend (polis.studio.server)."""
+    if getattr(args, "studio_command", None) != "serve":
+        sys.stderr.write("usage: polis studio serve [--host H] [--port N] [--data-dir DIR] [--demo]\n")
+        return EXIT_USAGE
+    from .studio import server
+    return server.serve(args)
+
+
 def main(argv: Optional[list[str]] = None, harness_factory: Optional[HarnessFactory] = None) -> int:
     """Entry point of the ``polis`` command. Returns the exit code."""
     try:
@@ -1593,6 +1607,8 @@ def main(argv: Optional[list[str]] = None, harness_factory: Optional[HarnessFact
         return run_demo(list(args.demo_args))
     if args.command == "mascot":
         return cmd_mascot(args)
+    if args.command == "studio":
+        return cmd_studio(args)
     try:
         return asyncio.run(_amain(args, harness_factory or default_harness_factory))
     except KeyboardInterrupt:
