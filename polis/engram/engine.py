@@ -858,10 +858,18 @@ class Engram:
         so a forgotten id cannot come back), and prune it from the catalog."""
         self.sweep()
         now = self.clock()
+        dropped: list[tuple[str, str]] = []
 
+        # A fenced record is kept even when it has expired: it may carry the
+        # task's highest accepted fence, which the catalog rebuilds from the
+        # log on open, so dropping it would let a stale fence through again.
         def drop(d: dict) -> bool:
             ttl = d.get("ttl")
-            return (not d.get("tombstone")) and ttl is not None and (d.get("committed_at") or 0) + ttl <= now
+            if (d.get("tombstone") or ttl is None or d.get("fence") is not None
+                    or (d.get("committed_at") or 0) + ttl > now):
+                return False
+            dropped.append((d.get("scope"), d.get("kind")))
+            return True
 
         per_shard = {}
         for s in range(self.shards):
@@ -869,19 +877,19 @@ class Engram:
                 per_shard[s] = self.store.compact(s, drop=drop)
                 for ck in [ck for ck in list(self._chains) if self.shard_of(ck[0]) == s]:
                     chain = self._chains[ck]
-                    keep = [r for r in chain if not self._expired(r, now)]
+                    keep = [r for r in chain if r.fence is not None or not self._expired(r, now)]
                     if len(keep) != len(chain):
                         self._chains[ck] = keep
                         self._lww.pop(ck, None)
         with self._exp_lock:
-            swept, self._swept = self._swept, []
+            self._swept = []
         with self._meta_lock:
-            for sc, kind in swept:
+            for sc, kind in dropped:      # exactly what left the log
                 self._nrec -= 1
                 self._by_kind[kind] -= 1
                 if sc in self._scopes:
                     self._scopes[sc][0] -= 1
-        return {"dropped_expired": len(swept), "shards": per_shard}
+        return {"dropped_expired": len(dropped), "shards": per_shard}
 
     def stats(self) -> dict:
         with self._meta_lock:

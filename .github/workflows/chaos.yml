@@ -1,0 +1,52 @@
+name: chaos
+
+# Multi-process fault injection: SIGKILL / SIGSTOP / restart of board workers,
+# and kill -9 of an Engram writer under durability "sync" and "group".
+# Nightly, and on demand with a chosen number of seeds.
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "seeds per chaos test"
+        required: false
+        default: "50"
+
+permissions:
+  contents: read
+
+jobs:
+  chaos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: install
+        run: python -m pip install -e ".[dev,studio]"
+      - name: chaos tests
+        env:
+          POLIS_CHAOS_SEEDS: ${{ github.event.inputs.seeds || '50' }}
+          POLIS_CHAOS_REPORT: chaos-report.jsonl
+        run: python -m pytest -q -p no:cacheprovider -m chaos tests/chaos --timeout=900 -n 2
+      - name: summary
+        if: always()
+        run: |
+          if [ -f chaos-report.jsonl ]; then
+            python -m tests.chaos.report chaos-report.jsonl | tee chaos-summary.json
+          fi
+      - name: upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaos-report
+          path: |
+            chaos-report.jsonl
+            chaos-summary.json
+          if-no-files-found: warn

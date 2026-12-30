@@ -18,3 +18,9 @@ deploy/terraform/*/terraform.tfvars
 deploy/terraform/*/.terraform/
 *.tfstate*
 deploy/helm/polis-values.yaml
+
+build/
+*.egg-info/
+.hypothesis/
+.coverage*
+coverage.xml

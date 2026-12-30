@@ -176,8 +176,8 @@ def pack(hits: Sequence[Hit], budget_tokens: int, digests: Sequence[Record] = ()
     d_cap = int(budget * digest_share)
     d_used = 0
     for d in digests:
-        if d is None:
-            continue
+        if d is None or any(c.id == d.id for c in chosen_digests):
+            continue                    # the same digest listed twice goes in once
         line, shown = render_line(d, trust, max_digest_chars)
         cost = item_cost(d, line, shown)
         head = dh_cost if not chosen_digests else 0

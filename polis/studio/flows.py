@@ -276,27 +276,26 @@ def _find_cycle(ids: list[str], edges: list[Edge]) -> list[str]:
         if e.source in children and e.target in children:
             children[e.source].append(e.target)
     color = {i: 0 for i in ids}  # 0 new, 1 on stack, 2 done
-    stack: list[str] = []
-
-    def dfs(n: str) -> list[str]:
-        color[n] = 1
-        stack.append(n)
-        for c in children[n]:
-            if color[c] == 1:
-                return stack[stack.index(c):] + [c]
-            if color[c] == 0:
-                found = dfs(c)
-                if found:
-                    return found
-        stack.pop()
-        color[n] = 2
-        return []
-
-    for i in ids:
-        if color[i] == 0:
-            found = dfs(i)
-            if found:
-                return found
+    # iterative DFS: a recursive one overflows the Python stack on long paths
+    for start in ids:
+        if color[start]:
+            continue
+        color[start] = 1
+        path = [start]
+        todo = {start: iter(children[start])}
+        while path:
+            n = path[-1]
+            for c in todo[n]:
+                if color[c] == 1:
+                    return path[path.index(c):] + [c]
+                if color[c] == 0:
+                    color[c] = 1
+                    path.append(c)
+                    todo[c] = iter(children[c])
+                    break
+            else:
+                color[n] = 2
+                path.pop()
     return []
 
 

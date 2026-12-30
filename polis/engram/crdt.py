@@ -17,7 +17,8 @@ forgotten, nothing expired.
   so ties between nodes break by node; a final tie (same hlc, same node,
   which a correct clock never produces) breaks by record id.
 * **Counter** (``counter_value``): every record's content is a numeric delta;
-  the value is the sum. Addition commutes, so order is irrelevant.
+  the value is the sum (exact for floats, via ``math.fsum``), so order is
+  irrelevant.
 * **Observed-remove set** (``orset_value``): a record's content is
   ``{"add": [...], "remove": [...], "observed": [ids]}``. Each add creates a
   tag ``(record id, element)``. A remove of ``e`` deletes only the tags of
@@ -27,6 +28,7 @@ forgotten, nothing expired.
 
 from __future__ import annotations
 
+import math
 from typing import Any, Iterable, Optional
 
 from .model import Record, canonical
@@ -66,11 +68,19 @@ def is_number(x: Any) -> bool:
 def counter_value(records: Iterable[Record]) -> float | int:
     """Sum of the numeric deltas. Non-numeric content is ignored (the engine
     refuses it at write time, so this only guards against foreign data)."""
-    total: float | int = 0
+    total = 0
+    floats: list[float] = []
     for r in records:
         if is_number(r.content):
-            total += r.content
-    return total
+            if isinstance(r.content, int):
+                total += r.content
+            else:
+                floats.append(r.content)
+    if not floats:
+        return total
+    # float addition is not associative: fsum is exact, so every replica gets
+    # the same value whatever order the deltas arrived in
+    return math.fsum([*floats, float(total)])
 
 
 # -- observed-remove set -------------------------------------------------------------

@@ -48,6 +48,12 @@ class BoardServer:
 
         class Handler(socketserver.StreamRequestHandler):
             def handle(self):
+                try:
+                    self._serve()
+                except (ConnectionResetError, BrokenPipeError):
+                    return          # the worker died mid-request (kill -9): nothing to answer
+
+            def _serve(self):
                 for line in self.rfile:
                     try:
                         reply = server.handle(json.loads(line))

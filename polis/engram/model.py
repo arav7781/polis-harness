@@ -106,6 +106,10 @@ class HLC:
     def fmt(p: int, c: int, node: str) -> str:
         return "%015d.%06d.%s" % (p, c, node)
 
+    #: the counter is formatted with 6 digits; past this it carries into the
+    #: millisecond part, so the strings keep sorting in clock order
+    MAX_COUNTER = 999_999
+
     def tick(self) -> str:
         with self._lock:
             pt = int(self._now() * 1000)
@@ -113,6 +117,8 @@ class HLC:
                 self._l, self._c = pt, 0
             else:
                 self._c += 1
+                if self._c > self.MAX_COUNTER:
+                    self._l, self._c = self._l + 1, 0
             return self.fmt(self._l, self._c, self.node)
 
     def observe(self, ts: str) -> str:
@@ -129,6 +135,8 @@ class HLC:
                 c2 = rc + 1
             else:
                 c2 = 0
+            if c2 > self.MAX_COUNTER:
+                l2, c2 = l2 + 1, 0
             self._l, self._c = l2, c2
             return self.fmt(l2, c2, self.node)
 

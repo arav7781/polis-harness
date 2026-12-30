@@ -173,10 +173,15 @@ class Router:
     def assign(self, idle: Iterable[str], ttl: Optional[float] = None) -> dict[str, str]:
         idle = [a for a in idle if self._active(a)]
         out: dict[str, str] = {}
+        now = self.board.store.now()
         for t in self.board.tasks("open"):
             if not idle:
                 break
-            eligible = [a for a in idle if self._may_take(a, t)]
+            held_for = t.get("assigned_to")
+            if held_for and (t.get("assign_expires") or 0) >= now:
+                continue      # still reserved: let it run out, never renew it (a dead agent would keep it forever)
+            # an agent that let its reservation lapse without claiming gets no second one in a row
+            eligible = [a for a in idle if a != held_for and self._may_take(a, t)]
             if not eligible:
                 continue
             pick = self.rng.choice(eligible) if self.random_routing else self.cv.best(t["type"], eligible)
