@@ -24,6 +24,8 @@ which is why they need an explicit capability.
 
 from __future__ import annotations
 
+from typing import Iterable
+
 from ..identity import has_cap
 from .model import Actor, Denied, scope_kind, validate_scope
 
@@ -38,8 +40,47 @@ def _own_scopes(actor: Actor) -> set[str]:
     return own
 
 
+#: cap on memoised (caps, scope) read decisions per policy (cleared when reached)
+_MEMO_MAX = 200_000
+
+
 class AccessPolicy:
     """The default policy described in the module docstring."""
+
+    def readable(self, actor: Actor, scopes: "Iterable[str]") -> list[str]:
+        """The scopes of ``scopes`` that ``actor`` may read, in order: the same
+        as keeping those for which :meth:`can_read` is true, but a reader that
+        filters thousands of scopes per search (every task scope it has a
+        capability for) pays a dictionary lookup per scope, not a capability
+        match: a scope outside the actor's own (its agent, task and run
+        scopes, its team, ``org``) is readable or not by the actor's
+        capabilities alone, so that decision is memoised per capability set.
+        A subclass that overrides :meth:`can_read` is asked scope by scope."""
+        if type(self).can_read is not AccessPolicy.can_read:
+            return [s for s in scopes if self.can_read(actor, s)]
+        memo_all = self.__dict__.setdefault("_read_memo", {})
+        if sum(len(m) for m in memo_all.values()) > _MEMO_MAX:
+            memo_all.clear()
+        try:
+            memo = memo_all.setdefault(actor.caps, {})
+        except TypeError:                     # unhashable caps (not a frozenset): no memo
+            return [s for s in scopes if self.can_read(actor, s)]
+        own = _own_scopes(actor)
+        own.add("org")
+        if actor.team:
+            own.add(f"team:{actor.team}")
+        caps = actor.caps
+        out = []
+        for s in scopes:
+            v = memo.get(s)
+            if v is None:
+                validate_scope(s)
+                v = memo[s] = has_cap(caps, f"mem:read:{s}") or has_cap(caps, f"mem:write:{s}")
+            if v or s in own:
+                if not v:
+                    validate_scope(s)
+                out.append(s)
+        return out
 
     def can_read(self, actor: Actor, scope: str) -> bool:
         validate_scope(scope)

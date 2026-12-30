@@ -117,14 +117,16 @@ from collections import Counter, OrderedDict, deque
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Iterable, Optional, Sequence
 
-from polis.engram import Actor, Conflict, Denied, Engram, EngramError, Fenced, Hit, Query, Record, ScopeChain
+from polis.engram import (Actor, Conflict, Denied, Engram, EngramError, Fenced, Hit, Link, Packed, Query, Record,
+                          ScopeChain)
 from polis.engram.capsule import (CAPSULE_KEY, Pins, close_item, load_capsule, make_capsule, open_item,
                                   restore_context, save_capsule, sign as sign_capsule, verify_capsule)
-from polis.engram.consolidate import Consolidator, is_system
+from polis.engram.consolidate import RESTATES, Consolidator, is_system
 from polis.engram.index import tokenize as _tokenize
 from polis.engram.interests import STOPWORDS as _STOPWORDS, Interests
 from polis.engram.model import KINDS, SCOPE_ORDER, scope_kind
-from polis.engram.recall import pack
+from polis.engram.recall import (DIGEST_HEADING, HITS_HEADING, content_text, item_cost, pack, render_line,
+                                 short_id, strong_reserve)
 from polis.identity import has_cap as _has_cap
 from polis.kernel import Plugin as _Plugin
 from polis.kernel.services import Tool, ToolInvocation
@@ -134,8 +136,11 @@ log = logging.getLogger("polis.plugins.engram")
 
 PROMPT_ORDER = 63
 SECTION_KEY = "engram"
-HEADER = ("Engram, the collective memory (each line starts with [id | scope | kind | key vN | trust]; "
-          "use `recall` for more, `remember` to share what you learn, `pin` the ids you rely on):")
+HEADER = ("Engram, the collective memory (a memory line starts with [id scope kind key vN trust], kind only when "
+          "unusual; a digest line ends with [id trust]; use `recall` for more, `remember` to share what you learn, "
+          "`pin` the ids you rely on):")
+#: a result whose text is nothing but restated facts (plus this many words) is covered by those facts
+RESTATE_SLACK_WORDS = 12
 RESULT_ENTITY = "engram:result"
 SCOPE_WORDS = ("agent", "task", "run", "team", "org")
 LOST_STATUSES = ("cancelled", "error")
@@ -525,6 +530,59 @@ class EngramService:
             raise
         return self._wrote(agent, ids, rec)
 
+    def record(self, record_id: str) -> Optional[Record]:
+        """A record by id: from the search index when it has it (one dict
+        lookup), else from the log (a lookup per shard)."""
+        get = getattr(self.engine.index, "get", None)
+        if callable(get):
+            try:
+                rec = get(record_id)
+            except Exception:  # noqa: BLE001 - fall back to the log
+                rec = None
+            if rec is not None:
+                return rec
+        return self.engine.get(record_id)
+
+    def result_provenance(self, agent: Any, text: str) -> tuple[list[str], list[Link], bool]:
+        """Provenance of a task's result record: (parents, links, restates_only).
+
+        A result ("<agent> finished: <output>") is derived from what the agent
+        wrote during the run, so those records are its ``parents``. Each keyed
+        fact whose content the text repeats gets a ``restates`` link: a reader
+        then sees that fact's present value instead of a copy that could
+        outlive it (a later correction, a verdict against it; see
+        ``_lift_derived``). ``restates_only`` is True when nothing but those
+        facts and a few words (``RESTATE_SLACK_WORDS``) remain once they are
+        taken out of the text."""
+        m = _meta(agent)
+        written = list(m.get("engram.written") or ())[int(m.get("engram.run_writes_from") or 0):]
+        if not written:
+            return [], [], False
+        latest: "OrderedDict[str, str]" = OrderedDict()      # one per key: the last version this run wrote
+        key_of = getattr(self.engine, "key_of", None)
+        for rid in written:
+            ck = key_of(rid) if callable(key_of) else None
+            k = f"{ck[0]}\x00{ck[1]}" if ck is not None else rid
+            latest.pop(k, None)
+            latest[k] = rid
+        parents = list(latest.values())[-64:]
+        links: list[Link] = []
+        rest = " ".join(text.split())
+        for rid in parents:
+            if not callable(key_of) or key_of(rid) is None:
+                continue
+            rec = self.record(rid)
+            if rec is None or rec.kind not in ("semantic", "procedural"):
+                continue
+            body = content_text(rec)
+            if len(body) >= 8 and body in rest:
+                links.append(Link(RESTATES, rid))
+                rest = rest.replace(body, " ")
+        if not links:
+            return parents, [], False
+        words = [w for w in _tokenize(rest) if w not in _STOPWORDS]
+        return parents, links, len(words) <= RESTATE_SLACK_WORDS
+
     # -- reads ---------------------------------------------------------------------------
     def _visible_hit(self, h: Hit, use_trust: bool = True) -> bool:
         r = h.record
@@ -563,9 +621,12 @@ class EngramService:
                 # where a record lives: the chain innermost first, other scopes
                 # discounted. (One unrestricted search is also cheaper than a
                 # scope-restricted one plus a wide one.)
+                readable = self._readable_scopes(actor)
                 try:
-                    found = self.engine.search(actor, Query(text=query, scopes=self._readable_scopes(actor),
-                                                            kinds=kinds, k=k))
+                    # the scopes are a filter, not a chain: the place weighting below ranks by
+                    # proximity, so the index gives every scope the same prior (chain=())
+                    found = self.engine.search(actor, Query(text=query, scopes=readable, kinds=kinds, k=k,
+                                                            chain=() if readable is not None else None))
                 except Denied:
                     found = []
                 pos = {s: i for i, s in enumerate(chain)}
@@ -579,7 +640,71 @@ class EngramService:
         hits = [h for h in by_id.values() if self._visible_hit(h, use_trust)]
         if self.opt(agent, "push", True):
             hits.extend(self._pushed_hits(agent, hits))
-        return self._collapse(hits, by_trust=use_trust)
+        if not use_trust:
+            return self._collapse(hits, by_trust=False)
+        if not _judges(self.engine):
+            return self._collapse(hits, by_trust=True)
+        judge = self.judge(actor, chain if not self.opt(agent, "wide", self.cfg.wide) else None)
+        return self._collapse(self._lift_derived(hits, judge, kinds), by_trust=True, judge=judge)
+
+    def judge(self, actor: Actor, chain: Optional[Sequence[str]] = None) -> "_Judge":
+        """What may be shown to ``actor`` as the present value of a subject (one
+        per context build; it memoises). ``chain``: only those scopes count
+        (an agent without wide reads)."""
+        return _Judge(self, actor, chain)
+
+    def _lift_derived(self, hits: list[Hit], judge: "_Judge",
+                      kinds: Optional[Sequence[str]] = None) -> list[Hit]:
+        """Records that restate keyed facts (a task's result record links each
+        fact it restates, see ``_on_finish``) follow those facts.
+
+        * If a restated fact is no longer the present value of its key
+          (superseded by a newer version, or outvoted by a more trusted claim
+          in another scope, e.g. one whose task failed verification), the
+          record carries a value the memory knows is stale or rejected: it
+          is not shown.
+        * Each restated key's present value is added as a hit with the
+          record's score, so what the record matched leads to the current,
+          versioned fact (with its own citation and trust), unless ``kinds``
+          leaves that fact's kind out.
+        * A record that is nothing but those facts (``restates_only``) is
+          then redundant and is dropped; one with more to say stays."""
+        out: dict[str, Hit] = {}
+        lifted: list[Hit] = []
+        for h in hits:
+            r = h.record
+            rest = [l.target for l in r.links if l.rel == RESTATES]
+            if not rest:
+                cur = out.get(r.id)
+                if cur is None or h.score > cur.score:
+                    out[r.id] = h
+                continue
+            fine = True
+            for rid in rest:
+                ck = judge.key_of(rid)
+                if ck is None:
+                    continue
+                w = judge.winner(ck[1])
+                if w is None or w.id != rid:
+                    fine = False
+                if w is not None:
+                    lifted.append(Hit(w, h.score, dict(h.why, lifted=1.0)))
+            # covered only if the facts it restates can take its place (a kinds filter may leave them out)
+            only = isinstance(r.source, dict) and bool(r.source.get("restates_only")) and \
+                (not kinds or all(w.kind in kinds for w in winners))
+            if fine and not only:
+                cur = out.get(r.id)
+                if cur is None or h.score > cur.score:
+                    out[r.id] = h
+            else:
+                self.stats["derived_hidden" if not fine else "derived_covered"] += 1
+        for h in lifted:
+            if (kinds and h.record.kind not in kinds) or not self._visible_hit(h, True):
+                continue
+            cur = out.get(h.record.id)
+            if cur is None or h.score > cur.score:
+                out[h.record.id] = h if cur is None else Hit(cur.record, h.score, dict(cur.why, lifted=1.0))
+        return list(out.values())
 
     def _readable_scopes(self, actor: Actor) -> Optional[list[str]]:
         """The scopes ``actor`` may read, for a wide search: its own agent
@@ -599,14 +724,22 @@ class EngramService:
         ck = (actor.team, actor.run, actor.task, actor.caps, id(self.engine.access))
         hit = self._readable_cache.get(ck)
         if hit is None or hit[0] != self._scopes_version:
-            can_read = self.engine.access.can_read
+            access = self.engine.access
+            readable = getattr(access, "readable", None)
             shared = []
-            for sc in sorted(self._shared_scopes):
-                try:
-                    if can_read(actor, sc):
-                        shared.append(sc)
-                except Exception:  # noqa: BLE001 - an odd scope name: leave it out
-                    continue
+            names = sorted(self._shared_scopes)
+            try:
+                shared = readable(actor, names) if callable(readable) else None
+            except Exception:  # noqa: BLE001 - an odd scope name: check one by one below
+                shared = None
+            if shared is None:
+                shared = []
+                for sc in names:
+                    try:
+                        if access.can_read(actor, sc):
+                            shared.append(sc)
+                    except Exception:  # noqa: BLE001 - an odd scope name: leave it out
+                        continue
             if len(self._readable_cache) > 50_000:
                 self._readable_cache.clear()
             hit = self._readable_cache[ck] = (self._scopes_version, shared)
@@ -672,7 +805,13 @@ class EngramService:
                 added[rec.id] = h
         return list(added.values())
 
-    def _collapse(self, hits: list[Hit], by_trust: bool = True) -> tuple[list[Hit], list[str]]:
+    def _collapse(self, hits: list[Hit], by_trust: bool = True,
+                  judge: Optional["_Judge"] = None) -> tuple[list[Hit], list[str]]:
+        """One claim per key: the most trusted (then newest) one. With a
+        ``judge`` the choice is made among *every* claim about the key the
+        reader may read, not only those the search happened to find, so a
+        rejected or outvoted claim is never shown just because the better one
+        ranked lower; a key with differing claims is listed as disputed."""
         if not by_trust:
             hits = sorted(hits, key=lambda h: (-h.score, h.record.id))
             return [replace(h, record=self._display(h.record)) for h in hits], []
@@ -686,6 +825,23 @@ class EngramService:
                 out.append(h)
                 continue
             key = r.key
+            if judge is not None:
+                cur = best.get(key)
+                if cur is not None:
+                    if h.score > cur.score:
+                        best[key] = Hit(cur.record, h.score, cur.why)
+                    continue
+                w = judge.winner(key)
+                if w is None:
+                    continue
+                if judge.contested(key):
+                    disputed[key] = 1
+                if w.id != r.id:
+                    h = Hit(w, h.score, dict(h.why, resolved=1.0))
+                    if not self._visible_hit(h, True):
+                        continue
+                best[key] = h
+                continue
             t = self.engine.trust(r.id)
             cand = (t, r.version, r.hlc)
             cur = best.get(key)
@@ -710,17 +866,163 @@ class EngramService:
         if digests and self.opt(agent, "digests", True):
             for s in reversed(list(ids.chain())):
                 d = self.consolidator.digest(s)
-                if d is not None and scope_kind(s) != "agent" and isinstance(d.content, dict):
-                    text = d.content.get("text")
-                    if text:
-                        # the prompt gets the digest's text, not its structured lists
-                        ds.append(replace(d, content=text))
+                if d is not None and scope_kind(s) != "agent" and isinstance(d.content, dict) \
+                        and d.content.get("text"):
+                    ds.append(d)
         budget = int(budget_tokens or self.cfg.recall_budget)
-        packed = pack(hits, budget, digests=ds, trust=self.engine.trust)
+        judge = None
+        if ds and _judges(self.engine):
+            # digests summarise what lies outside the reader's chain too, so their lines are
+            # judged against every scope the reader may read, also when its search is chain-only
+            judge = self.judge(self.actor(agent, ids))
+        packed = self.assemble(hits, ds, budget, judge, use_trust=bool(self.opt(agent, "trust", True)))
         self._remember_shown(agent, packed)
         self.latencies.append(time.perf_counter() - t0)
         self.stats["recalls"] += 1
         return packed, disputed
+
+    def assemble(self, hits: list[Hit], digests: Sequence[Record], budget: int,
+                 judge: Optional["_Judge"] = None, use_trust: bool = True) -> Packed:
+        """The context block: the pyramid's digests and the ranked hits under
+        one token budget. What it maximises is the facts the reader needs per
+        token, so:
+
+        * **Raw beats summary when it fits.** If every hit the search found
+          fits the budget, all of them go in and the digests get only what
+          is left. Otherwise the *strong* hits (at least half the best score)
+          are reserved first and the digests get at most ``digest_share``
+          (60 %) of the rest, as :func:`polis.engram.recall.pack` does.
+        * **Digests are read line by line, live.** Each digest line is
+          checked against the memory as it is now (``_digest_lines``): a fact
+          that was superseded or outvoted since the digest was written shows
+          its key's present value instead, a refuted alternative of a
+          dispute is left out, every line carries the trust of the record it
+          cites (not the digest's own), and a line restating a fact already
+          in context (a hit, or a line of an outer digest) is skipped, so the
+          same fact never costs twice.
+        * Hits whose record a digest line already shows are not repeated."""
+        trust = self.engine.trust
+        if not digests or judge is None:
+            ds = [replace(d, content=d.content.get("text")) for d in digests if isinstance(d.content, dict)]
+            return pack(hits, budget, digests=ds, trust=trust)
+        budget = max(0, int(budget))
+        rendered = [render_line(h.record, trust, 400) for h in hits]
+        costs = [item_cost(h.record, ln, sh) for h, (ln, sh) in zip(hits, rendered)]
+        hh = _tokens_of(HITS_HEADING) if hits else 0
+        total = sum(costs) + hh
+        if total <= budget:
+            reserved = list(hits)
+            cap = budget - total
+        else:
+            best = max((h.score for h in hits), default=0.0)
+            reserved, room = [], 0
+            for i in sorted(range(len(hits)), key=lambda i: -hits[i].score):
+                if best <= 0 or hits[i].score < STRONG_SHARE * best or room + costs[i] > budget:
+                    break
+                reserved.append(hits[i])
+                room += costs[i]
+            cap = max(0, min(int(budget * DIGEST_SHARE), budget - room - (hh if reserved else 0)))
+        seen_ids = {h.record.id for h in reserved}
+        seen_keys = {h.record.key for h in reserved if h.record.key and h.record.merge not in ("counter", "set")}
+        lines, used, shown, used_ds = self._digest_lines(digests, cap, seen_ids, seen_keys, judge, use_trust)
+        rest = [h for h in hits if h.record.id not in shown]
+        p = pack(rest, budget - used, trust=trust)
+        context = "\n".join(lines + ([p.context] if p.context else []))
+        return Packed(hits=p.hits, context=context, tokens=used + p.tokens, budget=budget, dropped=p.dropped,
+                      digests=used_ds)
+
+    def _digest_lines(self, digests: Sequence[Record], cap: int, seen_ids: set, seen_keys: set,
+                      judge: "_Judge", use_trust: bool = True) -> tuple[list[str], int, set, list[Record]]:
+        """Render digests (outermost first) line by line under ``cap`` tokens,
+        as checked against the memory now. Returns (lines, tokens used, ids
+        of the records the lines show, digests that contributed)."""
+        lines: list[str] = []
+        used = 0
+        shown: set[str] = set()
+        used_ds: list[Record] = []
+        heading = _tokens_of(DIGEST_HEADING)
+        min_trust = self.cfg.min_trust if use_trust else 0.0
+        for d in digests:
+            hdr = f"[{short_id(d.id)} {d.scope} digest]"
+            mine: list[str] = []
+            for line, rid, key in self._digest_items(d, judge, min_trust):
+                if rid in seen_ids or (key is not None and key in seen_keys):
+                    continue
+                cost = _tokens_of(line) + (0 if mine else _tokens_of(hdr)) + (0 if lines or mine else heading)
+                if used + cost > cap:
+                    continue
+                used += cost
+                mine.append(line)
+                seen_ids.add(rid)
+                shown.add(rid)
+                if key is not None:
+                    seen_keys.add(key)
+            if mine:
+                if not lines:
+                    lines.append(DIGEST_HEADING)
+                lines.append(hdr)
+                lines.extend(mine)
+                used_ds.append(d)
+        return lines, used, shown, used_ds
+
+    def _digest_items(self, d: Record, judge: "_Judge", min_trust: float):
+        """(line, cited record id, key or None) for each line of a digest, in
+        the digest's order (facts, open items, how-to, events), as the
+        memory stands now (see :meth:`assemble`)."""
+        c = d.content if isinstance(d.content, dict) else {}
+        trust = self.engine.trust
+        for section, field_name in (("fact", "facts"), ("open", "open"), ("procedure", "procedures"),
+                                    ("episode", "episodes")):
+            for x in c.get(field_name) or ():
+                rid = x.get("id")
+                if not rid:
+                    continue
+                body = str(x.get("text") or "")
+                where = x.get("scope")
+                key = None
+                if section in ("fact", "procedure"):
+                    ck = judge.key_of(rid)
+                    if ck is not None:
+                        key = ck[1]
+                        w = judge.winner(key)
+                        if w is None:
+                            # no claim about the key in a scope the reader may read itself: a digest
+                            # still carries what was summarised up to it, if it is still current
+                            if not judge.current(rid) or judge.refuted(rid):
+                                continue
+                        elif w.id != rid:         # superseded or outvoted since the digest was written
+                            body = f"{key}: {_clip(content_text(w), 140)}"
+                            rid, where = w.id, w.scope
+                    elif not judge.current(rid):
+                        continue
+                elif not judge.current(rid):
+                    continue
+                elif section == "episode" and judge.restates(rid):
+                    continue                       # a restatement of facts: the facts are the canonical form
+                t = trust(rid)
+                if t < min_trust:
+                    continue
+                extra = []
+                if section == "fact" and rid == x.get("id") and int(x.get("n") or 1) > 1:
+                    extra.append(f"{int(x['n'])} agree")
+                if section == "episode" and int(x.get("n") or 1) > 1:
+                    extra.append(f"x{int(x['n'])}")
+                if where and where != d.scope:
+                    extra.append(str(where))
+                line = f"- {body}" + (f" ({', '.join(extra)})" if extra else "") + f" [{short_id(rid)} trust {t:.2f}]"
+                alts = []
+                for alt in x.get("disputed") or ():
+                    aid = alt.get("id")
+                    if not aid or aid == rid or not judge.current(aid) or judge.refuted(aid):
+                        continue
+                    ta = trust(aid)
+                    if ta < min_trust:
+                        continue
+                    alts.append(f"{_clip(str(alt.get('value', '')), 60)} @{alt.get('scope', '?')} "
+                                f"[{short_id(aid)} trust {ta:.2f}]")
+                if alts:
+                    line += " DISPUTED vs " + "; ".join(alts[:3])
+                yield line, rid, key
 
     def _remember_shown(self, agent: Any, packed: Any) -> None:
         m = _meta(agent)
@@ -1048,6 +1350,100 @@ class EngramService:
             self._writer.shutdown(wait=True)
             self._writer = None
         self.engine.close()
+
+
+#: share of the best score at which a hit is *strong* (as in polis.engram.recall.STRONG_HIT)
+STRONG_SHARE = 0.5
+#: most of the budget digests may take when the hits do not all fit (as pack's digest_share)
+DIGEST_SHARE = 0.6
+
+
+def _tokens_of(text: str) -> int:
+    return max(1, -(-(len(text) + 1) // 4))
+
+
+def _clip(text: str, n: int) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def _judges(engine: Any) -> bool:
+    """Whether the engine can say what is presently true (claims across scopes)."""
+    return all(callable(getattr(engine, n, None)) for n in ("claims", "key_of", "current", "refuted"))
+
+
+class _Judge:
+    """What one reader may be shown as the *present* value of a subject,
+    for one context build (memoised). A keyed subject's present value is the
+    most trusted (then newest) current head of the key among the scopes the
+    reader may read: a superseded version is never it, nor a claim outvoted
+    by a better one, wherever the search ranked the two, nor a claim the
+    verifier has refuted (``Engram.refuted``), even when nothing opposes it."""
+
+    def __init__(self, svc: "EngramService", actor: Actor, chain: Optional[Sequence[str]] = None):
+        self.svc = svc
+        self.engine = svc.engine
+        self.actor = actor
+        self.chain = set(chain) if chain is not None else None
+        self._read: dict[str, bool] = {}
+        self._win: dict[str, Optional[Record]] = {}
+        self._contested: dict[str, bool] = {}
+        self._restates: dict[str, bool] = {}
+
+    def readable(self, scope: str) -> bool:
+        v = self._read.get(scope)
+        if v is None:
+            if self.chain is not None:
+                v = scope in self.chain
+            else:
+                try:
+                    v = bool(self.engine.access.can_read(self.actor, scope))
+                except Exception:  # noqa: BLE001 - an odd scope name: not readable
+                    v = False
+            self._read[scope] = v
+        return v
+
+    def key_of(self, record_id: str) -> Optional[tuple[str, str]]:
+        return self.engine.key_of(record_id)
+
+    def current(self, record_id: str) -> bool:
+        return self.engine.current(record_id)
+
+    def refuted(self, record_id: str) -> bool:
+        return self.engine.refuted(record_id)
+
+    def winner(self, key: str) -> Optional[Record]:
+        if key in self._win:
+            return self._win[key]
+        trust = self.engine.trust
+        best, rank = None, None
+        claims = []
+        for c in self.engine.claims(key):
+            if c.tombstone or c.kind == "digest" or c.key == CAPSULE_KEY or is_system(c) \
+                    or not self.readable(c.scope):
+                continue
+            claims.append(c)
+            if self.engine.refuted(c.id):
+                continue                  # known to be wrong: never the present value, even unopposed
+            cand = (trust(c.id), c.version, c.hlc)
+            if rank is None or cand > rank:
+                best, rank = c, cand
+        self._win[key] = best
+        self._contested[key] = best is not None and any(c.content != best.content for c in claims)
+        return best
+
+    def contested(self, key: str) -> bool:
+        if key not in self._contested:
+            self.winner(key)
+        return self._contested.get(key, False)
+
+    def restates(self, record_id: str) -> bool:
+        """Whether a record restates keyed facts (a task's result record)."""
+        v = self._restates.get(record_id)
+        if v is None:
+            rec = self.svc.record(record_id)
+            v = self._restates[record_id] = rec is not None and any(l.rel == RESTATES for l in rec.links)
+        return v
 
 
 # -- tools ---------------------------------------------------------------------------------
@@ -1395,6 +1791,7 @@ class Plugin(_Plugin):
         text = _text_of(input)
         if text and not m.get("engram.query"):
             m["engram.query"] = text
+        m["engram.run_writes_from"] = len(m.get("engram.written") or ())
         try:
             svc.note_topology(svc.scope_ids(agent))
             if "engram.restored" not in m:
@@ -1431,9 +1828,16 @@ class Plugin(_Plugin):
                 out = " ".join(str(getattr(result, "output", "") or "").split())
                 if out:
                     name = getattr(getattr(agent, "spec", None), "name", "agent")
-                    await svc.aremember(agent, f"{name} finished: {out[:svc.cfg.result_chars]}",
-                                        kind="episodic", scope="task" if ids.task else "agent", importance=0.4,
-                                        entities=[RESULT_ENTITY])
+                    text = f"{name} finished: {out[:svc.cfg.result_chars]}"
+                    parents, links, only = svc.result_provenance(agent, text)
+                    session = getattr(agent, "session", None)
+                    source = {"agent": getattr(agent, "id", None), "session": getattr(session, "id", None),
+                              "task": ids.task}
+                    if links:
+                        source["restates_only"] = only
+                    await svc.aremember(agent, text, kind="episodic", scope="task" if ids.task else "agent",
+                                        importance=0.4, entities=[RESULT_ENTITY], parents=parents, links=links,
+                                        source=source)
             if lost and ids.task and svc.cfg.checkpoint != "off":
                 try:
                     svc.save_capsule(agent, "lost" if m.get("polis.lease_lost") else str(status))

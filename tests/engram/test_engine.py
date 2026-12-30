@@ -515,3 +515,26 @@ def test_engine_without_index_searches_naively(store, clock):
     e.remember(ROOT, "org", "episodic", "lunch")
     hits = e.search(ROOT, Query(text="gst portal", kinds=["procedural"]))
     assert len(hits) == 1 and hits[0].why["lexical"] == 1.0
+
+
+def test_present_value_apis_claims_current_refuted(eng, store, clock):
+    """What a reader may show as the present value: claims across scopes, the
+    current head, and what the verifier has refuted."""
+    a1 = eng.remember(ROOT, "run:a", "semantic", "v1", key="part/p1/price", expected=0)
+    a2 = eng.remember(ROOT, "run:a", "semantic", "v2", key="part/p1/price", expected=1)
+    b1 = eng.remember(ROOT, "run:b", "semantic", "wrong", key="part/p1/price", expected=0)
+    note = eng.remember(ROOT, "task:t1", "episodic", "filed v1")
+    assert eng.key_of(a1.id) == ("run:a", "part/p1/price") and eng.key_of(note.id) is None
+    assert {r.id for r in eng.claims("part/p1/price")} == {a2.id, b1.id}
+    assert eng.claims("nope") == []
+    assert not eng.current(a1.id) and eng.current(a2.id) and eng.current(note.id)
+    assert eng.evidence(b1.id) == (0.0, 0.0, 0.0) and not eng.refuted(b1.id)
+    eng.record_outcome([b1.id], passed=False, task_id="tb")
+    assert eng.refuted(b1.id) and eng.evidence(b1.id)[1] == 1
+    eng.record_outcome([b1.id], passed=True, task_id="tb2")
+    assert not eng.refuted(b1.id)                          # one pass, one fail: unresolved
+    eng.forget(ROOT, note.id)
+    assert not eng.current(note.id)
+    e2 = reopen(store, clock)
+    assert {r.id for r in e2.claims("part/p1/price")} == {a2.id, b1.id}
+    assert not e2.current(a1.id) and e2.key_of(a2.id) == ("run:a", "part/p1/price")

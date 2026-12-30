@@ -662,6 +662,17 @@ async def run_experiment(agents: int = 2000, questions: Optional[int] = None, k:
 
 
 def _max_rss_mb() -> Optional[float]:
+    """Peak resident memory of this process in MB: ``VmHWM`` from
+    ``/proc/self/status`` (the kernel's high-water mark of the resident set,
+    exact and in kB), else ``ru_maxrss`` where /proc is not available
+    (macOS reports it in bytes, Linux in kB)."""
+    try:
+        with open("/proc/self/status", "rb") as f:
+            for line in f:
+                if line.startswith(b"VmHWM:"):
+                    return round(int(line.split()[1]) / 1024, 1)
+    except (OSError, ValueError, IndexError):
+        pass
     try:
         import resource
         kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

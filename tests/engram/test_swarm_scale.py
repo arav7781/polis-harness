@@ -75,3 +75,14 @@ def test_thousand_agents_engram_keeps_needed_context_fresh_and_cas_exact(tmp_pat
     assert cas["conflicts"] > 0
     assert r["recall_latency_ms"]["p95"] > 0
     assert took < 180, f"took {took:.0f}s"
+
+
+def test_max_rss_is_the_kernels_high_water_mark():
+    import os
+    from polis.engram_swarm import _max_rss_mb
+    v = _max_rss_mb()
+    assert v is not None and v > 0
+    if os.path.exists("/proc/self/status"):
+        with open("/proc/self/status") as f:
+            hwm = next(int(ln.split()[1]) for ln in f if ln.startswith("VmHWM:"))
+        assert abs(v - hwm / 1024) < 64                 # VmHWM (MB); only grows between the two reads

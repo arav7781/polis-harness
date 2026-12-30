@@ -377,3 +377,43 @@ def test_settings_fallbacks(tmp_path):
         assert not root.has("lex") and "lex_get" not in root.require("tools").tools
         await root.dispose()
     asyncio.run(main())
+
+
+def test_prompt_section_cache_shares_searches_and_follows_the_store(tmp_path):
+    """Agents whose tasks differ only in words Lex does not know share one
+    search; a task with no Lex word costs no search; a write that can change
+    a result (a new definition, a state change, feedback, a verdict on a task
+    that used a definition) moves the store's generation and the cache with it."""
+    async def main():
+        root, _ = await harness(tmp_path, prompt_k=3)
+        lex = root.require("lex")
+        cfg = lexp.Config(prompt_k=3)
+        section = lexp.make_prompt_section(lambda: lex, cfg)
+        texts = [f"Compute the input tax credit claimable now for invoice INV-{i:04d}" for i in range(40)]
+        outs = await asyncio.gather(*(section(make_agent(f"a{i}", t)) for i, t in enumerate(texts)))
+        assert all(o and o == lexp.render_prompt(lex, t, cfg) for o, t in zip(outs, texts))
+        from polis.lex.search import tokenize
+        vocab = lex.store.vocabulary()
+        distinct = {frozenset(t for t in tokenize(x) if t in vocab) for x in texts}
+        assert 1 <= len(distinct) <= 3                                # ids are (almost) never Lex words
+        assert section.cache.searches == len(distinct) and section.cache.reused == 40 - len(distinct)
+        n = section.cache.searches
+        assert await section(make_agent("z", "zzqqxx wwvv")) == ""
+        assert section.cache.searches == n
+        g0 = lex.store.generation()
+        put_active(lex, "gst/itc_claimable_now_v2", "x", 0)          # matches the same words
+        assert lex.store.generation() > g0
+        fresh = await section(make_agent("b", texts[0]))
+        assert fresh == lexp.render_prompt(lex, texts[0], cfg) and section.cache.searches == n + 1
+        g1 = lex.store.generation()
+        lex.store.record_outcome("t-unused", True)                    # used nothing: no result can change
+        assert lex.store.generation() == g1
+        lex.store.record_use("t-used", "a1", "gst/itc_now", 1)
+        assert lex.store.generation() == g1                          # no verdict yet: scores unchanged
+        lex.store.record_outcome("t-used", False)
+        g2 = lex.store.generation()
+        assert g2 > g1
+        lex.store.record_feedback("gst/itc_now", 1, "a1", useful=True)
+        assert lex.store.generation() > g2
+        await root.dispose()
+    asyncio.run(main())

@@ -93,8 +93,9 @@ conversations and checked on the other 7; see docs/bench/MEMORY.md.
 A candidate's **prior** is a weighted mean in ``[0, 1]`` of recency (``0.5 ** (age / half_life)``
 on HLC milliseconds, measured from the newest record or ``q.as_of_hlc``),
 importance, trust (``trust[id]``, else ``record.confidence``) and scope
-proximity (``1 - distance / len(q.scopes)`` with ``q.scopes`` innermost
-first, so a task record beats the same text in ``org``). The score is::
+proximity (``1 - distance / len(chain)`` with the chain ``q.chain``, else
+``q.scopes``, innermost first, so a task record beats the same text in
+``org``; an empty ``q.chain`` makes it the same for every record). The score is::
 
     score = rel * (prior_floor + (1 - prior_floor) * prior)
 
@@ -1287,7 +1288,12 @@ class MemoryIndex:
                         break
 
             now_ms = HLC.millis(q.as_of_hlc) if q.as_of_hlc else self._max_ms
-            chain = list(q.scopes) if q.scopes is not None else None
+            chain_src = q.chain if getattr(q, "chain", None) is not None else q.scopes
+            chain_pos: dict[str, int] = {}
+            if chain_src:
+                for i, sc in enumerate(chain_src):
+                    chain_pos.setdefault(sc, i)
+            chain_len = len(chain_src) if chain_src else 0
             prior_w = {p: w[p] for p in PRIORS}
             prior_sum = sum(prior_w.values()) or 1.0
             floor = self.prior_floor
@@ -1301,7 +1307,10 @@ class MemoryIndex:
                 if dn in vec_part:
                     rel_parts["vector"] = vec_part[dn]
                 if qents:
-                    share = sum(ent_w[e] for e in qents.intersection(self._ents[dn])) / ent_norm
+                    carried = [ent_w[e] for e in qents.intersection(self._ents[dn])]
+                    # the strongest named entity the record is about, or the share of all
+                    # of them if that is larger (see the module docstring: "aspects")
+                    share = max(max(carried), sum(carried) / ent_norm) if carried else 0.0
                     if share > 0:
                         if self.entity_mode == "mul" and toks:
                             # a name in the query re-ranks what its text matched;
@@ -1332,8 +1341,7 @@ class MemoryIndex:
                     "recency": 0.5 ** (age / self.half_life_ms),
                     "importance": min(1.0, max(0.0, rec.importance)),
                     "trust": min(1.0, max(0.0, float(t))),
-                    "scope": (1.0 - (chain.index(rec.scope) / len(chain))) if chain and rec.scope in chain
-                    else 1.0,
+                    "scope": (1.0 - chain_pos[rec.scope] / chain_len) if rec.scope in chain_pos else 1.0,
                 }
                 for name, part in rel_parts.items():
                     why[name] = part * floor

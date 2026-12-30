@@ -282,6 +282,8 @@ class Engram:
 
         # catalog (all rebuilt from the log)
         self._chains: dict[tuple[str, str], list[Record]] = {}
+        self._key_scopes: dict[str, set[str]] = {}            # key -> scopes holding a chain for it
+        self._key_of: dict[str, tuple[str, str]] = {}         # keyed record id -> (scope, key)
         self._modes: dict[tuple[str, str], Optional[str]] = {}
         self._lww: dict[tuple[str, str], Optional[Record]] = {}       # LWW winner, sequencing view
         self._lww_read: dict[tuple[str, str], Optional[Record]] = {}  # LWW winner, reader view
@@ -648,6 +650,8 @@ class Engram:
             old = self._seq_head(ck)
             self._modes.setdefault(ck, rec.merge)
             self._chains.setdefault(ck, []).append(rec)
+            self._key_scopes.setdefault(rec.key, set()).add(rec.scope)
+            self._key_of[rec.id] = ck
             if self._modes[ck] == "lww" and self._live(rec, self.clock()):
                 self._lww[ck] = crdt.lww_merge(old, rec)
             new = self._seq_head(ck)
@@ -1035,6 +1039,54 @@ class Engram:
         b = TRUST_PRIOR * (1.0 - conf) + fails
         return a / (a + b) if a + b > 0 else conf
 
+    def evidence(self, record_id: str) -> tuple[float, float, float]:
+        """(passes, fails, corroborations) recorded for a record: the verifier
+        outcomes of tasks that wrote or relied on it, and independent writers
+        that agreed with it."""
+        with self._trust_lock:
+            st = self._tstate.get(record_id)
+            return (st[0], st[1], st[2]) if st else (0.0, 0.0, 0.0)
+
+    def refuted(self, record_id: str) -> bool:
+        """True when the verifier's evidence against a record outweighs the
+        evidence for it: more failed than passed verdicts on the tasks that
+        wrote or relied on it, counting each independent agreement as
+        ``CORROBORATION_WEIGHT`` of a pass (the trust model's own weights).
+        A refuted claim is something the memory *knows* is wrong, not merely
+        unverified."""
+        passes, fails, corr = self.evidence(record_id)
+        return fails > 0 and fails > passes + CORROBORATION_WEIGHT * corr
+
+    def key_of(self, record_id: str) -> Optional[tuple[str, str]]:
+        """(scope, key) of a keyed record, or None (unkeyed or unknown)."""
+        return self._key_of.get(record_id)
+
+    def current(self, record_id: str) -> bool:
+        """True when the record is visible and, if keyed, is its key's current
+        head: what a reader may show as the present value. A superseded or
+        forgotten version is not current."""
+        if record_id in self._forgotten and self._forgotten[record_id] not in self._hidden:
+            return False
+        ck = self._key_of.get(record_id)
+        if ck is None:
+            return record_id not in self._hidden
+        h = self._head_now(ck)
+        return h is not None and h.id == record_id
+
+    def claims(self, key: str) -> list[Record]:
+        """The current head of ``key`` in every scope that holds it (the
+        competing claims about one subject, one per scope), oldest scope
+        first. Counters and sets are left out (their versions merge)."""
+        out = []
+        for sc in sorted(self._key_scopes.get(key, ())):
+            ck = (sc, key)
+            if self._modes.get(ck) in ("counter", "set"):
+                continue
+            h = self._head_now(ck)
+            if h is not None:
+                out.append(h)
+        return out
+
     def trust_map(self) -> dict[str, float]:
         """Trust of every record whose trust has moved (others: their confidence)."""
         with self._trust_lock:
@@ -1163,13 +1215,17 @@ class Engram:
         self.sweep()
         policy_open = getattr(self.access, "open", False)
         q2 = replace(q)
+        allowed: Optional[set] = None
         if q.scopes is not None:
             if not q.scopes:
                 return []
-            scopes = [s for s in q.scopes if self.access.can_read(actor, s)]
+            readable = getattr(self.access, "readable", None)
+            scopes = readable(actor, q.scopes) if callable(readable) else \
+                [s for s in q.scopes if self.access.can_read(actor, s)]
             if not scopes:
                 raise Denied(f"{actor.agent_id} may not read any of {list(q.scopes)}")
             q2.scopes = scopes
+            allowed = set(scopes)
         if not policy_open:
             q2.k = q.k * 4 + 8          # over-fetch: some hits may be filtered out below
         if self.index is not None:
@@ -1182,7 +1238,8 @@ class Engram:
             r = h.record
             if not self._visible(r, now):
                 continue
-            if not policy_open and not self.access.can_read(actor, r.scope):
+            if not policy_open and (r.scope not in allowed if allowed is not None
+                                    else not self.access.can_read(actor, r.scope)):
                 continue
             out.append(h)
             if len(out) >= q.k:

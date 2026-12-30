@@ -329,6 +329,10 @@ class Query:
     since_hlc: Optional[str] = None
     k: int = 10
     include_superseded: bool = False           # older versions of keyed records
+    #: scopes innermost first for the scope-proximity prior (default: ``scopes``, read as a chain);
+    #: an empty chain gives every record the same scope prior (for a filter that is not a chain,
+    #: e.g. every scope a reader may read, where list order means nothing)
+    chain: Optional[Sequence[str]] = None
 
 
 @dataclass

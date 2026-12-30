@@ -409,3 +409,25 @@ def test_system_records_stay_out_of_digests():
     d = Consolidator(eng).consolidate("org", STEWARD)
     assert "outcome" not in d.content["text"] and "org/pan" in d.content["text"]
     assert all(eng.get(c).entities == () for c in d.content["cites"])
+
+
+def test_digest_drops_refuted_claims_and_leads_with_the_most_trusted():
+    eng = FakeEngram()
+    good = eng.remember(agent(1), "task:t1", "semantic", {"value": "active"}, key="supplier/27AAB/status",
+                        importance=0.9, confidence=0.8)
+    bad = eng.remember(agent(2), "task:t2", "semantic", {"value": "cancelled"}, key="supplier/27AAB/status",
+                       importance=0.9, confidence=0.8)
+    eng.record_outcome([good.id], True, "t1")
+    eng.record_outcome([bad.id], False, "t2")
+    refuted = {bad.id}
+    con = Consolidator(eng, parent_of={"task:t1": "run:r", "task:t2": "run:r"})
+    con.summarizer.refuted = refuted.__contains__
+    con.consolidate_tree(["run:r"], STEWARD)
+    run = con.digest("run:r")
+    text = run.content["text"]
+    assert "active" in text and "cancelled" not in text and "DISPUTED" not in text
+    assert run.content["facts"][0]["id"] == good.id
+    # a restatement of a keyed fact is covered by the fact; it is not an event of its own
+    eng.remember(agent(1), "task:t1", "episodic", "finished: filed active", links=(Link("restates", good.id),))
+    con.consolidate_tree(["run:r"], STEWARD, )
+    assert "finished: filed" not in con.digest("run:r").content["text"]

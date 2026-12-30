@@ -17,6 +17,8 @@ connection, so they share its WAL durability):
   for the same task replaces the first).
 * ``lex_feedback`` - "was it useful" signals from agents (append-only rows;
   only the latest per agent and ``key@version`` counts).
+* ``lex_gen`` - one counter, moved by every write that can change a search
+  result (see :meth:`LexStore.generation`), so readers can cache searches.
 
 Every write is one ``with store.tx()`` transaction (``BEGIN IMMEDIATE``), so
 the compare-and-set in :meth:`LexStore.put` is safe across threads and
@@ -105,6 +107,11 @@ CREATE TABLE IF NOT EXISTS lex_outcomes (
     task_id TEXT PRIMARY KEY,
     passed  INTEGER NOT NULL,
     at      REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS lex_gen (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    n  INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS lex_feedback (
@@ -246,6 +253,26 @@ class LexStore:
         self.store = store
         self.store._conn().executescript(LEX_SCHEMA)
 
+    @staticmethod
+    def _bump(c: sqlite3.Connection) -> None:
+        """Move the search generation, inside the writer's transaction."""
+        c.execute("INSERT INTO lex_gen(id, n) VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET n = n + 1")
+
+    def generation(self) -> int:
+        """A version of everything :meth:`search` reads: it moves, in the same
+        transaction, with every write that can change a search result (a
+        definition, a state, feedback, a verdict on a task that used a
+        definition, a use by a task that already has a verdict), in this
+        process or any other sharing the database. Equal generations mean
+        equal results."""
+        row = self._conn().execute("SELECT n FROM lex_gen WHERE id = 1").fetchone()
+        return int(row[0]) if row else 0
+
+    def vocabulary(self) -> frozenset:
+        """Every token any stored version is indexed under: a query token
+        outside it matches nothing, so leaving it out changes no result."""
+        return frozenset(r[0] for r in self._conn().execute("SELECT DISTINCT token FROM lex_terms"))
+
     # -- helpers ------------------------------------------------------------
     def _conn(self) -> sqlite3.Connection:
         return self.store._conn()
@@ -322,6 +349,7 @@ class LexStore:
             c.execute("INSERT INTO lex_state(key, version, status, tier, updated_at) VALUES (?,?,?,?,?)",
                       (stored.key, stored.version, stored.status, stored.tier, now))
             self._review(c, stored.key, stored.version, "put", actor, note, stored.status, stored.tier)
+            self._bump(c)
             if stored.status == "active":
                 self._deprecate_others(c, stored.key, stored.version, actor)
             self.store.event(c, "lex.put", agent_id=actor or None, key=stored.key,
@@ -343,6 +371,7 @@ class LexStore:
             new_tier = tier or row["tier"]
             c.execute("UPDATE lex_state SET status=?, tier=?, updated_at=? WHERE key=? AND version=?",
                       (new_status, new_tier, self.store.now(), key, version))
+            self._bump(c)
             self._review(c, key, version, "state", actor, note, new_status, new_tier)
             if new_status == "active":
                 self._deprecate_others(c, key, version, actor)
@@ -481,7 +510,10 @@ class LexStore:
             cur = c.execute("INSERT OR IGNORE INTO lex_uses(task_id, agent_id, key, version, purpose, at) "
                             "VALUES (?,?,?,?,?,?)",
                             (task_id, agent_id, key, version, purpose or "", self.store.now()))
-            return cur.rowcount > 0
+            added = cur.rowcount > 0
+            if added and c.execute("SELECT 1 FROM lex_outcomes WHERE task_id=?", (task_id,)).fetchone():
+                self._bump(c)               # a judged task's use moves the definition's outcome score
+            return added
 
     def uses(self, key: Optional[str] = None, version: Optional[int] = None,
              task_id: Optional[str] = None) -> list[dict]:
@@ -502,12 +534,15 @@ class LexStore:
                       (task_id, 1 if passed else 0, self.store.now()))
             rows = c.execute("SELECT DISTINCT key, version FROM lex_uses WHERE task_id=? "
                              "ORDER BY key, version", (task_id,)).fetchall()
+            if rows:
+                self._bump(c)               # the outcome scores of the definitions it used moved
         return [f"{r['key']}@{r['version']}" for r in rows]
 
     def record_feedback(self, key: str, version: int, agent_id: str, useful: bool, note: str = "") -> None:
         with self.store.tx() as c:
             c.execute("INSERT INTO lex_feedback(key, version, agent_id, useful, note, at) VALUES (?,?,?,?,?,?)",
                       (key, version, agent_id, 1 if useful else 0, note or "", self.store.now()))
+            self._bump(c)
 
     def scores(self, key: str, version: Optional[int] = None) -> dict:
         """``{"uses", "passed", "failed", "useful", "not_useful", "score"}`` for

@@ -65,6 +65,9 @@ OPEN = "engram:open"
 CLOSED = "engram:closed"
 #: entity tag of a flagged contradiction
 CONTRADICTION = "engram:contradiction"
+#: link relation from a record to a keyed fact it restates (a task's result record names the facts it
+#: repeats): the record is derived, and the fact is the canonical form of what it says
+RESTATES = "restates"
 
 DIGEST_KEY = "digest"
 
@@ -192,8 +195,13 @@ class ExtractiveSummarizer:
     name = "extractive"
 
     def __init__(self, trust: Optional[Callable[[str], float]] = None, dup_jaccard: float = 0.8,
-                 line_chars: int = 140, diversity: float = 0.08):
+                 line_chars: int = 140, diversity: float = 0.08,
+                 refuted: Optional[Callable[[str], bool]] = None):
         self.trust = trust
+        #: ``refuted(record_id)``: the verifier's evidence against the record outweighs the evidence
+        #: for it (the engine's :meth:`~polis.engram.engine.Engram.refuted`); such claims are not
+        #: knowledge and never appear in a digest, as a fact or as a side of a dispute
+        self.refuted = refuted
         self.diversity = diversity
         self.dup_jaccard = dup_jaccard
         self.line_chars = line_chars
@@ -205,6 +213,25 @@ class ExtractiveSummarizer:
             return float(self.trust(rec.id))
         except Exception:
             return rec.confidence
+
+    def _is_refuted(self, record_id: str) -> bool:
+        if self.refuted is None or not record_id:
+            return False
+        try:
+            return bool(self.refuted(record_id))
+        except Exception:
+            return False
+
+    def _live_trust(self, it: "_Item") -> float:
+        """An item's trust as of now (an item carried in an older digest keeps
+        the trust it had then; verdicts may have moved it since)."""
+        if self.trust is None:
+            return it.trust
+        try:
+            t = float(self.trust(it.id))
+        except Exception:
+            return it.trust
+        return t if t > 0 else it.trust
 
     # -- gathering --------------------------------------------------------------
     def _from_digest(self, d: Record, scope: str, closed: set[str]) -> list[_Item]:
@@ -263,13 +290,17 @@ class ExtractiveSummarizer:
                              scope=best.scope))
         return out
 
-    @staticmethod
-    def _merge_facts(items: list[_Item]) -> list[_Item]:
+    def _merge_facts(self, items: list[_Item]) -> list[_Item]:
         """One item per subject, oldest first. The same value from another
         record is corroboration (writers are unioned). A later value from the
         *same* scope is an update and supersedes. A different value from
-        another scope is a disagreement: the later one leads and the other is
-        kept in ``disputed``, so nothing is resolved silently."""
+        another scope is a disagreement: the more trusted claim leads (the
+        later one on a tie) and the other is kept in ``disputed``, so nothing
+        is resolved silently, except what the verifier has refuted (see
+        ``refuted``): a refuted claim neither leads nor is listed."""
+        for it in items:
+            it.trust = self._live_trust(it)
+        items = [it for it in items if not self._is_refuted(it.id)]
         by: dict[str, _Item] = {}
         for it in sorted(items, key=lambda i: i.hlc):
             cur = by.get(it.subject)
@@ -290,13 +321,14 @@ class ExtractiveSummarizer:
             elif it.scope == cur.scope:
                 lead, pool = it, cur.disputed + it.disputed
             else:
-                lead = it
-                pool = cur.disputed + it.disputed + [{"value": cur.value, "id": cur.id, "scope": cur.scope}]
+                lead, other = (it, cur) if it.trust >= cur.trust else (cur, it)
+                pool = cur.disputed + it.disputed + [{"value": other.value, "id": other.id, "scope": other.scope}]
                 lead.importance = max(cur.importance, it.importance)
             seen: set[str] = set()
             disputed = []
-            for d in pool:            # drop duplicates, the lead itself and claims it superseded
-                if d["id"] in seen or d["id"] == lead.id or d.get("scope") == lead.scope or d["value"] == lead.value:
+            for d in pool:            # drop duplicates, the lead itself, claims it superseded, refuted claims
+                if d["id"] in seen or d["id"] == lead.id or d.get("scope") == lead.scope or d["value"] == lead.value \
+                        or self._is_refuted(d["id"]):
                     continue
                 seen.add(d["id"])
                 disputed.append(d)
@@ -400,8 +432,11 @@ class ExtractiveSummarizer:
         opens = [r for r in raw if OPEN in r.entities and r.id not in closed and CLOSED not in r.entities]
         open_ids = {r.id for r in opens}
         sem = [r for r in raw if r.kind in ("semantic", "procedural") and r.id not in open_ids]
+        # a record restating keyed facts is covered by those facts (the canonical, versioned form); a
+        # refuted one is not knowledge
         epi = [r for r in raw if r.kind in ("episodic", "social") and r.id not in open_ids
-               and CLOSED not in r.entities]
+               and CLOSED not in r.entities and not any(l.rel == RESTATES for l in r.links)
+               and not self._is_refuted(r.id)]
 
         items = [it for it in carried if it.section in ("fact", "procedure")] + self._facts(sem)
         facts = self._merge_facts([i for i in items if i.section == "fact"])
@@ -543,6 +578,10 @@ class Consolidator:
         self.summarizer = summarizer or ExtractiveSummarizer(trust=engine.trust)
         if getattr(self.summarizer, "trust", 0) is None:
             self.summarizer.trust = engine.trust
+        refuted = getattr(engine, "refuted", None)
+        target = getattr(self.summarizer, "fallback", self.summarizer)
+        if callable(refuted) and getattr(target, "refuted", 0) is None:
+            target.refuted = refuted
         self.digest_tokens = digest_tokens
         self._parent_of = parent_of
         self.max_records = max_records

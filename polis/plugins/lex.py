@@ -46,6 +46,7 @@ store's ``meta`` table) by calling ``seed(lex_store, actor="pack:<name>")``.
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
 import dataclasses
 import importlib
 import inspect
@@ -791,7 +792,70 @@ def summarise_report(report: Any, defn: Optional[Definition] = None) -> dict:
 # the system prompt section
 
 
-def make_prompt_section(get_lex: Callable[[], Optional[LexService]], config: Config) -> Callable[[Any], Any]:
+class PromptCache:
+    """The prompt section's searches, shared by every agent of the process.
+
+    The section is built on each agent's first turn from a search of its
+    task text. :meth:`LexStore.search` depends only on the query's tokens
+    that some definition is indexed under (others match nothing) and on the
+    store's contents, so its hits are kept per (those tokens, store
+    generation): agents whose tasks differ only in ids, numbers and other
+    words Lex does not know share one search (agents starting together wait
+    for the same one), and a task with no Lex word at all costs neither a
+    search nor a hop to a worker thread. The store's generation
+    (:meth:`LexStore.generation`, one indexed read on the loop's connection)
+    moves in the same transaction as any write that can change a search
+    result, in this process or another, and starts a new cache."""
+
+    def __init__(self, max_entries: int = 4096):
+        self.max_entries = max_entries
+        self.gen: Any = None
+        self.vocab: Optional["asyncio.Future"] = None
+        self.hits: "OrderedDict[frozenset, asyncio.Future]" = OrderedDict()
+        self.searches = 0
+        self.reused = 0
+
+    def _check(self, gen: Any) -> None:
+        if gen != self.gen:
+            self.gen, self.vocab = gen, None
+            self.hits.clear()
+
+    async def vocabulary(self, gen: Any, load: Callable[[], frozenset]) -> frozenset:
+        self._check(gen)
+        fut = self.vocab
+        if fut is None:
+            fut = self.vocab = asyncio.ensure_future(asyncio.to_thread(load))
+        try:
+            return await asyncio.shield(fut)
+        except Exception:
+            if self.vocab is fut:
+                self.vocab = None
+            raise
+
+    async def search(self, gen: Any, toks: frozenset, run: Callable[[], list]) -> list:
+        self._check(gen)
+        fut = self.hits.get(toks)
+        if fut is None:
+            self.searches += 1
+            fut = asyncio.ensure_future(asyncio.to_thread(run))
+            self.hits[toks] = fut
+            while len(self.hits) > self.max_entries:
+                self.hits.popitem(last=False)
+        else:
+            self.reused += 1
+            self.hits.move_to_end(toks)
+        try:
+            return await asyncio.shield(fut)
+        except Exception:
+            if self.hits.get(toks) is fut:
+                self.hits.pop(toks, None)
+            raise
+
+
+def make_prompt_section(get_lex: Callable[[], Optional[LexService]], config: Config,
+                        cache: Optional[PromptCache] = None) -> Callable[[Any], Any]:
+    cache = cache if cache is not None else PromptCache()
+
     async def section(agent: Any) -> str:
         lex = get_lex()
         if lex is None:
@@ -803,25 +867,53 @@ def make_prompt_section(get_lex: Callable[[], Optional[LexService]], config: Con
         cached = m.get("lex.prompt") if m is not None else None
         if isinstance(cached, dict) and cached.get("query") == query:
             return cached.get("text", "")
-        text = await asyncio.to_thread(render_prompt, lex, query, config, agent)
+        store = lex.store
+        gen = None
+        if callable(getattr(store, "generation", None)) and callable(getattr(store, "vocabulary", None)):
+            try:
+                gen = (id(store), store.generation())
+            except Exception:  # noqa: BLE001 - an unreadable store: search as before
+                gen = None
+        if gen is None:
+            text = await asyncio.to_thread(render_prompt, lex, query, config, agent)
+        else:
+            vocab = await cache.vocabulary(gen, store.vocabulary)
+            toks = frozenset(t for t in _lex_search_tokens(query) if t in vocab)
+            if not toks:
+                text = ""
+            else:
+                q = " ".join(sorted(toks))
+                hits = await cache.search(gen, toks, lambda: prompt_hits(lex, q, config))
+                text = render_hits(hits, config, agent)
         if m is not None:
             m["lex.prompt"] = {"query": query, "text": text}
         return text
+    section.cache = cache  # type: ignore[attr-defined]
     return section
 
 
-def render_prompt(lex: LexService, query: str, config: Config, agent: Any = None) -> str:
+def _lex_search_tokens(text: str) -> list[str]:
+    from polis.lex.search import tokenize
+    return tokenize(text)
+
+
+def prompt_hits(lex: LexService, query: str, config: Config) -> list:
+    """The definitions the prompt lists for ``query`` (active ones, governed
+    first, relevance order kept within a tier, at most ``prompt_k``)."""
     k = max(1, int(config.prompt_k))
     try:
         hits = lex.store.search(query, k=k * 3)
     except Exception:
         log.exception("lex: prompt search failed")
-        return ""
+        return []
     hits = [h for h in hits if h[0].status == "active"]
+    return sorted(hits, key=lambda h: -TIER_RANK.get(h[0].tier, 0))[:k]
+
+
+def render_hits(hits: list, config: Config, agent: Any = None) -> str:
+    """The prompt section for ``hits`` (with the agent's task pins)."""
     if not hits:
         return ""
-    # governed first, relevance order kept within a tier
-    hits = sorted(hits, key=lambda h: -TIER_RANK.get(h[0].tier, 0))[:k]
     tid = task_of(agent)
     pins = dict(task_pins(agent, tid)) if (tid is not None and _meta(agent) is not None) else {}
     lines = [PROMPT_HEADER]
@@ -831,6 +923,10 @@ def render_prompt(lex: LexService, query: str, config: Config, agent: Any = None
         lines.append(f"- {defn.key}@{v} ({defn.tier}{pin}): {defn.title} — "
                      f"{one_line(defn, config.preview_chars)}; use lex_get for the full rule")
     return "\n".join(lines) + "\n" + PROMPT_RULES
+
+
+def render_prompt(lex: LexService, query: str, config: Config, agent: Any = None) -> str:
+    return render_hits(prompt_hits(lex, query, config), config, agent)
 
 
 # ---------------------------------------------------------------------------

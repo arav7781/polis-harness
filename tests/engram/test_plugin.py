@@ -211,9 +211,20 @@ def test_auto_context_has_pyramid_memories_and_pushes_under_budget(tmp_path):
             system = seen[q.id][0]
             i = system.index("Engram, the collective memory")
             section = system[i:system.index("\n\nShared memory:", i)]
-            assert "# org digest" in section                               # the pyramid, outermost first
             assert "DUE-000007" in section                                  # the memory it needs
             assert (len(section) + 3) // 4 <= 600 + 20
+            # every fact fits as a raw hit, so no digest line repeats one (raw beats summary)
+            assert all(section.count(f"DUE-{i:06d}") <= 1 for i in range(12))
+            # a vague question gets the pyramid, outermost first, one line per fact with its own trust
+            q2 = agent(ctx, name="reader", task="q2", run_id="r-q", team="Q")
+            await q2.run("What does everyone know so far?")
+            system2 = seen[q2.id][0]
+            j = system2.index("Engram, the collective memory")
+            section2 = system2[j:system2.index("\n\nShared memory:", j)]
+            assert "org digest]" in section2 and "## What the team knows" in section2
+            assert "- invoice/inv0" in section2                             # digest lines, one fact each
+            assert all(section2.count(f"DUE-{i:06d}") == 1 for i in range(12))   # each fact once, digest or hit
+            assert "trust 1.00" not in section2                            # a digest line shows its record's trust
             assert svc.latency()["n"] >= 1
             off = ctx.agents.create(AgentSpec(name="reader", meta={"engram": False}))
             await off.run("When is invoice inv007 due?")
@@ -399,4 +410,143 @@ def test_reuses_an_engine_another_plugin_provides(tmp_path):
             await call(h.ctx, a, "remember", content="kept in the shared store")
         assert any("shared store" in str(r.content) for r in shared.scan("task:t1"))   # still open
         shared.close()
+    run(go())
+
+
+# -- round 2: the present value only (derived records, verdicts, live digests) ----------------
+
+def _section(seen, aid):
+    system = seen[aid][0]
+    i = system.index("Engram, the collective memory")
+    j = system.find("\n\nShared memory:", i)
+    return system[i:j if j > 0 else len(system)]
+
+
+def test_result_records_follow_the_facts_they_restate(tmp_path):
+    """A writer's final answer restates what it filed; once the fact is corrected
+    (a new version) or the claim is rejected by the verifier, the copy in its
+    result record must not reach anyone's context: the present value does."""
+    async def go():
+        async with harness(tmp_path) as h:
+            ctx, svc = h.ctx, h.ctx.engram
+            seen = {}
+
+            def writer(req):
+                if not any(m.role == "tool" for m in req.messages):
+                    meta = req.meta
+                    content, key = meta["fact"]
+                    return {"tool": "remember", "args": {"content": content, "key": key,
+                                                         "entities": [key.split("/")[1]],
+                                                         "expected_version": meta.get("expected", 0)}}
+                return "filed: " + req.meta["fact"][0]
+
+            def reader(req):
+                seen.setdefault(req.meta["agent_id"], []).append(req.system)
+                return "ok"
+            ctx.llm.register("reader", reader)
+
+            async def file(task, run_id, team, content, key, expected=0):
+                a = agent(ctx, name="w", task=task, run_id=run_id, team=team)
+                a.meta["fact"] = (content, key)
+                a.meta["expected"] = expected
+                return a
+
+            # the scripted model reads its fact from request meta: route agent meta into it
+            def with_meta(fn):
+                def policy(req):
+                    a = next(x for x in created if x.id == req.meta.get("agent_id"))
+                    req.meta.update({"fact": a.meta["fact"], "expected": a.meta.get("expected", 0)})
+                    return fn(req)
+                return policy
+            created = []
+            ctx.llm.register("w", with_meta(writer))
+            for task, run_id, team, content, key, expected in (
+                    ("c1", "r-a", "A", "inv1 due date: DUE-aaaaaa", "invoice/inv1/due_date", 0),
+                    ("c2", "r-b", "B", "inv2 due date: DUE-bbbbbb", "invoice/inv2/due_date", 0),
+                    ("s2", "r-c", "C", "inv2 due date: DUE-ffffff", "invoice/inv2/due_date", 0),
+                    ("f1", "r-a", "A", "inv1 due date: DUE-cccccc", "invoice/inv1/due_date", 1)):
+                a = await file(task, run_id, team, content, key, expected)
+                created.append(a)
+                res = await a.run(f"file {key}")
+                assert res.status == "completed"
+                svc.on_verdict(task, task != "s2")
+            results = [r for r in svc.engine.scan("task:") if r.kind == "episodic"
+                       and "finished" in str(r.content)]
+            assert results and all(any(l.rel == "restates" for l in r.links) for r in results)
+            assert all(r.source.get("restates_only") for r in results)
+            svc.settle()
+            q = agent(ctx, name="reader", task="q1", run_id="r-q", team="Q")
+            await q.run("What are the due dates of invoice inv1 and invoice inv2?")
+            section = _section(seen, q.id)
+            assert "DUE-cccccc" in section and "DUE-bbbbbb" in section      # present values
+            assert "DUE-aaaaaa" not in section                               # superseded (corrected)
+            assert "DUE-ffffff" not in section                               # rejected by the verifier
+            assert "invoice/inv2/due_date" in section.split("Disputed")[-1]
+            assert section.count("DUE-cccccc") == 1 and section.count("DUE-bbbbbb") == 1
+    run(go())
+
+
+def test_collapse_considers_claims_the_search_did_not_find(tmp_path):
+    async def go():
+        async with harness(tmp_path) as h:
+            ctx, svc = h.ctx, h.ctx.engram
+            honest = agent(ctx, task="ta", run_id="ra", team="A")
+            sloppy = agent(ctx, task="tb", run_id="rb", team="B")
+            reader = agent(ctx, task="tq", run_id="rq", team="Q")
+            # the honest claim's text does not match the reader's words; the wrong one does
+            await call(ctx, honest, "remember", content="INR-111111", key="part/prt7/unit_price")
+            await call(ctx, sloppy, "remember", content="unit price of part prt7 is INR-999999",
+                       key="part/prt7/unit_price")
+            svc.on_verdict("ta", True)
+            svc.on_verdict("tb", False)
+            assert svc.engine.refuted(next(iter(svc.engine.claims("part/prt7/unit_price"))).id) is False
+            r = await call(ctx, reader, "recall", query="unit price of part prt7")
+            assert "INR-999999" not in r.content and "INR-111111" in r.content
+            assert r.data["disputed"] == ["part/prt7/unit_price"]
+            # a claim the verifier refuted is not a present value even when nothing opposes it
+            sloppy2 = agent(ctx, task="tc", run_id="rc", team="C")
+            await call(ctx, sloppy2, "remember", content="prt8 unit price: INR-888888", key="part/prt8/unit_price")
+            svc.on_verdict("tc", False)
+            r = await call(ctx, reader, "recall", query="unit price of part prt8")
+            assert "INR-888888" not in r.content
+    run(go())
+
+
+def test_digest_lines_are_checked_against_memory_now(tmp_path):
+    """A digest written before a correction or a verdict still shows only the
+    present value, with each line's own trust, never a refuted alternative."""
+    async def go():
+        async with harness(tmp_path, budget_tokens=800) as h:
+            ctx, svc = h.ctx, h.ctx.engram
+            seen = {}
+
+            def reader(req):
+                seen.setdefault(req.meta["agent_id"], []).append(req.system)
+                return "ok"
+            ctx.llm.register("reader", reader)
+            a = agent(ctx, task="t1", run_id="r-a", team="A")
+            b = agent(ctx, task="t2", run_id="r-b", team="B")
+            await call(ctx, a, "remember", content="svc9 depends on: DB-000001", key="service/svc9/depends_on")
+            await call(ctx, b, "remember", content="svc9 depends on: QUEUE-000009", key="service/svc9/depends_on")
+            for i in range(6):
+                await call(ctx, a, "remember", content=f"prt{i} unit price: INR-00000{i}", key=f"part/prt{i}/unit_price")
+            svc.settle()
+            org = svc.consolidator.digest("org")
+            assert org is not None
+            # after the digest: the verifier rejects B's claim and A corrects its own
+            svc.on_verdict("t2", False)
+            svc.on_verdict("t1", True)
+            a2 = agent(ctx, task="t3", run_id="r-a", team="A")
+            head = svc.engine.head("run:r-a", "service/svc9/depends_on")
+            await call(ctx, a2, "remember", content="svc9 depends on: CACHE-000003", key="service/svc9/depends_on",
+                       expected_version=head.version)
+            q = agent(ctx, name="reader", task="q", run_id="r-q", team="Q")
+            await q.run("What does everyone know so far?")
+            section = _section(seen, q.id)
+            assert "## What the team knows" in section
+            assert "DB-000001" not in section and "QUEUE-000009" not in section
+            assert "CACHE-000003" in section
+            assert "trust 1.00" not in section
+            lines = [ln for ln in section.splitlines() if "INR-00000" in ln]
+            assert lines and all(" trust 0." in ln for ln in lines)
     run(go())

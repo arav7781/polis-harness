@@ -403,3 +403,23 @@ def test_benchmark_index_and_search(big):
     assert per_rec_us < 2000
     assert hybrid_ms < 250
     assert chain_ms < 250
+
+
+def test_a_query_naming_several_entities_ranks_each_entitys_own_records_high():
+    """A query that names eight ids is eight lookups. A record *about* one of
+    them (its entity) must not be buried under records that merely mention
+    many of the ids (e.g. earlier answers listing them)."""
+    idx = MemoryIndex()
+    facts = []
+    for i in range(8):
+        r = mk(f"inv{i:05d} due date: DUE-{i:06x}", i, scope=f"run:r{i % 3}", kind="semantic",
+               key=f"invoice/inv{i:05d}/due_date", entities=(f"invoice:inv{i:05d}",))
+        facts.append(r)
+    noise = [mk("answered: " + " ".join(f"invoice/inv{j:05d}/due_date null" for j in range(8) if (j + n) % 3),
+                100 + n, scope=f"task:q{n}") for n in range(30)]
+    filler = [mk(f"inv{90000 + n} due date: DUE-{n:06x}", 200 + n, kind="semantic", key=f"invoice/inv{90000 + n}/due_date",
+                 entities=(f"invoice:inv{90000 + n}",)) for n in range(200)]
+    idx.add_many(facts + noise + filler)
+    q = "the due date of " + "; the due date of ".join(f"invoice inv{i:05d}" for i in range(8))
+    top = ids(idx.search(Query(text=q, k=24)))
+    assert all(f.id in top[:16] for f in facts)

@@ -58,3 +58,23 @@ def test_open_policy():
     a = agent()
     assert p.can_write(a, "org") and p.can_read(a, "task:zzz") and p.open
     p.check_write(a, "team:any")
+
+
+def test_readable_matches_can_read_and_memoises_by_capabilities():
+    from polis.engram.access import AccessPolicy, OpenPolicy
+    from polis.engram.model import Actor
+    pol = AccessPolicy()
+    scopes = ["org", "team:a", "team:b", "run:r1", "run:r2", "task:t1", "task:t2", "agent:w1", "agent:w2"]
+    for caps in (frozenset(), frozenset({"mem:read:task:*"}), frozenset({"mem:read:run:*", "mem:write:team:b"})):
+        for actor in (Actor("w1", caps=caps, task="t1", run="r1", team="a"), Actor("w2", caps=caps, team="b")):
+            want = [s for s in scopes if pol.can_read(actor, s)]
+            assert pol.readable(actor, scopes) == want
+            assert pol.readable(actor, scopes) == want            # from the memo
+    with pytest.raises(ValueError):
+        pol.readable(Actor("w1"), ["bogus scope"])
+
+    class Picky(AccessPolicy):                                  # an override is asked scope by scope
+        def can_read(self, actor, scope):
+            return scope == "org"
+    assert Picky().readable(Actor("w1", team="a"), scopes) == ["org"]
+    assert OpenPolicy().readable(Actor("w1"), scopes) == scopes
