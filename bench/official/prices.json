@@ -1,0 +1,11 @@
+{
+  "_note": "YOU fill this in. USD per 1 million tokens, copied from your provider's pricing page on the day you run. The runner refuses to make real calls for a model without a price (the spending cap needs one). Keys are '<provider>/<model id>' exactly as passed to --model. 'cached_input' is optional (price of cache-hit input tokens). Nothing here is a statement of current prices; every value starts as null.",
+  "models": {
+    "openai/gpt-4.1-mini": {"input": null, "output": null, "cached_input": null},
+    "openai/gpt-4o": {"input": null, "output": null, "cached_input": null},
+    "anthropic/claude-sonnet-5-6": {"input": null, "output": null},
+    "anthropic/claude-haiku-5-5": {"input": null, "output": null},
+    "deepseek/deepseek-chat": {"input": null, "output": null, "cached_input": null},
+    "gemini/gemini-2.5-flash": {"input": null, "output": null}
+  }
+}
