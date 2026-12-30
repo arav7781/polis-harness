@@ -11,16 +11,17 @@ requires-python = ">=3.11"
 dependencies = ["cryptography>=41"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "httpx>=0.27"]
+studio = ["fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27"]
 
 [project.scripts]
 polis = "polis.cli:main"
 
 [tool.setuptools]
-packages = ["polis", "polis.kernel", "polis.plugins", "polis.lex", "polis.lex.packs"]
+packages = ["polis", "polis.kernel", "polis.plugins", "polis.lex", "polis.lex.packs", "polis.engram", "polis.engram.storage", "polis.studio"]
 
 [tool.setuptools.package-data]
-polis = ["web/*", "skills/*/*"]
+polis = ["web/*", "skills/*/*", "studio/catalog.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
