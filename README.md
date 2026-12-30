@@ -20,6 +20,19 @@ crashes, restarts and months of data.
   versioned rules, run them, pin the version each task used, and propose
   changes that are tested and checked against evidence before a human steward
   approves them. See [docs/LEX.md](docs/LEX.md).
+* **Engram, memory for thousands of agents.** An append-only, content-addressed
+  memory log (no SQLite) with scopes from agent to org, cited summaries at each
+  level, budgeted recall, compare-and-set and merging keys, fencing, signed
+  provenance, trust from verified outcomes and crash-handoff capsules. In a
+  test with 5,000 scripted agents, every question agent had every fact it needed
+  in its prompt, with no stale or wrong values. See [docs/ENGRAM.md](docs/ENGRAM.md)
+  and [docs/ENGRAM_BENCH.md](docs/ENGRAM_BENCH.md).
+* **Polis Studio, no code needed.** A Next.js web app (`studio/`) and an HTTP
+  API where people connect their own models from 22 providers, draw agent
+  flows (agents, swarms, routers, rules, approvals, memory), run them and watch
+  them live. The backend is self-hosted in your own cloud (AWS, Google Cloud,
+  Azure, any Kubernetes) or on your own servers; the setup wizard writes the
+  deploy files. See [docs/STUDIO_API.md](docs/STUDIO_API.md) and [deploy/](deploy/README.md).
 * **Coordination you can trust.** Workers claim tasks with leases that
   expire unless heartbeated. Every claim carries a rising fencing number, so
   an agent that froze or crashed and comes back late **cannot** overwrite
@@ -38,11 +51,13 @@ Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the harness) and
 
 ```bash
 pip install cryptography pytest        # or: pip install -e '.[dev]'
-pytest                                 # 759 tests, about 45 s, no network, no paid calls
+pytest                                 # 1,058 tests, about 2.5 min, no network, no paid calls
 
 python -m polis.fanout_demo --children 25          # one agent, 25 subagents at once
 python -m polis.swarm_demo --workers 30 --suppliers 60 --months 2   # 30-agent GST swarm
 python -m polis.lex_demo                           # shared definitions: propose, evidence, approve, impact
+python -m polis.engram_swarm --agents 2000         # context richness across 2,000 agents
+python -m polis.engram_crash_demo                  # an agent dies mid-task, its successor resumes
 python -m polis.demo                               # kill -9 / SIGSTOP crash demo (processes)
 python -m polis.bench                              # plain locks vs Polis, CV vs random
 ```
@@ -57,6 +72,21 @@ python -m polis web                                # local UI at 127.0.0.1:3080
 python -m polis --set llm.base_url=http://localhost:11434/v1 --model qwen3 run "..."   # Ollama
 python -m polis --patch llm=polis.plugins.llm_anthropic run "..."                       # Anthropic
 ```
+
+## Polis Studio
+
+```bash
+pip install -e '.[studio]'
+polis studio serve --demo                          # backend on 127.0.0.1:8080; prints its access token
+cd studio && npm install && npm run build && npm start   # web app on localhost:3000
+```
+
+Open http://localhost:3000/setup, choose "Just this computer", paste the token,
+and run any template on the free demo model. Add a real model on the Models
+page when you're ready; keys are encrypted on your backend and never sent back
+to the browser. To run the backend for a team, pick your cloud or your own
+servers in the wizard and follow the steps it writes (Docker Compose, Helm or
+Terraform; see [deploy/README.md](deploy/README.md)).
 
 ## What the demos show
 

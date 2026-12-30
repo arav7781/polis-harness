@@ -97,3 +97,13 @@ replicates to object storage.
   agent must answer questions that need clues from many others. Measured as
   the share of needed clues inside its context, with Engram (digests + recall
   + interests) against flat shared notes and against no shared memory.
+
+## In the harness
+
+`polis/plugins/engram.py` puts Engram in every profile. Each agent turn gets a
+prompt section with its scope chain's digests (outermost first), the memories
+that fit its task, and anything its interests pushed to it, within a token
+budget (1,200 by default). Agents also get `recall`, `remember`, `pin`,
+`open_item`, `close_item`, `inbox` and `interest` tools. Writes made for a
+board task carry the lease's fence; a lost lease saves a capsule that the next
+claimant restores. Measured results are in [ENGRAM_BENCH.md](ENGRAM_BENCH.md).
