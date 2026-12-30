@@ -675,7 +675,14 @@ class FlowExecutor:
                 content["item"] = item
             await self._remember(node, self._scope(mem["write"], node), "episodic", content, None,
                                  spec.name, report)
-        return res.output
+        out = res.output
+        # An agent told to answer in JSON hands its next step structured data,
+        # not a string of JSON (so outputs and templates read naturally).
+        if isinstance(out, str) and out.strip()[:1] in ("{", "["):
+            parsed = maybe_json(out)
+            if not isinstance(parsed, str):
+                return parsed
+        return out
 
     @staticmethod
     def _incoming_text(active: list, nodes: dict) -> str:

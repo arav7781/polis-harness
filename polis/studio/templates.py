@@ -70,7 +70,7 @@ _INVOICE = Template(
                   input="{{reconcile.output}}"),
             _node("signoff", "approval", "Finance sign-off", 3,
                   message=("{{tie_out.output.passed}} of {{tie_out.output.total}} suppliers tie out for "
-                           "{{input.period}}. Approve to file the return.")),
+                           "{{input.period}}. Approve to mark the reconciliation ready for filing.")),
             _node("result", "output", "Reconciliation", 4, template="{{reconcile.output}}"),
         ],
         "edges": [_edge("suppliers", "reconcile"), _edge("reconcile", "tie_out"),

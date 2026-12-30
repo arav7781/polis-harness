@@ -126,8 +126,12 @@ class ShardedLogStore:
         per = [s.stats() for s in self._shards]
         total = {k: sum(p[k] for p in per) for k in ("records", "appends", "wal_syncs", "flushes", "compactions",
                                                      "segments", "memtable", "segment_records")}
+        try:
+            nbytes = sum(self.backend.size(n) for n in self.backend.list(""))
+        except Exception:  # a backend that can't list cheaply reports 0
+            nbytes = 0
         return {"shards": self.shards, "durability": self.durability, "fsyncs": self.backend.fsyncs,
-                **total, "per_shard": per}
+                "bytes": nbytes, **total, "per_shard": per}
 
     def __enter__(self) -> "ShardedLogStore":
         return self

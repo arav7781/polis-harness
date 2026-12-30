@@ -27,6 +27,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import hashlib
+import json
 import re
 from dataclasses import dataclass
 from typing import Any, AsyncIterator, Optional
@@ -95,6 +97,9 @@ def demo_policy(req: LLMRequest) -> str:
     if len(paras) > 1 and paras[0].startswith("You are") and not paras[1].endswith(":") \
             and not paras[1].split("\n", 1)[0].rstrip().endswith(":"):
         instructions = paras[1]
+    shaped = _demo_json(instructions or (req.system or ""), task)
+    if shaped is not None:
+        return shaped
     words = _squash(task).split(" ")
     summary = " ".join(words[:40]) + (" …" if len(words) > 40 else "")
     parts = [f"Demo answer: {summary}" if summary else "Demo answer: (no task text)"]
@@ -103,6 +108,41 @@ def demo_policy(req: LLMRequest) -> str:
     if memories:
         parts.append(f"(Used {memories} shared memor{'y' if memories == 1 else 'ies'}.)")
     return " ".join(parts)
+
+
+def _demo_json(instructions: str, task: str) -> Optional[str]:
+    """When a step asks for "JSON only: {...}", answer with an object of that
+    shape so demo flows can reach their rule and approval steps. Numbers are
+    made up from a hash of the task (so the same task always gets the same
+    answer), and a field whose name ends in ``total`` is the sum of the other
+    numbers, so tie-out checks pass. Strings echo the task where it fits."""
+    m = re.search(r"JSON only:?\s*(\{.*?\})", instructions, re.S)
+    if not m:
+        return None
+    try:
+        shape = json.loads(m.group(1))
+    except ValueError:
+        return None
+    if not isinstance(shape, dict):
+        return None
+    seed = int(hashlib.blake2b(task.encode(), digest_size=4).hexdigest(), 16)
+    out: dict = {}
+    for i, (k, v) in enumerate(shape.items()):
+        if isinstance(v, bool):
+            out[k] = bool((seed >> i) & 1)
+        elif isinstance(v, (int, float)):
+            out[k] = round(((seed >> (i * 3)) % 90000) / 100 + 100, 2)
+        elif isinstance(v, list):
+            out[k] = []
+        else:
+            out[k] = _clip(_squash(task), 60) if i == 0 else "demo value"
+    nums = [k for k, v in shape.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    totals = [k for k in nums if k.endswith("total")]
+    if totals:
+        rest = round(sum(out[k] for k in nums if k not in totals), 2)
+        for k in totals:
+            out[k] = rest
+    return json.dumps(out)
 
 
 class StudioLLM:
