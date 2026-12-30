@@ -13,15 +13,15 @@ from __future__ import annotations
 
 import argparse
 
-from .proc import log, run_worker, save
+from .proc import log, run_worker, save_merged, selected
 
 FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]
 
 
-def run(quick: bool, latency: float = 0.05) -> dict:
+def run(quick: bool, latency: float = 0.05, frameworks=None) -> dict:
     ks = [10, 100] if quick else [10, 100, 1000]
     out = {"latency": latency, "ks": ks, "results": {}}
-    for fw in FRAMEWORKS:
+    for fw in selected(FRAMEWORKS, frameworks):
         rows = []
         for k in ks:
             log(f"fanout {fw} K={k}")
@@ -33,7 +33,7 @@ def run(quick: bool, latency: float = 0.05) -> dict:
             else:
                 log(f"  failed: {r.get('error')}")
         out["results"][fw] = rows
-    save("fanout", out)
+    save_merged("fanout", out, frameworks)
     return out
 
 

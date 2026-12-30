@@ -16,15 +16,15 @@ from __future__ import annotations
 
 import argparse
 
-from .proc import log, run_worker, save
+from .proc import log, run_worker, save_merged, selected
 
 FRAMEWORKS = ["polis", "polis-core", "langgraph", "autogen", "crewai", "agents", "plain"]
 
 
-def run(quick: bool) -> dict:
+def run(quick: bool, frameworks=None) -> dict:
     runs = 50 if quick else 300
     out = {"runs": runs, "results": {}}
-    for fw in FRAMEWORKS:
+    for fw in selected(FRAMEWORKS, frameworks):
         log(f"overhead {fw} ({runs} runs)")
         r = run_worker([fw, "overhead", "--runs", str(runs)])
         if r.get("ok"):
@@ -32,7 +32,7 @@ def run(quick: bool) -> dict:
             m10 = r["tools_10"]["summary"]["median"]
             r["per_step_s"] = (m10 - m1) / 9
         out["results"][fw] = r
-    save("overhead", out)
+    save_merged("overhead", out, frameworks)
     return out
 
 

@@ -26,11 +26,11 @@ import tempfile
 import time
 
 from .common import expected_output, offline_env
-from .proc import REPO, log, save
+from .proc import REPO, log, save_merged, selected
 
 FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]
 RECOVERY = {
-    "polis": "board + leases (SQLite), lease_ttl 2 s",
+    "polis": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
     "langgraph": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
     "autogen": "none built in for a job (save_state/load_state is per agent conversation): rerun",
     "crewai": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
@@ -104,12 +104,12 @@ def one(fw: str, root: str, tasks: int, conc: int, latency: float, rep: int) -> 
     }
 
 
-def run(quick: bool) -> dict:
+def run(quick: bool, frameworks=None) -> dict:
     reps = 1 if quick else 3
     tasks, conc, latency = 200, 4, 0.05
     root = tempfile.mkdtemp(prefix="polis-crashbench-")
     out = {"tasks": tasks, "conc": conc, "latency": latency, "reps": reps, "results": {}}
-    for fw in FRAMEWORKS:
+    for fw in selected(FRAMEWORKS, frameworks):
         rows = []
         for rep in range(reps):
             log(f"crash {fw} rep {rep}")
@@ -118,7 +118,7 @@ def run(quick: bool) -> dict:
                 f"correct={r['correct']} restart->finish {r['restart_to_finish_s']:.1f}s (ref {r['reference_s']:.1f}s)")
             rows.append(r)
         out["results"][fw] = rows
-    save("crash", out)
+    save_merged("crash", out, frameworks)
     return out
 
 

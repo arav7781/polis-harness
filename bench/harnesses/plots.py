@@ -24,6 +24,8 @@ NAMES = {"polis": "Polis", "polis-core": "Polis (core bundle)", "langgraph": "La
          "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio"}
 COLOR_OF = {"polis-core": "polis"}            # the core-only row shares Polis's colour
 ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]
+#: each system's logo next to its name (bench/logos, see its NOTICE.md); set False for plain labels
+LOGOS = True
 
 
 def load(name: str):
@@ -73,7 +75,7 @@ def scale_charts() -> list[str]:
         ax.set_xlabel("concurrent agents N (log scale)")
         ax.set_ylabel(ylab)
         ax.set_title(title)
-        ax.legend(loc="upper left")
+        (ps.logo_legend(ax, loc="upper left") if LOGOS else ax.legend(loc="upper left"))
         ps.save(fig, str(OUT / fname), note(f"Each agent: 2 model calls (50 ms each) + 1 tool call; all N "
                                             f"started at once in one process."))
         made.append(fname)
@@ -92,6 +94,8 @@ def overhead_chart() -> list[str]:
     v1 = [d["results"][f]["tools_1"]["summary"]["median"] * 1000 for f in fws]
     v2 = [d["results"][f]["per_step_s"] * 1000 for f in fws]
     ps.bars(a1, labels, v1, systems=systems, fmt="{:.2f}", horizontal=True)
+    if LOGOS:
+        ps.logo_ticks(a1, systems, axis="y", size=18)
     a1.set_title("One agent run (ms, median)")
     a1.set_xlabel("ms per run: model, tool, model")
     ps.bars(a2, labels, v2, systems=systems, fmt="{:.2f}", horizontal=True)
@@ -117,7 +121,7 @@ def fanout_chart() -> list[str]:
     ax.set_xlabel("sub-agents K (log scale)")
     ax.set_ylabel("wall time (s, log scale)")
     ax.set_title("One parent fans out to K sub-agents and merges")
-    ax.legend(loc="upper left")
+    (ps.logo_legend(ax, loc="upper left") if LOGOS else ax.legend(loc="upper left"))
     ps.save(fig, str(OUT / "fanout.png"), note("50 ms model latency; each child 2 model calls + 1 tool call; "
                                                "every run returned all K correct answers unless the table says so."))
     return ["fanout.png"]
@@ -144,6 +148,8 @@ def lost_updates_chart() -> list[str]:
             systems.append(NAMES[fw])
             vals.append(row["lost_counter"] if row.get("lost_counter") is not None else 0)
         ps.bars(ax, labels, vals, systems=systems, fmt="{:,.0f}", horizontal=True)
+        if LOGOS and ax is a1:
+            ps.logo_ticks(ax, systems, axis="y", size=18)
         ax.set_title(title)
         ax.set_xlabel("lost updates (of N)")
         ax.set_xlim(0, n * 1.15)
@@ -171,6 +177,8 @@ def crash_chart() -> list[str]:
         restart.append(sum(r["restart_to_finish_s"] for r in rows) / len(rows))
         ref.append(sum(r["reference_s"] for r in rows) / len(rows))
     ps.bars(a1, labels, twice, systems=systems, fmt="{:.1f}", horizontal=True)
+    if LOGOS:
+        ps.logo_ticks(a1, systems, axis="y", size=18)
     a1.set_title("Tasks done twice after a crash")
     a1.set_xlabel(f"tasks whose side effect ran twice (of {d['tasks']}, mean of {d['reps']})")
     ps.bars(a2, labels, restart, systems=systems, fmt="{:.1f}", horizontal=True)

@@ -62,5 +62,36 @@ def save(name: str, data: dict) -> Path:
     return p
 
 
+def save_merged(name: str, data: dict, frameworks=None) -> Path:
+    """``save``, but when only some ``frameworks`` were run, keep the other
+    frameworks' rows from the existing results file (same parameters only)."""
+    if frameworks:
+        old_p = RESULTS / f"{name}.json"
+        try:
+            with open(old_p) as f:
+                old = json.load(f)
+        except (OSError, ValueError):
+            old = None
+        if isinstance(old, dict) and isinstance(old.get("results"), dict):
+            merged = dict(old["results"])
+            merged.update(data.get("results", {}))
+            # keep the original order of frameworks
+            order = list(old["results"]) + [k for k in data.get("results", {}) if k not in old["results"]]
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S %Z")
+            rerun = {**(old.get("rerun") or {}), **{fw: stamp for fw in data.get("results", {})}}
+            data = {**old, **{k: v for k, v in data.items() if k != "results"},
+                    "results": {k: merged[k] for k in order if k in merged}, "rerun": rerun}
+    return save(name, data)
+
+
+def selected(all_frameworks, frameworks=None) -> list:
+    """The frameworks to run: all of them, or the ones named (aliases: a name
+    selects itself and its variants, so ``polis`` also selects ``polis-core``
+    and ``polis-nofence``)."""
+    if not frameworks:
+        return list(all_frameworks)
+    return [f for f in all_frameworks if any(f == x or f.startswith(x + "-") for x in frameworks)]
+
+
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)

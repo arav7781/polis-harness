@@ -1,0 +1,24 @@
+{
+ "bench": "tau-retail",
+ "dry_run": true,
+ "harness": "openai-agents",
+ "max_tokens": 1024,
+ "model": "dry/scripted",
+ "settings": {
+  "env": "fake_tau (offline stand-in)",
+  "max_steps": 30,
+  "task_split": "test",
+  "user_model": "dry/scripted"
+ },
+ "temperature": 0.0,
+ "versions": {
+  "autogen-agentchat": "0.7.5",
+  "crewai": "1.15.56",
+  "httpx": "0.28.1",
+  "langchain-core": "1.9.8",
+  "langgraph": "1.3.6",
+  "openai-agents": "0.20.0",
+  "polis-harness": "0.4.0",
+  "python": "3.13.18"
+ }
+}

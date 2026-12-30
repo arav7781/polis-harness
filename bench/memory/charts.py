@@ -249,6 +249,31 @@ def swarm(r: dict) -> list[str]:
                       "bad value is in context (lower is better)"))
         made.append("swarm_quality.png")
 
+    mem = [x for x in s["by_agents"] if x.get("peak_rss_mb")]
+    if len(mem) > 1:
+        fig, ax = ps.setup(7.6, 4.2)
+        xs = [x["agents"] for x in mem]
+        ys = [x["peak_rss_mb"] for x in mem]
+        base = [x.get("rss_after_imports_mb") or 0 for x in mem]
+        ax.plot(xs, ys, color=BLUE, marker="o", markersize=7, markeredgecolor=ps.SURFACE, lw=2,
+                label="peak RSS of the experiment process")
+        ax.plot(xs, base, color=GREY, marker="s", markersize=6, lw=1.5, ls="--", label="RSS after imports")
+        for xi, yi in zip(xs, ys):
+            ax.annotate(f"{yi:,.0f} MB", (xi, yi), xytext=(0, 7), textcoords="offset points", ha="center",
+                        fontsize=7.5, color=ps.TEXT)
+        ax.set_xscale("log")
+        ax.set_xticks(xs, [f"{x:,}" for x in xs])
+        ax.minorticks_off()
+        ax.set_ylim(0, max(ys) * 1.25)
+        ax.set_xlabel("agents (clue writers)")
+        ax.set_ylabel("MB")
+        ax.set_title("Multi-agent memory experiment: peak memory vs number of agents")
+        ax.legend(loc="upper left")
+        ps.save(fig, _out("swarm_memory.png"),
+                _note("one process per point: harness, board, every agent and the Engram engine (7 conditions); "
+                      "VmHWM from /proc/self/status of the child"))
+        made.append("swarm_memory.png")
+
     rows = sorted({x["budget"]: x for x in s["by_budget"]}.values(), key=lambda x: x["budget"])
     if len(rows) > 1:
         fig, ax = ps.setup(7.6, 4.4)
@@ -381,12 +406,120 @@ def micro(r: dict) -> list[str]:
                          if all(x["lost"] == 0 and x["torn_tail"]["lost"] == 0 for x in cr)
                          else "SOME ACKNOWLEDGED RECORDS WERE LOST: see micro.json")))
         made.append("engram_recovery.png")
+
+    sd = r.get("slow_disk") or []
+    if sd:
+        fig, ax = ps.setup(7.6, 4.2)
+        ends = []
+        for one, ls_, mk in ((True, "-", "o"), (False, "--", "s")):
+            for dur, col in (("group", SHADES[1]), ("sync", SHADES[2])):
+                pts = sorted((x for x in sd if x["durability"] == dur and bool(x.get("one_scope")) == one),
+                             key=lambda x: x["threads"])
+                if not pts:
+                    continue
+                xs = [p["threads"] for p in pts]
+                ys = [p["records_per_s"] for p in pts]
+                ax.plot(xs, ys, color=col, ls=ls_, marker=mk, markersize=7, markeredgecolor=ps.SURFACE, lw=2,
+                        label=f"{dur}, {'all threads on one scope (one shard)' if one else 'a scope per thread'}")
+                if one:
+                    for p, xi, yi in zip(pts, xs, ys):
+                        ax.annotate(f"{yi:,.0f}\n{p['wal_syncs'] / p['records']:.2f} fs/rec", (xi, yi),
+                                    xytext=(0, 8 if dur == "group" else -22), textcoords="offset points",
+                                    ha="center", fontsize=7, color=ps.TEXT)
+        ths = sorted({x["threads"] for x in sd})
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xticks(ths, [str(t) for t in ths])
+        ax.minorticks_off()
+        ax.set_xlim(0.7, ths[-1] * 1.6)
+        ax.set_ylim(min(x["records_per_s"] for x in sd) * 0.5, max(x["records_per_s"] for x in sd) * 3)
+        from matplotlib.ticker import FuncFormatter
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+        ax.set_xlabel("writer threads")
+        ax.set_ylabel("records committed per second (log scale)")
+        ax.set_title(f"Group commit on a slow disk (every WAL fsync +{sd[0].get('fsync_extra_ms', 2):g} ms)")
+        ax.legend(loc="upper left", fontsize=7.5, handlelength=3.5)
+        ps.save(fig, _out("engram_group_commit_slow_disk.png"),
+                _note("full engine (catalog + index + feed), 16 shards, local disk with a simulated fsync delay "
+                      "(sleep); labels on the one-scope lines: records/s and WAL fsyncs per record"))
+        made.append("engram_group_commit_slow_disk.png")
+
+    cs = r.get("cold_start") or []
+    if cs:
+        import numpy as np
+        fig, ax = ps.setup(7.6, 4.2)
+        x = np.arange(len(cs))
+        w = 0.27
+        series = (("reindex_open_s", "full re-index (no snapshot)", SHADES[0]),
+                  ("snapshot_tail_open_s", "snapshot + 5% tail after a crash", SHADES[1]),
+                  ("snapshot_open_s", "snapshot, clean shutdown", SHADES[2]))
+        for i, (key, lab, col) in enumerate(series):
+            vals = [c[key] for c in cs]
+            bars = ax.bar(x + (i - 1) * w, vals, w, color=col, edgecolor=ps.SURFACE, linewidth=1.5, label=lab)
+            for b, v in zip(bars, vals):
+                ax.annotate(f"{v:.1f}s", (b.get_x() + b.get_width() / 2, v), xytext=(0, 2),
+                            textcoords="offset points", ha="center", fontsize=7, color=ps.TEXT)
+        ax.set_xticks(x, [f"{c['records'] // 1000}k records" for c in cs])
+        ax.grid(axis="x", visible=False)
+        ax.set_ylabel("seconds for Engram.open")
+        ax.set_title("Engram cold start: index snapshot vs full re-index")
+        ax.legend(loc="upper left")
+        same = all(c["same_search_results"] and c["tail_same_search_results"] for c in cs)
+        ps.save(fig, _out("engram_cold_start.png"),
+                _note("local disk, 16 shards; " + ("search results after a snapshot load equal those after a full "
+                                                  "re-index at every size" if same else
+                                                  "SEARCH RESULTS DIFFERED: see micro.json")))
+        made.append("engram_cold_start.png")
     return made
+
+
+def write_ab(r: dict) -> list[str]:
+    """Before/after of the write path (bench/memory/write_ab.py): two panels, plain disk and slow disk."""
+    pts = r.get("points") or []
+    if not pts:
+        return []
+    import matplotlib.pyplot as plt
+    f0, _ = ps.setup()                 # the shared style (rcParams)
+    plt.close(f0)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.3), dpi=160)
+    for ax, slow, title in ((axes[0], False, "local disk (fsync ~0.1 ms)"),
+                            (axes[1], True, "slow disk (fsync +2 ms), all writers on one scope")):
+        ax.set_axisbelow(True)
+        ends = []
+        for tree, ls_, mk in (("before", "--", "s"), ("after", "-", "o")):
+            for dur, col in (("group", SHADES[1]), ("sync", SHADES[2])):
+                sel = sorted((x for x in pts if x["tree"] == tree and x["durability"] == dur
+                              and bool(x.get("fsync_extra_ms")) == slow), key=lambda x: x["threads"])
+                if not sel:
+                    continue
+                xs = [x["threads"] for x in sel]
+                ys = [x["records_per_s"] for x in sel]
+                ax.plot(xs, ys, color=col, ls=ls_, marker=mk, markersize=6, markeredgecolor=ps.SURFACE, lw=2,
+                        label=f"{dur}, {tree}")
+                if dur == "group":
+                    ends.append((f"{ys[-1]:,.0f}", xs[-1] * 1.15, ys[-1]))
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ths = sorted({x["threads"] for x in pts})
+        ax.set_xticks(ths, [str(t) for t in ths])
+        ax.minorticks_off()
+        ax.set_xlim(0.7, ths[-1] * 2.2)
+        from matplotlib.ticker import FuncFormatter
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+        _end_labels(ax, ends, gap=0.06)
+        ax.set_xlabel("writer threads")
+        ax.set_title(title, fontsize=10)
+        ax.legend(loc="upper left" if slow else "lower right", fontsize=7.5, handlelength=3.5)
+    axes[0].set_ylabel("records committed per second (log)")
+    fig.suptitle("Engram write path before and after the group-commit redesign (full engine)", fontweight="bold")
+    ps.save(fig, _out("engram_group_commit_before_after.png"),
+            _note("the same machine, points alternating before / after (commit 056dd5e vs this tree); 16 shards"))
+    return ["engram_group_commit_before_after.png"]
 
 
 def draw_all() -> list[str]:
     made = []
-    for name, fn in (("locomo.json", locomo), ("swarm.json", swarm), ("micro.json", micro)):
+    for name, fn in (("locomo.json", locomo), ("swarm.json", swarm), ("micro.json", micro), ("write_ab.json", write_ab)):
         r = read_json(name)
         if r is not None:
             made += fn(r)

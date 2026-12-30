@@ -11,7 +11,8 @@ outbound connection; none was attempted in any run).
 
 Code: `bench/harnesses/`. Raw results: `bench/results/harnesses/*.json`.
 Re-run: `/home/claude/benchenv/bin/python -m bench.harnesses.run_all --full`
-(about 35 minutes) or `--quick` (a few minutes).
+(about 35 minutes) or `--quick` (a few minutes); add `--frameworks polis` to
+re-run one framework and keep the others' results.
 
 ## Method
 
@@ -45,10 +46,10 @@ hits a limit is not run at larger sizes.
 
 * CPU: Intel(R) Xeon(R) Processor @ 2.10GHz (4 vCPUs), RAM 15.7 GB, Linux 6.18.44-fc-v5796
 * Python 3.13.18 (CPython), one virtualenv for all frameworks
-* Run started 2026-12-30 15:37:32 UTC (benchmarks 1-4); crash and zombie re-run at 16:08 and 16:13 after a fix to the LangGraph crash job (full mode)
+* Run started 2026-12-30 17:32:59 UTC (full mode); 1-minute load average 2.7 at the start, 1.2 at the end
 * Packages: polis-harness 0.4.0, langgraph 1.3.6, langgraph-checkpoint 4.4.2, langgraph-prebuilt 1.2.0, langchain-core 1.9.8, autogen-agentchat 0.7.5, autogen-core 0.7.5, autogen-ext 0.7.5, crewai 1.15.56, openai-agents 0.20.0, openai 2.54.0, pydantic 2.14.4, matplotlib 3.11.2, psutil 7.2.2
 
-Another engineer's memory benchmarks were running on the same 4 vCPUs for most of this run (load average 2-4), so absolute times are noisy, by roughly 1.5x for Polis at N = 1,000 between a quiet quick run (8.4 s) and this run (12.9 s). Compare frameworks within one table rather than across runs.
+Other engineers' benchmarks shared the 4 vCPUs during this run (1-minute load average 2.7 at the start and 1.2 at the end, before our own worker is counted), so absolute times are noisy; compare frameworks within one table rather than across runs.
 
 ## 1. Overhead per agent run and per step
 
@@ -56,13 +57,13 @@ Another engineer's memory benchmarks were running on the same 4 vCPUs for most o
 
 | framework | agent run, median (ms) | agent run, p95 (ms) | per extra step (ms) | 10-tool run, median (ms) | wrong answers |
 |---|---|---|---|---|---|
-| Polis | 11.010 | 15.913 | 4.276 | 49.50 | 0 |
-| Polis (core bundle only) | 1.328 | 2.091 | 0.912 | 9.53 | 0 |
-| LangGraph | 4.701 | 5.532 | 2.903 | 30.83 | 0 |
-| AutoGen | 1.574 | 2.471 | 0.910 | 9.76 | 0 |
-| CrewAI | 31.342 | 39.905 | 3.749 | 65.08 | 0 |
-| OpenAI Agents SDK | 2.988 | 3.693 | 2.090 | 21.79 | 0 |
-| Plain asyncio | 0.013 | 0.021 | 0.008 | 0.08 | 0 |
+| Polis | 5.314 | 6.963 | 1.217 | 16.27 | 0 |
+| Polis (core bundle only) | 1.276 | 1.752 | 0.815 | 8.61 | 0 |
+| LangGraph | 4.645 | 5.337 | 2.871 | 30.48 | 0 |
+| AutoGen | 1.283 | 2.029 | 0.958 | 9.91 | 0 |
+| CrewAI | 31.304 | 38.735 | 3.879 | 66.21 | 0 |
+| OpenAI Agents SDK | 2.794 | 3.547 | 2.108 | 21.77 | 0 |
+| Plain asyncio | 0.014 | 0.018 | 0.008 | 0.08 | 0 |
 
 300 sequential 1-tool runs and 100 10-tool runs per framework, after 10 warm-up runs, model latency 0 ms. An agent run is model call, tool call, model call. Per extra step = (median 10-tool run - median 1-tool run) / 9.
 
@@ -80,45 +81,45 @@ plain-asyncio row shows how close a bare event loop gets.
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 0.18 | 1.29 | 12.85 | 55.45 | 95.46 |
-| LangGraph | 0.14 | 0.39 | 3.75 | 28.30 | 73.73 |
-| AutoGen | 0.12 | 0.23 | 1.16 | 7.36 | 15.85 |
-| CrewAI | 0.41 | 4.44 | 55.08 | stopped: over 10 min | not run |
-| OpenAI Agents SDK | 0.12 | 0.31 | 2.59 | 20.20 | 44.55 |
-| Plain asyncio | 0.10 | 0.10 | 0.13 | 0.20 | 0.32 |
+| Polis | 0.16 | 0.74 | 8.81 | 50.76 | 60.45 |
+| LangGraph | 0.14 | 0.40 | 3.76 | 27.43 | 59.98 |
+| AutoGen | 0.11 | 0.18 | 0.97 | 6.07 | 13.59 |
+| CrewAI | 0.33 | 3.18 | 43.26 | 568.92 | stopped: over 10 min |
+| OpenAI Agents SDK | 0.14 | 0.31 | 2.79 | 23.98 | 51.33 |
+| Plain asyncio | 0.10 | 0.10 | 0.12 | 0.20 | 0.33 |
 
 **Throughput (agent runs per second)**
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 55 | 78 | 78 | 90 | 105 |
-| LangGraph | 72 | 254 | 267 | 177 | 136 |
-| AutoGen | 84 | 432 | 859 | 679 | 631 |
-| CrewAI | 24 | 23 | 18 | stopped: over 10 min | not run |
-| OpenAI Agents SDK | 81 | 318 | 386 | 248 | 224 |
-| Plain asyncio | 99 | 968 | 7,941 | 25,327 | 31,453 |
+| Polis | 64 | 136 | 113 | 98 | 165 |
+| LangGraph | 73 | 252 | 266 | 182 | 167 |
+| AutoGen | 88 | 563 | 1,027 | 824 | 736 |
+| CrewAI | 30 | 31 | 23 | 9 | stopped: over 10 min |
+| OpenAI Agents SDK | 73 | 320 | 359 | 208 | 195 |
+| Plain asyncio | 99 | 966 | 8,456 | 25,006 | 29,954 |
 
 **Peak RSS of the process (MB)**
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 49 | 55 | 112 | 316 | 564 |
-| LangGraph | 82 | 88 | 144 | 403 | 721 |
-| AutoGen | 52 | 54 | 81 | 206 | 359 |
-| CrewAI | 119 | 133 | 271 | stopped: over 10 min | not run |
-| OpenAI Agents SDK | 119 | 123 | 170 | 377 | 631 |
+| Polis | 52 | 57 | 113 | 367 | 673 |
+| LangGraph | 82 | 88 | 144 | 402 | 710 |
+| AutoGen | 52 | 55 | 81 | 206 | 359 |
+| CrewAI | 119 | 133 | 271 | 870 | stopped: over 10 min |
+| OpenAI Agents SDK | 118 | 123 | 170 | 377 | 630 |
 | Plain asyncio | 28 | 28 | 28 | 45 | 66 |
 
 **Peak RSS growth per agent (KB)**
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 481.2 | 110.6 | 68.6 | 55.6 | 53.1 |
-| LangGraph | 55.6 | 65.2 | 63.6 | 65.7 | 65.5 |
-| AutoGen | -0.4 | 27.4 | 30.0 | 31.6 | 31.5 |
-| CrewAI | 141.2 | 151.4 | 156.5 | stopped: over 10 min | not run |
-| OpenAI Agents SDK | 34.0 | 52.2 | 53.6 | 53.0 | 52.5 |
-| Plain asyncio | 381.6 | 38.3 | 4.2 | 4.4 | 4.3 |
+| Polis | 461.6 | 117.1 | 68.9 | 65.8 | 64.3 |
+| LangGraph | 45.6 | 62.6 | 63.4 | 65.5 | 64.3 |
+| AutoGen | 8.8 | 28.8 | 29.6 | 31.7 | 31.4 |
+| CrewAI | 141.6 | 155.7 | 156.0 | 153.8 | stopped: over 10 min |
+| OpenAI Agents SDK | 24.8 | 51.7 | 53.3 | 53.0 | 52.5 |
+| Plain asyncio | 372.8 | 37.0 | 4.2 | 4.4 | 4.3 |
 
 Failed or wrong agent runs over every completed size and framework: 0.
 
@@ -136,12 +137,12 @@ Correct = all K expected child answers returned, nothing else.
 
 | framework | K=10 | K=100 | K=1,000 |
 |---|---|---|---|
-| Polis | 0.28 s | 1.27 s | 18.38 s |
-| LangGraph | 0.25 s | 0.63 s | 4.33 s |
-| AutoGen | 0.22 s | 0.33 s | 1.34 s |
-| CrewAI | 0.63 s | 4.90 s | 48.74 s |
-| OpenAI Agents SDK | 0.24 s | 0.46 s | 3.51 s |
-| Plain asyncio | 0.21 s | 0.20 s | 0.22 s |
+| Polis | 0.29 s | 1.13 s | 9.76 s |
+| LangGraph | 0.25 s | 0.65 s | 4.87 s |
+| AutoGen | 0.22 s | 0.30 s | 1.46 s |
+| CrewAI | 0.49 s | 3.86 s | 50.43 s |
+| OpenAI Agents SDK | 0.24 s | 0.50 s | 4.25 s |
+| Plain asyncio | 0.20 s | 0.21 s | 0.23 s |
 
 ## 4. Shared state under contention
 
@@ -173,32 +174,32 @@ modes use the framework's best primitive for this:
 
 | framework | mode | shared state used | N | final counter | lost updates | writes refused (agent told) | wall time / note |
 |---|---|---|---|---|---|---|---|
-| Polis | naive | Engram LWW key (blind write) | 100 | 1 | 99 | 0 | 1.0 s |
-| Polis | naive | Engram LWW key (blind write) | 1,000 | 1 | 999 | 0 | 11.5 s |
-| Polis | cas_noretry | Engram CAS key, no retry | 100 | 1 | 99 | 99 | 0.7 s |
-| Polis | cas_noretry | Engram CAS key, no retry | 1,000 | 1 | 999 | 999 | 7.2 s |
-| Polis | crdt | Engram CRDT counter + set | 100 | 100 | 0 | 0 | 1.1 s |
-| Polis | crdt | Engram CRDT counter + set | 1,000 | 1,000 | 0 | 0 | 12.1 s |
-| Polis | cas_retry | Engram CAS key + retry on conflict | 100 | 100 | 0 | 4,950 | 49.3 s |
-| Polis | board_cas | board memory CAS + retry | 100 | 100 | 0 | 406 | 3.5 s |
-| LangGraph | naive | InMemoryStore get/put (no CAS) | 100 | 1 | 99 | - | 0.6 s |
-| LangGraph | naive | InMemoryStore get/put (no CAS) | 1,000 | 1 | 999 | - | 5.8 s |
+| Polis | naive | Engram LWW key (blind write) | 100 | 2 | 98 | 0 | 0.6 s |
+| Polis | naive | Engram LWW key (blind write) | 1,000 | 1 | 999 | 0 | 5.9 s |
+| Polis | cas_noretry | Engram CAS key, no retry | 100 | 1 | 99 | 99 | 0.5 s |
+| Polis | cas_noretry | Engram CAS key, no retry | 1,000 | 1 | 999 | 999 | 5.2 s |
+| Polis | crdt | Engram CRDT counter + set | 100 | 100 | 0 | 0 | 0.6 s |
+| Polis | crdt | Engram CRDT counter + set | 1,000 | 1,000 | 0 | 0 | 9.0 s |
+| Polis | cas_retry | Engram CAS key + retry on conflict | 100 | 100 | 0 | 4,950 | 44.7 s |
+| Polis | board_cas | board memory CAS + retry | 100 | 100 | 0 | 2,403 | 18.4 s |
+| LangGraph | naive | InMemoryStore get/put (no CAS) | 100 | 1 | 99 | - | 0.7 s |
+| LangGraph | naive | InMemoryStore get/put (no CAS) | 1,000 | 1 | 999 | - | 7.7 s |
 | LangGraph | lastvalue | LastValue channels (default) | 100 | - | error raised | - | InvalidUpdateError: At key 'counter': Can receive only one value per s |
 | LangGraph | lastvalue | LastValue channels (default) | 1,000 | - | error raised | - | InvalidUpdateError: At key 'counter': Can receive only one value per s |
 | LangGraph | reducer | state reducers (operator.add) on Send branches | 100 | 100 | 0 | - | 0.0 s |
 | LangGraph | reducer | state reducers (operator.add) on Send branches | 1,000 | 1,000 | 0 | - | 0.3 s |
-| AutoGen | naive | shared Python object | 100 | 1 | 99 | - | 0.4 s |
-| AutoGen | naive | shared Python object | 1,000 | 1 | 999 | - | 3.3 s |
+| AutoGen | naive | shared Python object | 100 | 1 | 99 | - | 0.5 s |
+| AutoGen | naive | shared Python object | 1,000 | 1 | 999 | - | 4.1 s |
 | AutoGen | memory | ListMemory.add (append-only) | 100 | 100 | 0 | - | 0.2 s |
-| AutoGen | memory | ListMemory.add (append-only) | 1,000 | 1,000 | 0 | - | 1.9 s |
-| CrewAI | naive | shared dict | 100 | 1 | 99 | - | 3.3 s |
-| CrewAI | naive | shared dict | 1,000 | 1 | 999 | - | 43.7 s |
-| CrewAI | lock | threading.Lock (application code) | 100 | 100 | 0 | - | 2.8 s |
-| CrewAI | lock | threading.Lock (application code) | 1,000 | 1,000 | 0 | - | 36.2 s |
+| AutoGen | memory | ListMemory.add (append-only) | 1,000 | 1,000 | 0 | - | 2.2 s |
+| CrewAI | naive | shared dict | 100 | 1 | 99 | - | 4.4 s |
+| CrewAI | naive | shared dict | 1,000 | 1 | 999 | - | 57.6 s |
+| CrewAI | lock | threading.Lock (application code) | 100 | 100 | 0 | - | 3.8 s |
+| CrewAI | lock | threading.Lock (application code) | 1,000 | 1,000 | 0 | - | 50.5 s |
 | OpenAI Agents SDK | naive | shared run context | 100 | 1 | 99 | - | 0.4 s |
-| OpenAI Agents SDK | naive | shared run context | 1,000 | 1 | 999 | - | 4.6 s |
+| OpenAI Agents SDK | naive | shared run context | 1,000 | 1 | 999 | - | 5.8 s |
 | OpenAI Agents SDK | lock | asyncio.Lock (application code) | 100 | 100 | 0 | - | 0.2 s |
-| OpenAI Agents SDK | lock | asyncio.Lock (application code) | 1,000 | 1,000 | 0 | - | 2.9 s |
+| OpenAI Agents SDK | lock | asyncio.Lock (application code) | 1,000 | 1,000 | 0 | - | 3.5 s |
 | Plain asyncio | naive | none (dict) | 100 | 1 | 99 | - | 0.0 s |
 | Plain asyncio | naive | none (dict) | 1,000 | 1 | 999 | - | 0.1 s |
 | Plain asyncio | lock | asyncio.Lock (application code) | 100 | 100 | 0 | - | 0.0 s |
@@ -217,8 +218,11 @@ agent would have, say, sent the e-mail twice). Recovery used:
 * Polis: the board (SQLite in the job's workspace) with leases (2 s TTL
   here; the default is 30 s, sized for real model calls), fencing and the
   verifier gate; 4 worker identities claim tasks and run a Polis agent each
-  under `keep_alive` heartbeats. On restart, tasks already done stay done
-  and the dead process's leases expire and are reclaimed.
+  under `keep_alive` heartbeats, through `polis.run_task`, which records
+  each run's session in the task's journal. On restart, tasks already done
+  stay done, the dead process's leases expire and are reclaimed, and the
+  new holder continues the dead holder's transcript from the durable
+  session log, so a tool whose result was logged is not called again.
 * LangGraph: a durable checkpointer with one thread per task. On restart a
   finished thread is skipped, an interrupted one resumed with
   `ainvoke(None, config)`, others started. LangGraph's docs recommend
@@ -234,12 +238,12 @@ agent would have, say, sent the e-mail twice). Recovery used:
 
 | framework | recovery used | no-crash run (s) | side effects at kill | tasks lost | tasks done twice | all answers right | restart to finish (s) | total with crash (s) |
 |---|---|---|---|---|---|---|---|---|
-| Polis | board + leases (SQLite), lease_ttl 2 s | 6.4 (6.3-6.4) | 100 | 0 | 3.3 (3.0-4.0) | 3/3 | 3.4 (3.4-3.4) | 6.6 (6.6-6.7) |
-| LangGraph | checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py) | 6.7 (6.6-6.7) | 100 | 0 | 0.0 | 3/3 | 3.9 (3.9-4.0) | 7.5 (7.5-7.6) |
-| AutoGen | none built in for a job (save_state/load_state is per agent conversation): rerun | 5.7 (5.7-5.7) | 100 | 0 | 100.0 | 3/3 | 5.7 (5.7-5.7) | 8.7 (8.6-8.7) |
-| CrewAI | none used (crew checkpoints exist in 1.15 but were not tested here): rerun | 9.0 (8.9-9.1) | 100 | 0 | 100.0 | 3/3 | 9.3 (9.1-9.5) | 14.7 (14.2-15.2) |
-| OpenAI Agents SDK | none built in for a job (Sessions keep conversation history): rerun | 8.2 (7.8-8.8) | 100 | 0 | 100.0 | 3/3 | 8.0 (7.8-8.1) | 12.7 (12.3-13.4) |
-| Plain asyncio | none: rerun | 5.3 (5.2-5.3) | 100 | 0 | 100.0 | 3/3 | 5.3 (5.2-5.3) | 7.9 (7.9-7.9) |
+| Polis | board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log | 7.6 (7.5-7.7) | 100 | 0 | 0.3 (0.0-1.0) | 3/3 | 3.7 (3.6-3.7) | 7.2 (7.1-7.2) |
+| LangGraph | checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py) | 7.2 (7.0-7.3) | 100 | 0 | 0.0 | 3/3 | 4.2 (4.1-4.3) | 8.0 (7.8-8.3) |
+| AutoGen | none built in for a job (save_state/load_state is per agent conversation): rerun | 5.8 (5.8-5.8) | 100 | 0 | 100.0 | 3/3 | 5.8 (5.8-5.8) | 8.8 (8.7-8.8) |
+| CrewAI | none used (crew checkpoints exist in 1.15 but were not tested here): rerun | 10.0 (9.7-10.2) | 100 | 0 | 100.0 | 3/3 | 10.2 (10.1-10.4) | 15.9 (15.3-16.6) |
+| OpenAI Agents SDK | none built in for a job (Sessions keep conversation history): rerun | 8.0 (7.7-8.1) | 100 | 0 | 100.0 | 3/3 | 7.9 (7.7-8.0) | 13.0 (12.4-14.1) |
+| Plain asyncio | none: rerun | 5.3 (5.2-5.3) | 100 | 0 | 100.0 | 3/3 | 5.2 (5.2-5.3) | 7.8 (7.8-7.9) |
 
 200 tasks, 4 at a time, model latency 50 ms, 3 repetitions; mean, with (min-max) when the repetitions differ.
 
@@ -257,6 +261,117 @@ Worker A is frozen (SIGSTOP) inside its tool call; the tool holds 4 s; Polis lea
 * AutoGen: no shared task ownership or durable task store; an app behaves like the plain baseline.
 * CrewAI: no shared task ownership across processes; an app behaves like the plain baseline.
 * OpenAI Agents SDK: no shared task ownership or durable task store; an app behaves like the plain baseline.
+
+## What we changed in Polis, and why
+
+| Polis, full stack | first published run | old code, paired | new code, paired | change (paired) | this run (tables below) | change vs first run |
+|---|---|---|---|---|---|---|
+| agent run, median (ms) | 11.01 | 12.48 | 5.65 | 2.2x faster | 5.31 | 2.1x faster |
+| per extra step (ms) | 4.28 | 4.22 | 1.43 | 2.9x faster | 1.22 | 3.5x faster |
+| 10-tool run, median (ms) | 49.5 | 50.5 | 18.5 | 2.7x faster | 16.3 | 3.0x faster |
+| 1,000 agents at once (s) | 12.85 | 12.63 | 9.10 | 1.4x faster | 8.81 | 1.5x faster |
+| 5,000 agents at once (s) | 55.45 | 59.34 | 41.88 | 1.4x faster | 50.76 | 1.1x faster |
+| 10,000 agents at once (s) | 95.46 | 124.51 | 84.76 | 1.5x faster | 60.45 | 1.6x faster |
+| peak RSS, 10,000 agents (MB) | 564 | 618 | 672 | +9% | 673 | +19% |
+| fan-out K=100 (s) | 1.27 | 1.24 | 0.95 | 1.3x faster | 1.13 | 1.1x faster |
+| fan-out K=1,000 (s) | 18.38 | 16.77 | 8.11 | 2.1x faster | 9.76 | 1.9x faster |
+| crash: tasks done twice | 3.3 | 3.3 | 0.3 | -3.0 | 0.3 | -3.0 |
+| crash: restart to finish (s) | 3.4 | 3.5 | 3.4 | 1.0x faster | 3.7 | 1.1x slower |
+
+For reference, the core bundle alone (agent loop, session log, tools, no Polis bundle) takes 1.28 ms per agent run in this run.
+
+"Paired": the old code (commit 056dd5e, extracted with `git archive` into a scratch directory, same virtualenv) and the new code measured one after the other, measurement by measurement, at 2026-12-30 18:12:28 UTC (1-minute load average 1.2 at the start, 1.9 at the end), by `bench/harnesses/rerun_baseline.py`, each with its own benchmark worker. Other jobs share this machine and come and go, so the paired columns are the fair before/after; the first published run and this run each had their own share of that noise. "New" is the working tree, which also holds Engram engine changes made at the same time by another engineer (its group commit no longer delays a lone writer, among others); the changes listed below are the harness side.
+
+In the first published run Polis's full stack was slower than LangGraph,
+AutoGen and the Agents SDK on every timing, while doing more durable work
+per step than any of them. We profiled the default run path (cProfile, a
+wall-clock stack sampler, and `perf_counter` wrappers around every plugin
+hook, at 0 ms and 50 ms model latency, 1,000 to 10,000 agents) and asked
+of each cost whether the guarantee it pays for needs it. The guarantees
+stayed: every session event is in the OS before it is published, writes
+are fenced, identities are signed and durable before use, leases and the
+verifier gate are unchanged, and telemetry and the per-turn memory section
+produce the same output as before. Each change has a test in
+`tests/plugins/test_fast_paths.py`.
+
+* **Engram's per-turn context is reused until something the agent may read
+  changes.** It was rebuilt (a hybrid search over all of memory) on every
+  turn. The plugin now keeps change counters fed by Engram's change feed:
+  one for every scope agents may share, one per private agent scope, and it
+  also counts ttl expiries and feed overflow. A turn whose counters, query,
+  pushed records and scope chain match the last one gets the same text
+  without a search. This is most of the drop in the cost per extra step.
+* **The wide context search leaves out other agents' private scopes.** The
+  engine dropped records an agent may not read after scoring them; in a
+  swarm, other agents' private records are most of the index (each finished
+  agent leaves one), so every first turn scored thousands of records only
+  to throw them away, and they could crowd readable ones out of the
+  over-fetched candidates. The plugin now passes the readable scopes (its
+  own agent scope plus every shared scope the access policy lets it read).
+  With a capability that reaches other agents' scopes, or an open policy,
+  it searches everything as before.
+* **The end-of-run memory write no longer blocks the event loop.** The
+  episode each finished agent writes waited for Engram's group commit
+  (about 2 ms) on the loop thread, one agent after another. It now runs on
+  a writer thread; `run()` still returns only once it is committed, and
+  concurrent agents share commits.
+* **Identities are group-committed.** `identity_for` took one asyncio lock
+  and two fsync'd SQLite transactions per agent (about 11 ms under load), so
+  a fan-out of 1,000 subagents spent most of its time making identities one
+  at a time. Requests that arrive together are now made in one transaction
+  (a savepoint each, so one refused request does not undo the others), and
+  a batch of new subagents is written with a few multi-row statements; the
+  rows, keys and events are the same as one-by-one spawns (tested).
+* **The guard's per-step identity-budget check reads from memory.** It was
+  a SQLite read on the event loop before every step. The registry now
+  versions each identity's budget columns (bumped after commit by every
+  creation, spawn reservation, charge and retire in the process) and
+  re-reads the row when the version moved, or at least every 5 s for
+  changes made by another process.
+* **The session log stays one write per event, but cheaper.** With other
+  threads busy, `FileIO.write` (which releases the GIL) took about 0.5 ms
+  per 300-byte append instead of 1 us, waiting to get the GIL back. Small
+  appends now call libc `write()` through `ctypes.PyDLL`, which keeps the
+  GIL for the syscall (fsync mode and large lines use the old path). A new
+  session file is created with one `O_EXCL` open instead of a stat plus an
+  open; the handle cache is half the open-files limit instead of 128, so
+  thousands of concurrent sessions keep their handles; and the log line is
+  encoded without `dataclasses.asdict`'s deep copy. The bytes on disk are
+  the same.
+* **Telemetry encodes plain payloads once.** Each trace line walked its
+  payload in Python to cut long strings and mask secrets. Plain JSON that
+  needs neither is now encoded once and checked on its text (same output,
+  checked against the old code on random payloads), and session events
+  reuse the session log's encoding.
+* **Smaller ones.** Ids come from a pooled `os.urandom` (the same 48
+  random bits each; reset after `fork`); an unchanged system prompt is not
+  hashed again (`sha256` releases the GIL above 2 KiB); a workspace with no
+  `POLIS.md`/`AGENTS.md`/`CLAUDE.md` costs one directory stat per turn
+  instead of three.
+* **Crash recovery resumes transcripts.** `polis.run_task` (also used by
+  the orchestrator's workers) records each run's session in the task
+  journal, fenced; a worker that takes over a task copies the dead
+  holder's transcript into a new session and continues it, instead of
+  starting again. Work the verifier rejected is never resumed.
+
+Costs: peak memory at 10,000 agents is about 9% higher in the paired run.
+The session handle cache now keeps one open file per live session (about
+1 KB of Python objects each, plus the kernel's file entry) instead of
+reopening files, and agents progress faster, so more of them are in
+flight at once; the memory each finished agent leaves behind is the same
+as before (measured with `tracemalloc` at 2,000 agents: 30 KB per agent
+old, 31 KB new).
+
+What we did not change, and why: the Lex prompt section (another
+engineer's area) searches the GST definitions pack on a worker thread on
+every agent's first turn, about 2.4 ms of CPU per agent here, the largest
+single cost left; caching it per query and Lex version would remove most
+of it. Engram's engine (also another engineer's area) spends about 1 ms of
+CPU per finished agent on its episode record (hashing, signing, indexing).
+We kept one durable write per session event rather than deferring writes
+past the point where listeners see the event. Everything runs in one
+Python process, so all of this CPU is serialised by the GIL; more
+processes (the board server already supports them) is the way past it.
 
 ## Caveats
 
@@ -294,10 +409,14 @@ Worker A is frozen (SIGSTOP) inside its tool call; the tool holds 4 s; Polis lea
   version, and resuming such a thread gives the right answer without
   redoing the tool.
 * **Polis's restart time includes waiting for the dead process's leases**
-  (2 s here). Tasks a dead worker had started but not submitted are redone,
-  so their side effects can happen twice, as the table shows; Polis's task
-  journal can checkpoint work to avoid redoing it (polis.worker does), and
-  this job does not use it.
+  (2 s here). A task whose tool was still running when the process died
+  (its side effect written, its result not yet in the session log) is
+  still done twice: the successor sees a tool call without a result, gives
+  it an `interrupted` result, the scripted model answers with that, the
+  verifier rejects it and the task is redone. Only a tool that is
+  idempotent (or reports what it already did) can close that window; no
+  harness can from the outside. The first published run did not resume
+  transcripts at all and redid every in-flight task (3.3 per crash).
 * **The contention test starts all agents at the same instant**, the worst
   case for naive read-modify-write. With staggered arrivals fewer updates
   would be lost, but any overlap loses some.

@@ -42,7 +42,7 @@ import threading
 import time
 
 from .common import install_net_guard, offline_env, prompt_for
-from .proc import REPO, log, save
+from .proc import REPO, log, save, save_merged, selected
 
 HOLD_S = 4.0       # how long the tool holds in worker A (it is frozen inside it)
 LEASE_S = 1.0      # Polis lease TTL in this test
@@ -297,11 +297,15 @@ def run_plain() -> dict:
             "stale_result_accepted": final == a.get("answer")}
 
 
-def run(quick: bool) -> dict:
+def run(quick: bool, frameworks=None) -> dict:
     reps = 1 if quick else 3
     out = {"hold_s": HOLD_S, "lease_s": LEASE_S, "reps": reps, "results": {}}
-    for name, fn in (("polis", lambda: run_polis(True)), ("polis-nofence", lambda: run_polis(False)),
-                     ("langgraph", run_langgraph), ("plain", run_plain)):
+    systems = (("polis", lambda: run_polis(True)), ("polis-nofence", lambda: run_polis(False)),
+               ("langgraph", run_langgraph), ("plain", run_plain))
+    keep = set(selected([n for n, _ in systems], frameworks))
+    for name, fn in systems:
+        if name not in keep:
+            continue
         rows = []
         for rep in range(reps):
             log(f"zombie {name} rep {rep}")
@@ -317,7 +321,7 @@ def run(quick: bool) -> dict:
         "AutoGen": "no shared task ownership or durable task store; an app behaves like the plain baseline",
         "CrewAI": "no shared task ownership across processes; an app behaves like the plain baseline",
         "OpenAI Agents SDK": "no shared task ownership or durable task store; an app behaves like the plain baseline"}
-    save("zombie", out)
+    save_merged("zombie", out, frameworks)
     return out
 
 

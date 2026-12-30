@@ -1,7 +1,11 @@
 """Multi-agent context at scale: sweeps of polis.engram_swarm.
 
-Every point is one run of ``python -m polis.engram_swarm --json`` in its own
-process (so peak RSS and wall time are per run), with the seed recorded. The
+Every point is one run of :func:`polis.engram_swarm.run_experiment` in its own
+process (``python -m bench.memory.swarm_child``), so wall time and peak RSS
+are per run, with the seed recorded. Peak RSS is the child's own
+``VmHWM`` from ``/proc/self/status``; ``ru_maxrss`` (what engram_swarm
+reports as ``max_rss_mb``) is inherited from the parent across fork and exec
+on Linux, so it showed the driver's footprint for every point. The
 experiment itself (real harness agents on the Polis board, scripted
 policies, the conditions and the metrics) is documented in
 docs/ENGRAM_BENCH.md and polis/engram_swarm.py; this module only drives it
@@ -32,8 +36,8 @@ LABELS = {"engram": "Engram", "engram_no_push": "Engram, no push", "engram_chain
 
 
 def one(agents: int, budget: int = 1500, seed: int = 7, timeout: float = 1800.0) -> dict:
-    cmd = [sys.executable, "-m", "polis.engram_swarm", "--agents", str(agents), "--budget", str(budget),
-           "--seed", str(seed), "--json"]
+    cmd = [sys.executable, "-m", "bench.memory.swarm_child", "--agents", str(agents), "--budget", str(budget),
+           "--seed", str(seed)]
     load0 = load()
     t0 = time.perf_counter()
     p = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=timeout)
@@ -88,7 +92,10 @@ def summarise(runs: dict) -> dict:
                 "wall_s": rep["seconds"]["total"], "process_wall_s": rep["_process"]["wall_s"],
                 "agents_run": rep["agents_run"], "records_per_s": rep["records_per_s"],
                 "recall_latency_ms": rep["recall_latency_ms"], "cas_exact": rep["cas"]["exact"],
-                "board": rep["board"], "max_rss_mb": rep.get("max_rss_mb"),
+                "board": rep["board"], "peak_rss_mb": rep.get("peak_rss_mb"),
+                "rss_after_imports_mb": rep.get("rss_after_imports_mb"),
+                "ru_maxrss_mb_inherited": rep.get("max_rss_mb"),
+                "records_written": rep.get("records_written"),
                 "loadavg_after": rep["_process"].get("loadavg_after")}
     rows = [row(r) for r in runs.values()]
     by_agents = sorted((r for r in rows if r["budget"] == 1500 and r["seed"] == 7), key=lambda r: r["agents"])

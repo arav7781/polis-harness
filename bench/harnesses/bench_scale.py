@@ -12,15 +12,15 @@ from __future__ import annotations
 
 import argparse
 
-from .proc import log, run_worker, save
+from .proc import log, run_worker, save_merged, selected
 
 FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]
 
 
-def run(quick: bool, latency: float = 0.05) -> dict:
+def run(quick: bool, latency: float = 0.05, frameworks=None) -> dict:
     sizes = [10, 100, 1000] if quick else [10, 100, 1000, 5000, 10000]
     out = {"latency": latency, "sizes": sizes, "results": {}}
-    for fw in FRAMEWORKS:
+    for fw in selected(FRAMEWORKS, frameworks):
         rows, stopped = [], None
         for n in sizes:
             if stopped:
@@ -37,7 +37,7 @@ def run(quick: bool, latency: float = 0.05) -> dict:
             if r.get("ok"):
                 log(f"  {r['wall_s']:.2f}s, {r['runs_per_s']:.0f} runs/s, peak {r['peak_rss_mb']:.0f} MB")
         out["results"][fw] = rows
-    save("scale", out)
+    save_merged("scale", out, frameworks)
     return out
 
 

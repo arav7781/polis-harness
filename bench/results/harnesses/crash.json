@@ -11,26 +11,27 @@
     "tasks": 200,
     "conc": 4,
     "latency": 0.05,
-    "recovery": "board + leases (SQLite), lease_ttl 2 s",
-    "reference_s": 6.331993341445923,
-    "killed_after_s": 3.243269443511963,
+    "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
+    "reference_s": 7.5435872077941895,
+    "killed_after_s": 3.496792793273926,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.4233932495117188,
-    "total_with_crash_s": 6.666662693023682,
+    "restart_to_finish_s": 3.7307279109954834,
+    "total_with_crash_s": 7.227520704269409,
     "lost": 0,
-    "done_twice": 3,
+    "done_twice": 1,
     "max_times_done": 2,
     "never_done": 0,
     "wrong": 0,
     "correct": true,
     "restart_info": {
      "posted": 0,
-     "already_done": 97,
+     "already_done": 96,
      "runs": 103,
      "lost_lease": 0,
      "submit_rejected": 0,
-     "seconds": 3.2847096920013428
+     "resumed": 4,
+     "seconds": 3.563275098800659
     }
    },
    {
@@ -39,16 +40,16 @@
     "tasks": 200,
     "conc": 4,
     "latency": 0.05,
-    "recovery": "board + leases (SQLite), lease_ttl 2 s",
-    "reference_s": 6.379921913146973,
-    "killed_after_s": 3.1752970218658447,
+    "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
+    "reference_s": 7.748517036437988,
+    "killed_after_s": 3.4946444034576416,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.424164056777954,
-    "total_with_crash_s": 6.599461078643799,
+    "restart_to_finish_s": 3.7297027111053467,
+    "total_with_crash_s": 7.224347114562988,
     "lost": 0,
-    "done_twice": 4,
-    "max_times_done": 2,
+    "done_twice": 0,
+    "max_times_done": 1,
     "never_done": 0,
     "wrong": 0,
     "correct": true,
@@ -58,7 +59,8 @@
      "runs": 104,
      "lost_lease": 0,
      "submit_rejected": 0,
-     "seconds": 3.3066532611846924
+     "resumed": 4,
+     "seconds": 3.544842481613159
     }
    },
    {
@@ -67,16 +69,16 @@
     "tasks": 200,
     "conc": 4,
     "latency": 0.05,
-    "recovery": "board + leases (SQLite), lease_ttl 2 s",
-    "reference_s": 6.3826494216918945,
-    "killed_after_s": 3.1974806785583496,
+    "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
+    "reference_s": 7.494811058044434,
+    "killed_after_s": 3.4845550060272217,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.373789072036743,
-    "total_with_crash_s": 6.571269750595093,
+    "restart_to_finish_s": 3.6277856826782227,
+    "total_with_crash_s": 7.112340688705444,
     "lost": 0,
-    "done_twice": 3,
-    "max_times_done": 2,
+    "done_twice": 0,
+    "max_times_done": 1,
     "never_done": 0,
     "wrong": 0,
     "correct": true,
@@ -86,7 +88,8 @@
      "runs": 103,
      "lost_lease": 0,
      "submit_rejected": 0,
-     "seconds": 3.2452542781829834
+     "resumed": 4,
+     "seconds": 3.4869911670684814
     }
    }
   ],
@@ -98,12 +101,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
-    "reference_s": 6.729817152023315,
-    "killed_after_s": 3.5962178707122803,
+    "reference_s": 7.292050838470459,
+    "killed_after_s": 4.019211530685425,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.874770402908325,
-    "total_with_crash_s": 7.4709882736206055,
+    "restart_to_finish_s": 4.330688714981079,
+    "total_with_crash_s": 8.349900245666504,
     "lost": 0,
     "done_twice": 0,
     "max_times_done": 1,
@@ -114,7 +117,7 @@
      "skipped_done": 96,
      "resumed": 4,
      "started": 100,
-     "seconds": 3.61507511138916
+     "seconds": 4.004248142242432
     }
    },
    {
@@ -124,12 +127,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
-    "reference_s": 6.684243679046631,
-    "killed_after_s": 3.586718797683716,
+    "reference_s": 7.3412926197052,
+    "killed_after_s": 3.6725735664367676,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.8761351108551025,
-    "total_with_crash_s": 7.462853908538818,
+    "restart_to_finish_s": 4.280160665512085,
+    "total_with_crash_s": 7.9527342319488525,
     "lost": 0,
     "done_twice": 0,
     "max_times_done": 1,
@@ -137,10 +140,10 @@
     "wrong": 0,
     "correct": true,
     "restart_info": {
-     "skipped_done": 97,
+     "skipped_done": 96,
      "resumed": 4,
-     "started": 99,
-     "seconds": 3.626567840576172
+     "started": 100,
+     "seconds": 3.98185658454895
     }
    },
    {
@@ -150,12 +153,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
-    "reference_s": 6.6341564655303955,
-    "killed_after_s": 3.5950889587402344,
+    "reference_s": 6.989747524261475,
+    "killed_after_s": 3.719970703125,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.975745439529419,
-    "total_with_crash_s": 7.570834398269653,
+    "restart_to_finish_s": 4.078997611999512,
+    "total_with_crash_s": 7.798968315124512,
     "lost": 0,
     "done_twice": 0,
     "max_times_done": 1,
@@ -166,7 +169,7 @@
      "skipped_done": 97,
      "resumed": 4,
      "started": 99,
-     "seconds": 3.749110221862793
+     "seconds": 3.7730116844177246
     }
    }
   ],
@@ -178,12 +181,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
-    "reference_s": 5.732534885406494,
-    "killed_after_s": 2.9132566452026367,
+    "reference_s": 5.838598966598511,
+    "killed_after_s": 2.958857774734497,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 5.728285551071167,
-    "total_with_crash_s": 8.641542196273804,
+    "restart_to_finish_s": 5.78824782371521,
+    "total_with_crash_s": 8.747105598449707,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -192,7 +195,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 5.560635328292847
+     "seconds": 5.617201328277588
     }
    },
    {
@@ -202,12 +205,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
-    "reference_s": 5.730360507965088,
-    "killed_after_s": 2.92474365234375,
+    "reference_s": 5.789596319198608,
+    "killed_after_s": 2.9545886516571045,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 5.729595899581909,
-    "total_with_crash_s": 8.65433955192566,
+    "restart_to_finish_s": 5.7877185344696045,
+    "total_with_crash_s": 8.742307186126709,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -216,7 +219,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 5.56531286239624
+     "seconds": 5.5976338386535645
     }
    },
    {
@@ -226,12 +229,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
-    "reference_s": 5.732966899871826,
-    "killed_after_s": 2.9254236221313477,
+    "reference_s": 5.839026689529419,
+    "killed_after_s": 2.974024772644043,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 5.7325568199157715,
-    "total_with_crash_s": 8.65798044204712,
+    "restart_to_finish_s": 5.787967205047607,
+    "total_with_crash_s": 8.76199197769165,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -240,7 +243,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 5.561623811721802
+     "seconds": 5.620575904846191
     }
    }
   ],
@@ -252,12 +255,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
-    "reference_s": 9.088668823242188,
-    "killed_after_s": 5.06011962890625,
+    "reference_s": 9.744009971618652,
+    "killed_after_s": 6.121988534927368,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 9.090077877044678,
-    "total_with_crash_s": 14.150197505950928,
+    "restart_to_finish_s": 10.44689416885376,
+    "total_with_crash_s": 16.568882703781128,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -266,7 +269,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 8.777857303619385
+     "seconds": 10.022207260131836
     }
    },
    {
@@ -276,12 +279,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
-    "reference_s": 8.888162851333618,
-    "killed_after_s": 5.447387218475342,
+    "reference_s": 10.14429783821106,
+    "killed_after_s": 5.1471803188323975,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 9.491521835327148,
-    "total_with_crash_s": 14.93890905380249,
+    "restart_to_finish_s": 10.145386934280396,
+    "total_with_crash_s": 15.292567253112793,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -290,7 +293,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 9.116448163986206
+     "seconds": 9.742797374725342
     }
    },
    {
@@ -300,12 +303,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
-    "reference_s": 9.089709520339966,
-    "killed_after_s": 5.813675880432129,
+    "reference_s": 10.248342752456665,
+    "killed_after_s": 5.75454306602478,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 9.340746879577637,
-    "total_with_crash_s": 15.154422760009766,
+    "restart_to_finish_s": 10.148597955703735,
+    "total_with_crash_s": 15.903141021728516,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -314,7 +317,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 8.960657358169556
+     "seconds": 9.694527626037598
     }
    }
   ],
@@ -326,12 +329,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none built in for a job (Sessions keep conversation history): rerun",
-    "reference_s": 7.8435351848602295,
-    "killed_after_s": 4.385956525802612,
+    "reference_s": 8.042778730392456,
+    "killed_after_s": 4.63787841796875,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 7.994886875152588,
-    "total_with_crash_s": 12.3808434009552,
+    "restart_to_finish_s": 8.043880462646484,
+    "total_with_crash_s": 12.681758880615234,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -340,7 +343,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 7.467138290405273
+     "seconds": 7.512466907501221
     }
    },
    {
@@ -350,12 +353,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none built in for a job (Sessions keep conversation history): rerun",
-    "reference_s": 8.750925302505493,
-    "killed_after_s": 5.236066818237305,
+    "reference_s": 7.741672515869141,
+    "killed_after_s": 4.456496238708496,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 8.149594783782959,
-    "total_with_crash_s": 13.385661602020264,
+    "restart_to_finish_s": 7.8952178955078125,
+    "total_with_crash_s": 12.351714134216309,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -364,7 +367,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 7.568234205245972
+     "seconds": 7.316848516464233
     }
    },
    {
@@ -374,12 +377,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none built in for a job (Sessions keep conversation history): rerun",
-    "reference_s": 8.048864603042603,
-    "killed_after_s": 4.450883388519287,
+    "reference_s": 8.095522403717041,
+    "killed_after_s": 6.314779996871948,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 7.847338438034058,
-    "total_with_crash_s": 12.298221826553345,
+    "restart_to_finish_s": 7.742964744567871,
+    "total_with_crash_s": 14.05774474143982,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -388,7 +391,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 7.3046042919158936
+     "seconds": 7.249919891357422
     }
    }
   ],
@@ -400,12 +403,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none: rerun",
-    "reference_s": 5.2890565395355225,
-    "killed_after_s": 2.592665672302246,
+    "reference_s": 5.233502149581909,
+    "killed_after_s": 2.5842368602752686,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 5.290932655334473,
-    "total_with_crash_s": 7.883598327636719,
+    "restart_to_finish_s": 5.232958555221558,
+    "total_with_crash_s": 7.817195415496826,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -414,7 +417,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 5.112440586090088
+     "seconds": 5.104633808135986
     }
    },
    {
@@ -424,12 +427,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none: rerun",
-    "reference_s": 5.238839626312256,
-    "killed_after_s": 2.6249165534973145,
+    "reference_s": 5.233788967132568,
+    "killed_after_s": 2.617388963699341,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 5.237457036972046,
-    "total_with_crash_s": 7.86237359046936,
+    "restart_to_finish_s": 5.282219648361206,
+    "total_with_crash_s": 7.899608612060547,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -438,7 +441,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 5.120978832244873
+     "seconds": 5.1575915813446045
     }
    },
    {
@@ -448,12 +451,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none: rerun",
-    "reference_s": 5.239190101623535,
-    "killed_after_s": 2.612438917160034,
+    "reference_s": 5.283843040466309,
+    "killed_after_s": 2.587862253189087,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 5.237619638442993,
-    "total_with_crash_s": 7.850058555603027,
+    "restart_to_finish_s": 5.231154918670654,
+    "total_with_crash_s": 7.819017171859741,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -462,7 +465,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 5.110422134399414
+     "seconds": 5.112565040588379
     }
    }
   ]

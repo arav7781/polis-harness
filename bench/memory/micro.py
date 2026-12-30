@@ -86,12 +86,33 @@ def _writer_text(t: int, j: int) -> str:
             f"against the purchase order and filed")
 
 
-def write_point(threads: int, durability: str, total: int, index: bool, shards: int = 16) -> dict:
+class SlowFsyncBackend:
+    """A LocalBackend whose WAL fsync takes ``extra_ms`` longer (a sleep, which
+    releases the GIL like a real fsync): a stand-in for a disk without a
+    write cache or a network volume, where an fsync costs milliseconds. Made
+    lazily so importing this module needs no polis import."""
+
+    def __new__(cls, root: str, extra_ms: float = 2.0):
+        from polis.engram.storage import LocalBackend
+
+        class _Slow(LocalBackend):
+            def sync(self, name):
+                if name.endswith("wal.log"):
+                    time.sleep(extra_ms / 1000.0)
+                super().sync(name)
+        return _Slow(root)
+
+
+def write_point(threads: int, durability: str, total: int, index: bool, shards: int = 16,
+                fsync_extra_ms: float = 0.0, one_scope: bool = False) -> dict:
     from polis.engram import Actor, Engram
     from polis.engram.index import MemoryIndex
-    from polis.engram.storage import open_store
+    from polis.engram.storage import ShardedLogStore, open_store
     with tempfile.TemporaryDirectory(prefix="polis-membench-w-") as d:
-        store = open_store(d, shards=shards, durability=durability)
+        if fsync_extra_ms:
+            store = ShardedLogStore(SlowFsyncBackend(d, fsync_extra_ms), shards=shards, durability=durability)
+        else:
+            store = open_store(d, shards=shards, durability=durability)
         eng = Engram(store, index=MemoryIndex() if index else None)
         per = max(1, total // threads)
         actors = [Actor(agent_id=f"w{t}") for t in range(threads)]
@@ -100,7 +121,7 @@ def write_point(threads: int, durability: str, total: int, index: bool, shards: 
 
         def work(t: int) -> None:
             a = actors[t]
-            scope = f"agent:w{t}"
+            scope = "team:hot" if one_scope else f"agent:w{t}"
             start.wait()
             try:
                 for j in range(per):
@@ -124,7 +145,7 @@ def write_point(threads: int, durability: str, total: int, index: bool, shards: 
     return {"threads": threads, "durability": durability, "index": index, "records": n, "seconds": round(dt, 3),
             "loadavg_after": load(),
             "records_per_s": round(n / dt, 1), "fsyncs": st["fsyncs"], "wal_syncs": st["wal_syncs"],
-            "shards": shards}
+            "shards": shards, "fsync_extra_ms": fsync_extra_ms, "one_scope": one_scope}
 
 
 def write_sweep(quick: bool) -> list[dict]:
@@ -141,6 +162,22 @@ def write_sweep(quick: bool) -> list[dict]:
                 total = max(total, th)
                 r = write_point(th, dur, total, index)
                 log(f"micro write: index={index} {dur:5s} threads={th:3d}: {r['records_per_s']:,.0f} rec/s")
+                out.append(r)
+    return out
+
+
+def slow_disk_sweep(quick: bool, extra_ms: float = 2.0) -> list[dict]:
+    """The full engine on a simulated slow disk (every WAL fsync +2 ms): where
+    group commit is supposed to pay off."""
+    out = []
+    for one in (True, False):
+        for dur in ("group", "sync"):
+            for th in (1, 8, 64, 256):
+                total = 400 if quick else (1000 if th == 1 else 6000)
+                r = write_point(th, dur, max(total, th), True, fsync_extra_ms=extra_ms, one_scope=one)
+                log(f"micro slow disk (+{extra_ms} ms fsync, {'one hot scope' if one else 'a scope per thread'}): "
+                    f"{dur:5s} threads={th:3d}: {r['records_per_s']:,.0f} rec/s, "
+                    f"{r['wal_syncs'] / r['records']:.3f} fsyncs per record")
                 out.append(r)
     return out
 
@@ -341,6 +378,120 @@ def recovery_point(n: int) -> dict:
             "child_acked": p.stdout.strip(), "loadavg_after": load()}
 
 
+COLD_CHILD_FLAG = "--cold-tail-child"
+
+
+def _cold_tail_child(path: str, start: int, n: int) -> None:
+    """Open the engine (index snapshot present), write ``n`` more records with
+    the index on, then crash: no close, so no new snapshot."""
+    from polis.engram import Actor, Engram
+    eng = Engram.open(path, shards=16, durability="none", snapshot_every=0)
+    corpus = Corpus(seed=11)
+    actor = Actor(agent_id="tail")
+    for i in range(start, start + n):
+        scope, text, ents = corpus.record(i)
+        eng.remember(actor, scope, "episodic", text, entities=ents)
+    eng.store.sync()
+    sys.stdout.write(f"tail {n} from {eng.open_info.get('index')}\n")
+    sys.stdout.flush()
+    os._exit(0)
+
+
+def _probe(eng, qs) -> list:
+    from polis.engram import Actor, Query
+    a = Actor(agent_id="probe")
+    return [[h.record.id for h in eng.search(a, Query(text=q, scopes=[sc], k=10))] for sc, q in qs]
+
+
+def cold_start_point(n: int, tail_frac: float = 0.05, check_state: bool = False) -> dict:
+    """Reopen time of a store with ``n`` records: full re-index (no snapshot) vs
+    the index snapshot written at close, and snapshot + a crash's tail."""
+    import shutil
+    from polis.engram import Actor, Engram
+    from polis.engram.engine import SNAPSHOT_NAME
+    from polis.engram.storage import open_store
+    with tempfile.TemporaryDirectory(prefix="polis-membench-o-") as root:
+        d = os.path.join(root, "store")
+        store = open_store(d, shards=16, durability="none")
+        eng = Engram(store, index=None)
+        corpus = Corpus()
+        actor = Actor(agent_id="bench")
+        recs = []
+        for i in range(n):
+            scope, text, ents = corpus.record(i)
+            recs.append((scope, text))
+            eng.remember(actor, scope, "episodic", text, entities=ents)
+        eng.close()
+        rng = random.Random(n)
+        qs = []
+        for _ in range(50):
+            scope, text = recs[rng.randrange(n)]
+            ws = text.split()[:-2]
+            qs.append((scope, " ".join(rng.sample(ws, min(5, len(ws))))))
+        # 1. cold: no snapshot, the whole log is re-indexed (this open also builds the snapshot at close)
+        t0 = time.perf_counter()
+        eng = Engram.open(d, shards=16, durability="none", snapshot_every=0)
+        t_cold = time.perf_counter() - t0
+        info_cold = dict(eng.open_info)
+        res_cold = _probe(eng, qs)
+        state_cold = eng.index.canonical_state() if check_state else None
+        t0 = time.perf_counter()
+        eng.close()
+        t_close = time.perf_counter() - t0
+        snap_mb = os.path.getsize(os.path.join(d, SNAPSHOT_NAME)) / 1e6
+        # 2. warm: the snapshot, no tail
+        t0 = time.perf_counter()
+        eng = Engram.open(d, shards=16, durability="none", snapshot_every=0)
+        t_warm = time.perf_counter() - t0
+        info_warm = dict(eng.open_info)
+        same_results = _probe(eng, qs) == res_cold
+        same_state = (eng.index.canonical_state() == state_cold) if check_state else None
+        eng.store.close()
+        # 3. a crash after more writes: snapshot + tail
+        tail = max(1, int(n * tail_frac))
+        p = subprocess.run([sys.executable, "-m", "bench.memory.micro", COLD_CHILD_FLAG, d, str(n), str(tail)],
+                           cwd=REPO, capture_output=True, text=True, timeout=1800)
+        if p.returncode != 0:
+            raise RuntimeError(f"cold-start tail child failed: {p.stderr[-2000:]}")
+        crashed = os.path.join(root, "reindex")
+        shutil.copytree(d, crashed)
+        t0 = time.perf_counter()
+        eng = Engram.open(d, shards=16, durability="none", snapshot_every=0)
+        t_tail = time.perf_counter() - t0
+        info_tail = dict(eng.open_info)
+        res_tail = _probe(eng, qs)
+        state_tail = eng.index.canonical_state() if check_state else None
+        eng.store.close()
+        os.remove(os.path.join(crashed, SNAPSHOT_NAME))
+        t0 = time.perf_counter()
+        eng = Engram.open(crashed, shards=16, durability="none", snapshot_every=0)
+        t_tail_cold = time.perf_counter() - t0
+        tail_same_results = _probe(eng, qs) == res_tail
+        tail_same_state = (eng.index.canonical_state() == state_tail) if check_state else None
+        eng.store.close()
+    return {"records": n, "tail_records": tail, "snapshot_mb": round(snap_mb, 1),
+            "reindex_open_s": round(t_cold, 2), "snapshot_open_s": round(t_warm, 2),
+            "snapshot_tail_open_s": round(t_tail, 2), "reindex_tail_open_s": round(t_tail_cold, 2),
+            "close_with_snapshot_s": round(t_close, 2), "catalog_s": info_warm.get("catalog_s"),
+            "snapshot_index_s": info_warm.get("index_s"), "reindex_index_s": info_cold.get("index_s"),
+            "same_search_results": same_results, "tail_same_search_results": tail_same_results,
+            "same_index_state": same_state, "tail_same_index_state": tail_same_state,
+            "open_info": {"reindex": info_cold, "snapshot": info_warm, "snapshot_tail": info_tail},
+            "child": p.stdout.strip(), "loadavg_after": load()}
+
+
+def cold_start_sweep(quick: bool) -> list[dict]:
+    out = []
+    for n in ((2000, 10000) if quick else (10000, 50000, 100000, 200000)):
+        r = cold_start_point(n, check_state=n <= 50000)
+        log(f"micro cold start: {n} records: re-index {r['reindex_open_s']}s, snapshot {r['snapshot_open_s']}s, "
+            f"snapshot + {r['tail_records']} tail {r['snapshot_tail_open_s']}s (re-index {r['reindex_tail_open_s']}s); "
+            f"same results {r['same_search_results']}/{r['tail_same_search_results']}, "
+            f"same state {r['same_index_state']}/{r['tail_same_index_state']}")
+        out.append(r)
+    return out
+
+
 def recovery_sweep(quick: bool) -> list[dict]:
     out = []
     for n in ((1000, 10000) if quick else (1000, 10000, 50000, 100000, 200000)):
@@ -352,7 +503,7 @@ def recovery_sweep(quick: bool) -> list[dict]:
 
 
 def run(quick: bool = False, out_name: str = "micro.json", parts: Optional[set] = None) -> dict:
-    full = {"write", "rawstore", "latency", "recovery"}
+    full = {"write", "slowdisk", "rawstore", "latency", "recovery", "coldstart"}
     parts = parts or full
     rep: dict = {"quick": quick, **stamp()}
     if parts != full:                       # a partial re-run keeps the other parts' results
@@ -363,6 +514,9 @@ def run(quick: bool = False, out_name: str = "micro.json", parts: Optional[set] 
     if "write" in parts:
         rep["write_throughput"] = write_sweep(quick)
         write_json(out_name, rep)
+    if "slowdisk" in parts:
+        rep["slow_disk"] = slow_disk_sweep(quick)
+        write_json(out_name, rep)
     if "rawstore" in parts:
         rep["raw_store"] = raw_store_sweep(quick)
         write_json(out_name, rep)
@@ -371,6 +525,9 @@ def run(quick: bool = False, out_name: str = "micro.json", parts: Optional[set] 
         write_json(out_name, rep)
     if "recovery" in parts:
         rep["crash_recovery"] = recovery_sweep(quick)
+        write_json(out_name, rep)
+    if "coldstart" in parts:
+        rep["cold_start"] = cold_start_sweep(quick)
     write_json(out_name, rep)
     return rep
 
@@ -378,6 +535,8 @@ def run(quick: bool = False, out_name: str = "micro.json", parts: Optional[set] 
 if __name__ == "__main__":
     if len(sys.argv) >= 4 and sys.argv[1] == CHILD_FLAG:
         _crash_child(sys.argv[2], int(sys.argv[3]))
+    if len(sys.argv) >= 5 and sys.argv[1] == COLD_CHILD_FLAG:
+        _cold_tail_child(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
     only = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")), None)
     q = "--quick" in sys.argv
     run(quick=q, parts=set(only.split(",")) if only else None, out_name="micro_quick.json" if q else "micro.json")

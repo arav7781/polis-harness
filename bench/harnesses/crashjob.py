@@ -14,8 +14,11 @@ framework offers:
 * polis: the Polis board (SQLite in D/.polis) with leases. Tasks are posted
   once with fixed ids; each of ``conc`` workers has a Polis identity, claims
   a task (lease, fencing number), runs a Polis agent under ``keep_alive``
-  heartbeats, and submits; a verifier loop settles submissions. After a
-  crash the dead process's leases expire (lease_ttl) and are reclaimed.
+  heartbeats with ``polis.run_task`` (the run's session id goes into the
+  task journal), and submits; a verifier loop settles submissions. After a
+  crash the dead process's leases expire (lease_ttl) and are reclaimed; the
+  new holder continues the dead holder's transcript from the durable session
+  log, so a tool whose result was logged is not run again.
 * langgraph: ``create_react_agent`` with a durable checkpointer
   (lg_filesaver.FileLogSaver), one thread per task. On start each thread is
   inspected: finished -> skipped, interrupted -> resumed with
@@ -102,7 +105,7 @@ async def polis_job(d: str, tasks: list[str], conc: int, latency: float) -> dict
                     break
                 await asyncio.sleep(0.05)
 
-        stats = {"runs": 0, "lost_lease": 0, "submit_rejected": 0}
+        stats = {"runs": 0, "lost_lease": 0, "submit_rejected": 0, "resumed": 0}
 
         async def worker(w: int):
             shell = ctx.agents.create(AgentSpec(name="job-worker"), session=ctx.sessions.create(meta={}))
@@ -114,10 +117,14 @@ async def polis_job(d: str, tasks: list[str], conc: int, latency: float) -> dict
                     continue
                 task = lease.payload["task"] if isinstance(lease.payload, dict) else lease.payload
                 async with polis.keep_alive(ident, lease) as ka:
-                    ses = ctx.sessions.create(meta={"task": task})
-                    agent = ctx.agents.create(spec, session=ses, workspace=d)
-                    res = await agent.run(prompt_for(task))
+                    # run_task records the run's session in the task journal and,
+                    # when an earlier holder died mid-task, continues its transcript
+                    # (a tool whose result was logged is not called again)
+                    res = await polis.run_task(ctx.agents, ctx.sessions, ident, lease, spec, prompt_for(task),
+                                               workspace=d)
                     stats["runs"] += 1
+                    stats["resumed"] += bool(res.session_id and ctx.sessions.open(res.session_id).meta
+                                             .get("resumed_from"))
                     if ka.lost:
                         stats["lost_lease"] += 1
                         continue

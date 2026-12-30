@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from .common import read_json
 
-LOCOMO_ORDER = ("engram", "engram_no_entities", "engram_lexical", "engram_vector", "bm25", "recency", "random")
+LOCOMO_ORDER = ("engram", "engram_prev", "engram_no_entities", "engram_lexical", "engram_vector", "bm25", "recency",
+                "random")
 
 
 def f(x, d=3):
@@ -36,7 +37,7 @@ def locomo(r: dict) -> list[str]:
     for c, v in r["by_category"].items():
         out.append(f"| {c} | {v['n_questions']} | " + " | ".join(f(v["rank"][s]["r@10"]) for s in LOCOMO_ORDER)
                    + " |")
-    bo = ("engram", "engram_digests", "engram_no_entities", "engram_rank_plain_pack", "engram_lexical",
+    bo = ("engram", "engram_digests", "engram_prev", "engram_no_entities", "engram_rank_plain_pack", "engram_lexical",
           "engram_vector", "bm25", "recency", "random")
     out += ["", "Evidence inside a fixed context budget (share of evidence turns in the packed context; in "
             "brackets: share of questions with all their evidence in context):", "",
@@ -49,6 +50,18 @@ def locomo(r: dict) -> list[str]:
             "|---|---|---|"]
     for c, v in r["by_category"].items():
         out.append(f"| {c} | {f(v['budget']['2000']['engram'])} | {f(v['budget']['2000']['bm25'])} |")
+    sp = r.get("splits")
+    if sp:
+        out += ["", f"Held-out split (the {10 - len(sp['tune_conversations'])} conversations not used for tuning) "
+                f"vs tune split ({', '.join(sp['tune_conversations'])}):", "",
+                "| split | system | answerable R@10 | MRR | adversarial R@10 | 1,000 tok | 4,000 tok |",
+                "|---|---|---|---|---|---|---|"]
+        for name in ("heldout", "tune"):
+            a, v = sp[f"{name}_answerable"], sp[f"{name}_adversarial"]
+            for s_ in ("engram", "engram_prev", "bm25"):
+                out.append(f"| {name} ({a['n_questions']} q) | {L[s_]} | {f(a['rank'][s_]['r@10'])} | "
+                           f"{f(a['rank'][s_]['mrr'])} | {f(v['rank'][s_]['r@10'])} | "
+                           f"{f(a['budget']['1000'][s_])} | {f(a['budget']['4000'][s_])} |")
     lat = r["latency_ms"]
     out += ["", "| latency (ms) | p50 | p95 |", "|---|---|---|"]
     for k, v in lat.items():
@@ -81,6 +94,7 @@ def swarm(r: dict) -> list[str]:
             ("auto-context latency p50 / p95 (ms)",
              lambda x: f"{x['recall_latency_ms']['p50']} / {x['recall_latency_ms']['p95']}"),
             ("CAS counter exact", lambda x: str(x["cas_exact"])),
+            ("peak RSS (MB, VmHWM)", lambda x: f"{x['peak_rss_mb']:,.0f}" if x.get("peak_rss_mb") else "-"),
             ("board done / failed / lost leases",
              lambda x: f"{x['board'].get('done')} / {x['board'].get('failed')} / {x['board'].get('lost_leases')}")]
     for name, fn in rows:
@@ -149,6 +163,27 @@ def micro(r: dict) -> list[str]:
                        f"{x['search_all_k10']['p95_ms']} | {x['search_scope_k10']['p50_ms']} / "
                        f"{x['search_scope_k10']['p95_ms']} | {x['recall_1500']['p50_ms']} / "
                        f"{x['recall_1500']['p95_ms']} |")
+    sd = r.get("slow_disk") or []
+    if sd:
+        ths = sorted({x["threads"] for x in sd})
+        out += ["", f"Full engine, every WAL fsync +{sd[0].get('fsync_extra_ms')} ms (records/s, fsyncs per record):",
+                "", "| durability | " + " | ".join(f"{t} thr" for t in ths) + " |", "|---|" + "---|" * len(ths)]
+        for d in ("group", "sync"):
+            cells = []
+            for t in ths:
+                x = next((x for x in sd if x["durability"] == d and x["threads"] == t), None)
+                cells.append("-" if x is None else f"{x['records_per_s']:,.0f} ({x['wal_syncs'] / x['records']:.2f})")
+            out.append(f"| {d} | " + " | ".join(cells) + " |")
+    cs = r.get("cold_start") or []
+    if cs:
+        out += ["", "| records | snapshot (MB) | full re-index open (s) | snapshot open (s) | snapshot + 5% tail (s) | "
+                "re-index of the same (s) | close incl. snapshot (s) | results equal | index state equal |",
+                "|---|---|---|---|---|---|---|---|---|"]
+        for x in cs:
+            st = "-" if x["same_index_state"] is None else f"{x['same_index_state']} / {x['tail_same_index_state']}"
+            out.append(f"| {x['records']:,} | {x['snapshot_mb']} | {x['reindex_open_s']} | {x['snapshot_open_s']} | "
+                       f"{x['snapshot_tail_open_s']} | {x['reindex_tail_open_s']} | {x['close_with_snapshot_s']} | "
+                       f"{x['same_search_results']} / {x['tail_same_search_results']} | {st} |")
     cr = r.get("crash_recovery") or []
     if cr:
         out += ["", "| records | WAL (MB) | log recovery (s) | replay MB/s | Engram.open (s) | recovered | "

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 
-from .proc import log, run_worker, save
+from .proc import log, run_worker, save_merged, selected
 
 #: framework -> [(mode, sizes it runs at)]; None = every size
 MODES = {
@@ -27,10 +27,11 @@ MODES = {
 NAIVE = {"naive"}
 
 
-def run(quick: bool, latency: float = 0.01) -> dict:
+def run(quick: bool, latency: float = 0.01, frameworks=None) -> dict:
     sizes = [100] if quick else [100, 1000]
     out = {"latency": latency, "sizes": sizes, "results": {}}
-    for fw, modes in MODES.items():
+    for fw in selected(MODES, frameworks):
+        modes = MODES[fw]
         rows = []
         for mode, only in modes:
             for n in sizes:
@@ -45,7 +46,7 @@ def run(quick: bool, latency: float = 0.01) -> dict:
                 log(f"  counter={r.get('counter')} lost={r.get('lost_counter')} rejected={r.get('rejected')} "
                     f"{r.get('error') or ''}")
         out["results"][fw] = rows
-    save("contention", out)
+    save_merged("contention", out, frameworks)
     return out
 
 

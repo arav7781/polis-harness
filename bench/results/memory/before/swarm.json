@@ -1,0 +1,2985 @@
+{
+ "quick": false,
+ "runs": {
+  "n100_b1500_s7": {
+   "agents": 100,
+   "questions": 20,
+   "k": 8,
+   "teams": 2,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 160,
+     "stale_n": 24,
+     "wrong_n": 11,
+     "answered": 20,
+     "context_tokens_avg": 1330.8
+    },
+    "engram_no_push": {
+     "coverage": 0.9688,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.9688,
+     "needed": 160,
+     "stale_n": 24,
+     "wrong_n": 11,
+     "answered": 20,
+     "context_tokens_avg": 1280.2
+    },
+    "engram_chain": {
+     "coverage": 0.1625,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.1625,
+     "needed": 160,
+     "stale_n": 24,
+     "wrong_n": 11,
+     "answered": 20,
+     "context_tokens_avg": 1363.0
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 160,
+     "stale_n": 24,
+     "wrong_n": 11,
+     "answered": 20,
+     "context_tokens_avg": 1339.0
+    },
+    "flat": {
+     "coverage": 0.8812,
+     "stale_rate": 0.7917,
+     "wrong_rate": 1.0,
+     "accuracy": 0.8125,
+     "needed": 160,
+     "stale_n": 24,
+     "wrong_n": 11,
+     "answered": 20,
+     "context_tokens_avg": 1446.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.85,
+     "needed": 160,
+     "stale_n": 24,
+     "wrong_n": 11,
+     "answered": 20,
+     "context_tokens_avg": 1404.8
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 160,
+     "stale_n": 24,
+     "wrong_n": 11,
+     "answered": 20,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 100,
+   "facts": 93,
+   "corrected": 5,
+   "disputed": 2,
+   "agents_run": 280,
+   "peak_in_flight": 140,
+   "peak_by_phase": {
+    "register": 40,
+    "write": 16,
+    "answer": 140
+   },
+   "statuses": {
+    "completed": 280
+   },
+   "board": {
+    "done": 98,
+    "failed": 2,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 0.25,
+    "write": 3.33,
+    "consolidate": 0.58,
+    "answer": 1.03,
+    "total": 5.19
+   },
+   "agents_per_s": 54.0,
+   "records_written": 409,
+   "records_per_s": 123.0,
+   "digests_written": 146,
+   "digest_records": 146,
+   "records_total": 595,
+   "recall_latency_ms": {
+    "p50": 4.914,
+    "p95": 8.098,
+    "n": 80
+   },
+   "cas": {
+    "increments": 5,
+    "final": 5,
+    "versions": 5,
+    "sequential": true,
+    "conflicts": 8,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 145,
+    "outcomes": 99,
+    "interests": 320
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "100",
+     "--budget",
+     "1500",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 5.52
+   }
+  },
+  "n500_b1500_s7": {
+   "agents": 500,
+   "questions": 25,
+   "k": 8,
+   "teams": 2,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 200,
+     "stale_n": 31,
+     "wrong_n": 30,
+     "answered": 25,
+     "context_tokens_avg": 1376.2
+    },
+    "engram_no_push": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 200,
+     "stale_n": 31,
+     "wrong_n": 30,
+     "answered": 25,
+     "context_tokens_avg": 1326.0
+    },
+    "engram_chain": {
+     "coverage": 0.045,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.045,
+     "needed": 200,
+     "stale_n": 31,
+     "wrong_n": 30,
+     "answered": 25,
+     "context_tokens_avg": 1456.0
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 200,
+     "stale_n": 31,
+     "wrong_n": 30,
+     "answered": 25,
+     "context_tokens_avg": 1391.5
+    },
+    "flat": {
+     "coverage": 0.235,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.2,
+     "accuracy": 0.235,
+     "needed": 200,
+     "stale_n": 31,
+     "wrong_n": 30,
+     "answered": 25,
+     "context_tokens_avg": 1442.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.775,
+     "needed": 200,
+     "stale_n": 31,
+     "wrong_n": 30,
+     "answered": 25,
+     "context_tokens_avg": 1443.1
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 200,
+     "stale_n": 31,
+     "wrong_n": 30,
+     "answered": 25,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 500,
+   "facts": 465,
+   "corrected": 25,
+   "disputed": 10,
+   "agents_run": 725,
+   "peak_in_flight": 175,
+   "peak_by_phase": {
+    "register": 50,
+    "write": 39,
+    "answer": 175
+   },
+   "statuses": {
+    "completed": 725
+   },
+   "board": {
+    "done": 490,
+    "failed": 10,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 0.31,
+    "write": 18.64,
+    "consolidate": 2.51,
+    "answer": 1.88,
+    "total": 23.34
+   },
+   "agents_per_s": 31.1,
+   "records_written": 2050,
+   "records_per_s": 110.0,
+   "digests_written": 556,
+   "digest_records": 556,
+   "records_total": 2656,
+   "recall_latency_ms": {
+    "p50": 9.278,
+    "p95": 13.421,
+    "n": 100
+   },
+   "cas": {
+    "increments": 25,
+    "final": 25,
+    "versions": 25,
+    "sequential": true,
+    "conflicts": 111,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 575,
+    "outcomes": 500,
+    "interests": 400
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "500",
+     "--budget",
+     "1500",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 23.78
+   }
+  },
+  "n1000_b1500_s7": {
+   "agents": 1000,
+   "questions": 50,
+   "k": 8,
+   "teams": 4,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 400,
+     "stale_n": 62,
+     "wrong_n": 56,
+     "answered": 50,
+     "context_tokens_avg": 1382.2
+    },
+    "engram_no_push": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 400,
+     "stale_n": 62,
+     "wrong_n": 56,
+     "answered": 50,
+     "context_tokens_avg": 1333.7
+    },
+    "engram_chain": {
+     "coverage": 0.02,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.4107,
+     "accuracy": 0.02,
+     "needed": 400,
+     "stale_n": 62,
+     "wrong_n": 56,
+     "answered": 50,
+     "context_tokens_avg": 1448.1
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 400,
+     "stale_n": 62,
+     "wrong_n": 56,
+     "answered": 50,
+     "context_tokens_avg": 1395.3
+    },
+    "flat": {
+     "coverage": 0.1375,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.1786,
+     "accuracy": 0.1375,
+     "needed": 400,
+     "stale_n": 62,
+     "wrong_n": 56,
+     "answered": 50,
+     "context_tokens_avg": 1449.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.765,
+     "needed": 400,
+     "stale_n": 62,
+     "wrong_n": 56,
+     "answered": 50,
+     "context_tokens_avg": 1443.7
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 400,
+     "stale_n": 62,
+     "wrong_n": 56,
+     "answered": 50,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 1000,
+   "facts": 930,
+   "corrected": 50,
+   "disputed": 20,
+   "agents_run": 1450,
+   "peak_in_flight": 256,
+   "peak_by_phase": {
+    "register": 100,
+    "write": 43,
+    "answer": 256
+   },
+   "statuses": {
+    "completed": 1450
+   },
+   "board": {
+    "done": 980,
+    "failed": 20,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 0.67,
+    "write": 43.67,
+    "consolidate": 5.54,
+    "answer": 4.51,
+    "total": 54.4
+   },
+   "agents_per_s": 26.7,
+   "records_written": 4100,
+   "records_per_s": 93.9,
+   "digests_written": 1110,
+   "digest_records": 1110,
+   "records_total": 5310,
+   "recall_latency_ms": {
+    "p50": 10.112,
+    "p95": 21.516,
+    "n": 200
+   },
+   "cas": {
+    "increments": 50,
+    "final": 50,
+    "versions": 50,
+    "sequential": true,
+    "conflicts": 249,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 1150,
+    "outcomes": 1000,
+    "interests": 800
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "1000",
+     "--budget",
+     "1500",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 55.07
+   }
+  },
+  "n2000_b1500_s7": {
+   "agents": 2000,
+   "questions": 100,
+   "k": 8,
+   "teams": 8,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1376.0
+    },
+    "engram_no_push": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1325.9
+    },
+    "engram_chain": {
+     "coverage": 0.0112,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0909,
+     "accuracy": 0.0112,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 842.7
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1467.8
+    },
+    "flat": {
+     "coverage": 0.0488,
+     "stale_rate": 0.0222,
+     "wrong_rate": 0.0636,
+     "accuracy": 0.0488,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1453.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.7638,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1441.8
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 2000,
+   "facts": 1860,
+   "corrected": 100,
+   "disputed": 40,
+   "agents_run": 2900,
+   "peak_in_flight": 256,
+   "peak_by_phase": {
+    "register": 200,
+    "write": 74,
+    "answer": 256
+   },
+   "statuses": {
+    "completed": 2900
+   },
+   "board": {
+    "done": 1960,
+    "failed": 40,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 1.36,
+    "write": 125.23,
+    "consolidate": 13.18,
+    "answer": 11.4,
+    "total": 151.17
+   },
+   "agents_per_s": 19.2,
+   "records_written": 8191,
+   "records_per_s": 65.4,
+   "digests_written": 2218,
+   "digest_records": 2218,
+   "records_total": 10609,
+   "recall_latency_ms": {
+    "p50": 14.889,
+    "p95": 22.643,
+    "n": 400
+   },
+   "cas": {
+    "increments": 100,
+    "final": 100,
+    "versions": 100,
+    "sequential": true,
+    "conflicts": 1614,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 2300,
+    "outcomes": 1991,
+    "interests": 1600
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "2000",
+     "--budget",
+     "1500",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 152.61
+   }
+  },
+  "n5000_b1500_s7": {
+   "agents": 5000,
+   "questions": 250,
+   "k": 8,
+   "teams": 16,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 2000,
+     "stale_n": 330,
+     "wrong_n": 286,
+     "answered": 250,
+     "context_tokens_avg": 1386.3
+    },
+    "engram_no_push": {
+     "coverage": 0.9995,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.9995,
+     "needed": 2000,
+     "stale_n": 330,
+     "wrong_n": 286,
+     "answered": 250,
+     "context_tokens_avg": 1478.9
+    },
+    "engram_chain": {
+     "coverage": 0.0035,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0804,
+     "accuracy": 0.0035,
+     "needed": 2000,
+     "stale_n": 330,
+     "wrong_n": 286,
+     "answered": 250,
+     "context_tokens_avg": 850.9
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 2000,
+     "stale_n": 330,
+     "wrong_n": 286,
+     "answered": 250,
+     "context_tokens_avg": 1468.5
+    },
+    "flat": {
+     "coverage": 0.027,
+     "stale_rate": 0.003,
+     "wrong_rate": 0.014,
+     "accuracy": 0.027,
+     "needed": 2000,
+     "stale_n": 330,
+     "wrong_n": 286,
+     "answered": 250,
+     "context_tokens_avg": 1442.0
+    },
+    "flat_search": {
+     "coverage": 0.5005,
+     "stale_rate": 0.3909,
+     "wrong_rate": 0.5629,
+     "accuracy": 0.4035,
+     "needed": 2000,
+     "stale_n": 330,
+     "wrong_n": 286,
+     "answered": 250,
+     "context_tokens_avg": 1442.6
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 2000,
+     "stale_n": 330,
+     "wrong_n": 286,
+     "answered": 250,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 5000,
+   "facts": 4650,
+   "corrected": 250,
+   "disputed": 100,
+   "agents_run": 7250,
+   "peak_in_flight": 256,
+   "peak_by_phase": {
+    "register": 256,
+    "write": 125,
+    "answer": 256
+   },
+   "statuses": {
+    "completed": 7250
+   },
+   "board": {
+    "done": 4900,
+    "failed": 100,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 4.41,
+    "write": 299.01,
+    "consolidate": 42.55,
+    "answer": 30.28,
+    "total": 376.24
+   },
+   "agents_per_s": 19.3,
+   "records_written": 20178,
+   "records_per_s": 67.5,
+   "digests_written": 5534,
+   "digest_records": 5534,
+   "records_total": 26212,
+   "recall_latency_ms": {
+    "p50": 12.55,
+    "p95": 26.321,
+    "n": 1000
+   },
+   "cas": {
+    "increments": 100,
+    "final": 100,
+    "versions": 100,
+    "sequential": true,
+    "conflicts": 1751,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 5600,
+    "outcomes": 4978,
+    "interests": 4000
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "5000",
+     "--budget",
+     "1500",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 379.06
+   }
+  },
+  "n2000_b500_s7": {
+   "agents": 2000,
+   "questions": 100,
+   "k": 8,
+   "teams": 8,
+   "budget": 500,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 0.635,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.635,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 483.3
+    },
+    "engram_no_push": {
+     "coverage": 0.645,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.645,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 484.5
+    },
+    "engram_chain": {
+     "coverage": 0.005,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0909,
+     "accuracy": 0.005,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 312.9
+    },
+    "engram_no_trust": {
+     "coverage": 0.5925,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.3182,
+     "accuracy": 0.5925,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 463.7
+    },
+    "flat": {
+     "coverage": 0.0262,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0262,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 470.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.7675,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 475.5
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 2000,
+   "facts": 1860,
+   "corrected": 100,
+   "disputed": 40,
+   "agents_run": 2900,
+   "peak_in_flight": 256,
+   "peak_by_phase": {
+    "register": 200,
+    "write": 72,
+    "answer": 256
+   },
+   "statuses": {
+    "completed": 2900
+   },
+   "board": {
+    "done": 1960,
+    "failed": 40,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 1.17,
+    "write": 111.33,
+    "consolidate": 11.25,
+    "answer": 10.6,
+    "total": 134.36
+   },
+   "agents_per_s": 21.6,
+   "records_written": 8195,
+   "records_per_s": 73.6,
+   "digests_written": 2218,
+   "digest_records": 2218,
+   "records_total": 10613,
+   "recall_latency_ms": {
+    "p50": 13.732,
+    "p95": 20.069,
+    "n": 400
+   },
+   "cas": {
+    "increments": 100,
+    "final": 100,
+    "versions": 100,
+    "sequential": true,
+    "conflicts": 1633,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 2300,
+    "outcomes": 1995,
+    "interests": 1600
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "2000",
+     "--budget",
+     "500",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 1,
+    "wall_s": 135.77
+   }
+  },
+  "n2000_b1000_s7": {
+   "agents": 2000,
+   "questions": 100,
+   "k": 8,
+   "teams": 8,
+   "budget": 1000,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 992.9
+    },
+    "engram_no_push": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 992.9
+    },
+    "engram_chain": {
+     "coverage": 0.0088,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0909,
+     "accuracy": 0.0088,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 590.7
+    },
+    "engram_no_trust": {
+     "coverage": 0.995,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.9636,
+     "accuracy": 0.995,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 968.2
+    },
+    "flat": {
+     "coverage": 0.0338,
+     "stale_rate": 0.0148,
+     "wrong_rate": 0.0636,
+     "accuracy": 0.0338,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 966.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.75,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 958.1
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 2000,
+   "facts": 1860,
+   "corrected": 100,
+   "disputed": 40,
+   "agents_run": 2900,
+   "peak_in_flight": 256,
+   "peak_by_phase": {
+    "register": 200,
+    "write": 65,
+    "answer": 256
+   },
+   "statuses": {
+    "completed": 2900
+   },
+   "board": {
+    "done": 1960,
+    "failed": 40,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 1.19,
+    "write": 103.29,
+    "consolidate": 11.55,
+    "answer": 10.18,
+    "total": 126.21
+   },
+   "agents_per_s": 23.0,
+   "records_written": 8195,
+   "records_per_s": 79.3,
+   "digests_written": 2218,
+   "digest_records": 2218,
+   "records_total": 10613,
+   "recall_latency_ms": {
+    "p50": 13.338,
+    "p95": 19.49,
+    "n": 400
+   },
+   "cas": {
+    "increments": 100,
+    "final": 100,
+    "versions": 100,
+    "sequential": true,
+    "conflicts": 1281,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 2300,
+    "outcomes": 1995,
+    "interests": 1600
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "2000",
+     "--budget",
+     "1000",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 127.41
+   }
+  },
+  "n2000_b3000_s7": {
+   "agents": 2000,
+   "questions": 100,
+   "k": 8,
+   "teams": 8,
+   "budget": 3000,
+   "concurrency": 256,
+   "seed": 7,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1381.0
+    },
+    "engram_no_push": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1330.3
+    },
+    "engram_chain": {
+     "coverage": 0.0075,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0909,
+     "accuracy": 0.0075,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 847.7
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 1788.4
+    },
+    "flat": {
+     "coverage": 0.1237,
+     "stale_rate": 0.0593,
+     "wrong_rate": 0.0455,
+     "accuracy": 0.1237,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 2919.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.7612,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 2891.7
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 800,
+     "stale_n": 135,
+     "wrong_n": 110,
+     "answered": 100,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 2000,
+   "facts": 1860,
+   "corrected": 100,
+   "disputed": 40,
+   "agents_run": 2900,
+   "peak_in_flight": 256,
+   "peak_by_phase": {
+    "register": 200,
+    "write": 77,
+    "answer": 256
+   },
+   "statuses": {
+    "completed": 2900
+   },
+   "board": {
+    "done": 1960,
+    "failed": 40,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 1.17,
+    "write": 111.48,
+    "consolidate": 12.01,
+    "answer": 11.47,
+    "total": 136.12
+   },
+   "agents_per_s": 21.3,
+   "records_written": 8192,
+   "records_per_s": 73.5,
+   "digests_written": 2218,
+   "digest_records": 2218,
+   "records_total": 10610,
+   "recall_latency_ms": {
+    "p50": 14.608,
+    "p95": 22.189,
+    "n": 400
+   },
+   "cas": {
+    "increments": 100,
+    "final": 100,
+    "versions": 100,
+    "sequential": true,
+    "conflicts": 1587,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 2300,
+    "outcomes": 1992,
+    "interests": 1600
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "2000",
+     "--budget",
+     "3000",
+     "--seed",
+     "7",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 137.55
+   }
+  },
+  "n100_b1500_s11": {
+   "agents": 100,
+   "questions": 20,
+   "k": 8,
+   "teams": 2,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 11,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 160,
+     "stale_n": 27,
+     "wrong_n": 12,
+     "answered": 20,
+     "context_tokens_avg": 1323.8
+    },
+    "engram_no_push": {
+     "coverage": 0.9938,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.9938,
+     "needed": 160,
+     "stale_n": 27,
+     "wrong_n": 12,
+     "answered": 20,
+     "context_tokens_avg": 1250.0
+    },
+    "engram_chain": {
+     "coverage": 0.1812,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.1812,
+     "needed": 160,
+     "stale_n": 27,
+     "wrong_n": 12,
+     "answered": 20,
+     "context_tokens_avg": 1414.6
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 160,
+     "stale_n": 27,
+     "wrong_n": 12,
+     "answered": 20,
+     "context_tokens_avg": 1292.5
+    },
+    "flat": {
+     "coverage": 0.8938,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.8187,
+     "needed": 160,
+     "stale_n": 27,
+     "wrong_n": 12,
+     "answered": 20,
+     "context_tokens_avg": 1446.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.8313,
+     "needed": 160,
+     "stale_n": 27,
+     "wrong_n": 12,
+     "answered": 20,
+     "context_tokens_avg": 1373.5
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 160,
+     "stale_n": 27,
+     "wrong_n": 12,
+     "answered": 20,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 100,
+   "facts": 93,
+   "corrected": 5,
+   "disputed": 2,
+   "agents_run": 280,
+   "peak_in_flight": 140,
+   "peak_by_phase": {
+    "register": 40,
+    "write": 16,
+    "answer": 140
+   },
+   "statuses": {
+    "completed": 280
+   },
+   "board": {
+    "done": 98,
+    "failed": 2,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 0.25,
+    "write": 3.04,
+    "consolidate": 0.6,
+    "answer": 1.0,
+    "total": 4.9
+   },
+   "agents_per_s": 57.2,
+   "records_written": 410,
+   "records_per_s": 134.8,
+   "digests_written": 146,
+   "digest_records": 146,
+   "records_total": 596,
+   "recall_latency_ms": {
+    "p50": 4.718,
+    "p95": 5.755,
+    "n": 80
+   },
+   "cas": {
+    "increments": 5,
+    "final": 5,
+    "versions": 5,
+    "sequential": true,
+    "conflicts": 6,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 145,
+    "outcomes": 100,
+    "interests": 320
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "100",
+     "--budget",
+     "1500",
+     "--seed",
+     "11",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 5.26
+   }
+  },
+  "n500_b1500_s11": {
+   "agents": 500,
+   "questions": 25,
+   "k": 8,
+   "teams": 2,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 11,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 200,
+     "stale_n": 30,
+     "wrong_n": 27,
+     "answered": 25,
+     "context_tokens_avg": 1372.1
+    },
+    "engram_no_push": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 200,
+     "stale_n": 30,
+     "wrong_n": 27,
+     "answered": 25,
+     "context_tokens_avg": 1325.4
+    },
+    "engram_chain": {
+     "coverage": 0.04,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.04,
+     "needed": 200,
+     "stale_n": 30,
+     "wrong_n": 27,
+     "answered": 25,
+     "context_tokens_avg": 1454.8
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 200,
+     "stale_n": 30,
+     "wrong_n": 27,
+     "answered": 25,
+     "context_tokens_avg": 1388.0
+    },
+    "flat": {
+     "coverage": 0.17,
+     "stale_rate": 0.1,
+     "wrong_rate": 0.1481,
+     "accuracy": 0.17,
+     "needed": 200,
+     "stale_n": 30,
+     "wrong_n": 27,
+     "answered": 25,
+     "context_tokens_avg": 1447.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.775,
+     "needed": 200,
+     "stale_n": 30,
+     "wrong_n": 27,
+     "answered": 25,
+     "context_tokens_avg": 1442.5
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 200,
+     "stale_n": 30,
+     "wrong_n": 27,
+     "answered": 25,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 500,
+   "facts": 465,
+   "corrected": 25,
+   "disputed": 10,
+   "agents_run": 725,
+   "peak_in_flight": 175,
+   "peak_by_phase": {
+    "register": 50,
+    "write": 41,
+    "answer": 175
+   },
+   "statuses": {
+    "completed": 725
+   },
+   "board": {
+    "done": 490,
+    "failed": 10,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 0.33,
+    "write": 17.23,
+    "consolidate": 2.37,
+    "answer": 1.67,
+    "total": 21.59
+   },
+   "agents_per_s": 33.6,
+   "records_written": 2050,
+   "records_per_s": 119.0,
+   "digests_written": 556,
+   "digest_records": 556,
+   "records_total": 2656,
+   "recall_latency_ms": {
+    "p50": 6.838,
+    "p95": 12.982,
+    "n": 100
+   },
+   "cas": {
+    "increments": 25,
+    "final": 25,
+    "versions": 25,
+    "sequential": true,
+    "conflicts": 112,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 575,
+    "outcomes": 500,
+    "interests": 400
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "500",
+     "--budget",
+     "1500",
+     "--seed",
+     "11",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 22.0
+   }
+  },
+  "n1000_b1500_s11": {
+   "agents": 1000,
+   "questions": 50,
+   "k": 8,
+   "teams": 4,
+   "budget": 1500,
+   "concurrency": 256,
+   "seed": 11,
+   "latency": 0.0,
+   "conditions": {
+    "engram": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 400,
+     "stale_n": 65,
+     "wrong_n": 54,
+     "answered": 50,
+     "context_tokens_avg": 1384.8
+    },
+    "engram_no_push": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 1.0,
+     "needed": 400,
+     "stale_n": 65,
+     "wrong_n": 54,
+     "answered": 50,
+     "context_tokens_avg": 1336.5
+    },
+    "engram_chain": {
+     "coverage": 0.025,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.3704,
+     "accuracy": 0.025,
+     "needed": 400,
+     "stale_n": 65,
+     "wrong_n": 54,
+     "answered": 50,
+     "context_tokens_avg": 1461.0
+    },
+    "engram_no_trust": {
+     "coverage": 1.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 1.0,
+     "accuracy": 1.0,
+     "needed": 400,
+     "stale_n": 65,
+     "wrong_n": 54,
+     "answered": 50,
+     "context_tokens_avg": 1396.4
+    },
+    "flat": {
+     "coverage": 0.1175,
+     "stale_rate": 0.0923,
+     "wrong_rate": 0.0556,
+     "accuracy": 0.1175,
+     "needed": 400,
+     "stale_n": 65,
+     "wrong_n": 54,
+     "answered": 50,
+     "context_tokens_avg": 1454.0
+    },
+    "flat_search": {
+     "coverage": 1.0,
+     "stale_rate": 1.0,
+     "wrong_rate": 1.0,
+     "accuracy": 0.7775,
+     "needed": 400,
+     "stale_n": 65,
+     "wrong_n": 54,
+     "answered": 50,
+     "context_tokens_avg": 1442.0
+    },
+    "none": {
+     "coverage": 0.0,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0,
+     "needed": 400,
+     "stale_n": 65,
+     "wrong_n": 54,
+     "answered": 50,
+     "context_tokens_avg": 0.0
+    }
+   },
+   "writers": 1000,
+   "facts": 930,
+   "corrected": 50,
+   "disputed": 20,
+   "agents_run": 1450,
+   "peak_in_flight": 256,
+   "peak_by_phase": {
+    "register": 100,
+    "write": 42,
+    "answer": 256
+   },
+   "statuses": {
+    "completed": 1450
+   },
+   "board": {
+    "done": 980,
+    "failed": 20,
+    "blocked": 0,
+    "lost_leases": 0,
+    "stale_rejected": 0,
+    "respawned": 0
+   },
+   "seconds": {
+    "register": 0.58,
+    "write": 38.04,
+    "consolidate": 5.05,
+    "answer": 4.24,
+    "total": 47.92
+   },
+   "agents_per_s": 30.3,
+   "records_written": 4100,
+   "records_per_s": 107.8,
+   "digests_written": 1110,
+   "digest_records": 1110,
+   "records_total": 5310,
+   "recall_latency_ms": {
+    "p50": 9.746,
+    "p95": 20.668,
+    "n": 200
+   },
+   "cas": {
+    "increments": 50,
+    "final": 50,
+    "versions": 50,
+    "sequential": true,
+    "conflicts": 215,
+    "errors": 0,
+    "exact": true
+   },
+   "engram": {
+    "capsules": 1150,
+    "outcomes": 1000,
+    "interests": 800
+   },
+   "machine": "x86_64 Linux py3.13.18 cpus=4",
+   "max_rss_mb": 2339.9,
+   "_process": {
+    "cmd": [
+     "-m",
+     "polis.engram_swarm",
+     "--agents",
+     "1000",
+     "--budget",
+     "1500",
+     "--seed",
+     "11",
+     "--json"
+    ],
+    "exit": 0,
+    "wall_s": 48.5
+   }
+  }
+ },
+ "summary": {
+  "by_agents": [
+   {
+    "agents": 100,
+    "budget": 1500,
+    "seed": 7,
+    "questions": 20,
+    "k": 8,
+    "teams": 2,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1330.8,
+      "needed": 160,
+      "stale_n": 24,
+      "wrong_n": 11
+     },
+     "engram_no_push": {
+      "coverage": 0.9688,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.9688,
+      "context_tokens_avg": 1280.2,
+      "needed": 160,
+      "stale_n": 24,
+      "wrong_n": 11
+     },
+     "engram_chain": {
+      "coverage": 0.1625,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.1625,
+      "context_tokens_avg": 1363.0,
+      "needed": 160,
+      "stale_n": 24,
+      "wrong_n": 11
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1339.0,
+      "needed": 160,
+      "stale_n": 24,
+      "wrong_n": 11
+     },
+     "flat": {
+      "coverage": 0.8812,
+      "stale_rate": 0.7917,
+      "wrong_rate": 1.0,
+      "accuracy": 0.8125,
+      "context_tokens_avg": 1446.0,
+      "needed": 160,
+      "stale_n": 24,
+      "wrong_n": 11
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.85,
+      "context_tokens_avg": 1404.8,
+      "needed": 160,
+      "stale_n": 24,
+      "wrong_n": 11
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 160,
+      "stale_n": 24,
+      "wrong_n": 11
+     }
+    },
+    "wall_s": 5.19,
+    "process_wall_s": 5.52,
+    "agents_run": 280,
+    "records_per_s": 123.0,
+    "recall_latency_ms": {
+     "p50": 4.914,
+     "p95": 8.098,
+     "n": 80
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 98,
+     "failed": 2,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 500,
+    "budget": 1500,
+    "seed": 7,
+    "questions": 25,
+    "k": 8,
+    "teams": 2,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1376.2,
+      "needed": 200,
+      "stale_n": 31,
+      "wrong_n": 30
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1326.0,
+      "needed": 200,
+      "stale_n": 31,
+      "wrong_n": 30
+     },
+     "engram_chain": {
+      "coverage": 0.045,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.045,
+      "context_tokens_avg": 1456.0,
+      "needed": 200,
+      "stale_n": 31,
+      "wrong_n": 30
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1391.5,
+      "needed": 200,
+      "stale_n": 31,
+      "wrong_n": 30
+     },
+     "flat": {
+      "coverage": 0.235,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.2,
+      "accuracy": 0.235,
+      "context_tokens_avg": 1442.0,
+      "needed": 200,
+      "stale_n": 31,
+      "wrong_n": 30
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.775,
+      "context_tokens_avg": 1443.1,
+      "needed": 200,
+      "stale_n": 31,
+      "wrong_n": 30
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 200,
+      "stale_n": 31,
+      "wrong_n": 30
+     }
+    },
+    "wall_s": 23.34,
+    "process_wall_s": 23.78,
+    "agents_run": 725,
+    "records_per_s": 110.0,
+    "recall_latency_ms": {
+     "p50": 9.278,
+     "p95": 13.421,
+     "n": 100
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 490,
+     "failed": 10,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 1000,
+    "budget": 1500,
+    "seed": 7,
+    "questions": 50,
+    "k": 8,
+    "teams": 4,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1382.2,
+      "needed": 400,
+      "stale_n": 62,
+      "wrong_n": 56
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1333.7,
+      "needed": 400,
+      "stale_n": 62,
+      "wrong_n": 56
+     },
+     "engram_chain": {
+      "coverage": 0.02,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.4107,
+      "accuracy": 0.02,
+      "context_tokens_avg": 1448.1,
+      "needed": 400,
+      "stale_n": 62,
+      "wrong_n": 56
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1395.3,
+      "needed": 400,
+      "stale_n": 62,
+      "wrong_n": 56
+     },
+     "flat": {
+      "coverage": 0.1375,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.1786,
+      "accuracy": 0.1375,
+      "context_tokens_avg": 1449.0,
+      "needed": 400,
+      "stale_n": 62,
+      "wrong_n": 56
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.765,
+      "context_tokens_avg": 1443.7,
+      "needed": 400,
+      "stale_n": 62,
+      "wrong_n": 56
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 400,
+      "stale_n": 62,
+      "wrong_n": 56
+     }
+    },
+    "wall_s": 54.4,
+    "process_wall_s": 55.07,
+    "agents_run": 1450,
+    "records_per_s": 93.9,
+    "recall_latency_ms": {
+     "p50": 10.112,
+     "p95": 21.516,
+     "n": 200
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 980,
+     "failed": 20,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 2000,
+    "budget": 1500,
+    "seed": 7,
+    "questions": 100,
+    "k": 8,
+    "teams": 8,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1376.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1325.9,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_chain": {
+      "coverage": 0.0112,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0909,
+      "accuracy": 0.0112,
+      "context_tokens_avg": 842.7,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1467.8,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat": {
+      "coverage": 0.0488,
+      "stale_rate": 0.0222,
+      "wrong_rate": 0.0636,
+      "accuracy": 0.0488,
+      "context_tokens_avg": 1453.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.7638,
+      "context_tokens_avg": 1441.8,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     }
+    },
+    "wall_s": 151.17,
+    "process_wall_s": 152.61,
+    "agents_run": 2900,
+    "records_per_s": 65.4,
+    "recall_latency_ms": {
+     "p50": 14.889,
+     "p95": 22.643,
+     "n": 400
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 1960,
+     "failed": 40,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 5000,
+    "budget": 1500,
+    "seed": 7,
+    "questions": 250,
+    "k": 8,
+    "teams": 16,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1386.3,
+      "needed": 2000,
+      "stale_n": 330,
+      "wrong_n": 286
+     },
+     "engram_no_push": {
+      "coverage": 0.9995,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.9995,
+      "context_tokens_avg": 1478.9,
+      "needed": 2000,
+      "stale_n": 330,
+      "wrong_n": 286
+     },
+     "engram_chain": {
+      "coverage": 0.0035,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0804,
+      "accuracy": 0.0035,
+      "context_tokens_avg": 850.9,
+      "needed": 2000,
+      "stale_n": 330,
+      "wrong_n": 286
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1468.5,
+      "needed": 2000,
+      "stale_n": 330,
+      "wrong_n": 286
+     },
+     "flat": {
+      "coverage": 0.027,
+      "stale_rate": 0.003,
+      "wrong_rate": 0.014,
+      "accuracy": 0.027,
+      "context_tokens_avg": 1442.0,
+      "needed": 2000,
+      "stale_n": 330,
+      "wrong_n": 286
+     },
+     "flat_search": {
+      "coverage": 0.5005,
+      "stale_rate": 0.3909,
+      "wrong_rate": 0.5629,
+      "accuracy": 0.4035,
+      "context_tokens_avg": 1442.6,
+      "needed": 2000,
+      "stale_n": 330,
+      "wrong_n": 286
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 2000,
+      "stale_n": 330,
+      "wrong_n": 286
+     }
+    },
+    "wall_s": 376.24,
+    "process_wall_s": 379.06,
+    "agents_run": 7250,
+    "records_per_s": 67.5,
+    "recall_latency_ms": {
+     "p50": 12.55,
+     "p95": 26.321,
+     "n": 1000
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 4900,
+     "failed": 100,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   }
+  ],
+  "by_budget": [
+   {
+    "agents": 2000,
+    "budget": 500,
+    "seed": 7,
+    "questions": 100,
+    "k": 8,
+    "teams": 8,
+    "conditions": {
+     "engram": {
+      "coverage": 0.635,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.635,
+      "context_tokens_avg": 483.3,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_push": {
+      "coverage": 0.645,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.645,
+      "context_tokens_avg": 484.5,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_chain": {
+      "coverage": 0.005,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0909,
+      "accuracy": 0.005,
+      "context_tokens_avg": 312.9,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_trust": {
+      "coverage": 0.5925,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.3182,
+      "accuracy": 0.5925,
+      "context_tokens_avg": 463.7,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat": {
+      "coverage": 0.0262,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0262,
+      "context_tokens_avg": 470.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.7675,
+      "context_tokens_avg": 475.5,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     }
+    },
+    "wall_s": 134.36,
+    "process_wall_s": 135.77,
+    "agents_run": 2900,
+    "records_per_s": 73.6,
+    "recall_latency_ms": {
+     "p50": 13.732,
+     "p95": 20.069,
+     "n": 400
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 1960,
+     "failed": 40,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 2000,
+    "budget": 1000,
+    "seed": 7,
+    "questions": 100,
+    "k": 8,
+    "teams": 8,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 992.9,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 992.9,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_chain": {
+      "coverage": 0.0088,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0909,
+      "accuracy": 0.0088,
+      "context_tokens_avg": 590.7,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_trust": {
+      "coverage": 0.995,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.9636,
+      "accuracy": 0.995,
+      "context_tokens_avg": 968.2,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat": {
+      "coverage": 0.0338,
+      "stale_rate": 0.0148,
+      "wrong_rate": 0.0636,
+      "accuracy": 0.0338,
+      "context_tokens_avg": 966.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.75,
+      "context_tokens_avg": 958.1,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     }
+    },
+    "wall_s": 126.21,
+    "process_wall_s": 127.41,
+    "agents_run": 2900,
+    "records_per_s": 79.3,
+    "recall_latency_ms": {
+     "p50": 13.338,
+     "p95": 19.49,
+     "n": 400
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 1960,
+     "failed": 40,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 2000,
+    "budget": 1500,
+    "seed": 7,
+    "questions": 100,
+    "k": 8,
+    "teams": 8,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1376.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1325.9,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_chain": {
+      "coverage": 0.0112,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0909,
+      "accuracy": 0.0112,
+      "context_tokens_avg": 842.7,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1467.8,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat": {
+      "coverage": 0.0488,
+      "stale_rate": 0.0222,
+      "wrong_rate": 0.0636,
+      "accuracy": 0.0488,
+      "context_tokens_avg": 1453.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.7638,
+      "context_tokens_avg": 1441.8,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     }
+    },
+    "wall_s": 151.17,
+    "process_wall_s": 152.61,
+    "agents_run": 2900,
+    "records_per_s": 65.4,
+    "recall_latency_ms": {
+     "p50": 14.889,
+     "p95": 22.643,
+     "n": 400
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 1960,
+     "failed": 40,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 2000,
+    "budget": 3000,
+    "seed": 7,
+    "questions": 100,
+    "k": 8,
+    "teams": 8,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1381.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1330.3,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_chain": {
+      "coverage": 0.0075,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0909,
+      "accuracy": 0.0075,
+      "context_tokens_avg": 847.7,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1788.4,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat": {
+      "coverage": 0.1237,
+      "stale_rate": 0.0593,
+      "wrong_rate": 0.0455,
+      "accuracy": 0.1237,
+      "context_tokens_avg": 2919.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.7612,
+      "context_tokens_avg": 2891.7,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 800,
+      "stale_n": 135,
+      "wrong_n": 110
+     }
+    },
+    "wall_s": 136.12,
+    "process_wall_s": 137.55,
+    "agents_run": 2900,
+    "records_per_s": 73.5,
+    "recall_latency_ms": {
+     "p50": 14.608,
+     "p95": 22.189,
+     "n": 400
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 1960,
+     "failed": 40,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   }
+  ],
+  "other_seeds": [
+   {
+    "agents": 100,
+    "budget": 1500,
+    "seed": 11,
+    "questions": 20,
+    "k": 8,
+    "teams": 2,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1323.8,
+      "needed": 160,
+      "stale_n": 27,
+      "wrong_n": 12
+     },
+     "engram_no_push": {
+      "coverage": 0.9938,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.9938,
+      "context_tokens_avg": 1250.0,
+      "needed": 160,
+      "stale_n": 27,
+      "wrong_n": 12
+     },
+     "engram_chain": {
+      "coverage": 0.1812,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.1812,
+      "context_tokens_avg": 1414.6,
+      "needed": 160,
+      "stale_n": 27,
+      "wrong_n": 12
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1292.5,
+      "needed": 160,
+      "stale_n": 27,
+      "wrong_n": 12
+     },
+     "flat": {
+      "coverage": 0.8938,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.8187,
+      "context_tokens_avg": 1446.0,
+      "needed": 160,
+      "stale_n": 27,
+      "wrong_n": 12
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.8313,
+      "context_tokens_avg": 1373.5,
+      "needed": 160,
+      "stale_n": 27,
+      "wrong_n": 12
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 160,
+      "stale_n": 27,
+      "wrong_n": 12
+     }
+    },
+    "wall_s": 4.9,
+    "process_wall_s": 5.26,
+    "agents_run": 280,
+    "records_per_s": 134.8,
+    "recall_latency_ms": {
+     "p50": 4.718,
+     "p95": 5.755,
+     "n": 80
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 98,
+     "failed": 2,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 500,
+    "budget": 1500,
+    "seed": 11,
+    "questions": 25,
+    "k": 8,
+    "teams": 2,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1372.1,
+      "needed": 200,
+      "stale_n": 30,
+      "wrong_n": 27
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1325.4,
+      "needed": 200,
+      "stale_n": 30,
+      "wrong_n": 27
+     },
+     "engram_chain": {
+      "coverage": 0.04,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.04,
+      "context_tokens_avg": 1454.8,
+      "needed": 200,
+      "stale_n": 30,
+      "wrong_n": 27
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1388.0,
+      "needed": 200,
+      "stale_n": 30,
+      "wrong_n": 27
+     },
+     "flat": {
+      "coverage": 0.17,
+      "stale_rate": 0.1,
+      "wrong_rate": 0.1481,
+      "accuracy": 0.17,
+      "context_tokens_avg": 1447.0,
+      "needed": 200,
+      "stale_n": 30,
+      "wrong_n": 27
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.775,
+      "context_tokens_avg": 1442.5,
+      "needed": 200,
+      "stale_n": 30,
+      "wrong_n": 27
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 200,
+      "stale_n": 30,
+      "wrong_n": 27
+     }
+    },
+    "wall_s": 21.59,
+    "process_wall_s": 22.0,
+    "agents_run": 725,
+    "records_per_s": 119.0,
+    "recall_latency_ms": {
+     "p50": 6.838,
+     "p95": 12.982,
+     "n": 100
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 490,
+     "failed": 10,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   },
+   {
+    "agents": 1000,
+    "budget": 1500,
+    "seed": 11,
+    "questions": 50,
+    "k": 8,
+    "teams": 4,
+    "conditions": {
+     "engram": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1384.8,
+      "needed": 400,
+      "stale_n": 65,
+      "wrong_n": 54
+     },
+     "engram_no_push": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1336.5,
+      "needed": 400,
+      "stale_n": 65,
+      "wrong_n": 54
+     },
+     "engram_chain": {
+      "coverage": 0.025,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.3704,
+      "accuracy": 0.025,
+      "context_tokens_avg": 1461.0,
+      "needed": 400,
+      "stale_n": 65,
+      "wrong_n": 54
+     },
+     "engram_no_trust": {
+      "coverage": 1.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 1.0,
+      "accuracy": 1.0,
+      "context_tokens_avg": 1396.4,
+      "needed": 400,
+      "stale_n": 65,
+      "wrong_n": 54
+     },
+     "flat": {
+      "coverage": 0.1175,
+      "stale_rate": 0.0923,
+      "wrong_rate": 0.0556,
+      "accuracy": 0.1175,
+      "context_tokens_avg": 1454.0,
+      "needed": 400,
+      "stale_n": 65,
+      "wrong_n": 54
+     },
+     "flat_search": {
+      "coverage": 1.0,
+      "stale_rate": 1.0,
+      "wrong_rate": 1.0,
+      "accuracy": 0.7775,
+      "context_tokens_avg": 1442.0,
+      "needed": 400,
+      "stale_n": 65,
+      "wrong_n": 54
+     },
+     "none": {
+      "coverage": 0.0,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0,
+      "context_tokens_avg": 0.0,
+      "needed": 400,
+      "stale_n": 65,
+      "wrong_n": 54
+     }
+    },
+    "wall_s": 47.92,
+    "process_wall_s": 48.5,
+    "agents_run": 1450,
+    "records_per_s": 107.8,
+    "recall_latency_ms": {
+     "p50": 9.746,
+     "p95": 20.668,
+     "n": 200
+    },
+    "cas_exact": true,
+    "board": {
+     "done": 980,
+     "failed": 20,
+     "blocked": 0,
+     "lost_leases": 0,
+     "stale_rejected": 0,
+     "respawned": 0
+    },
+    "max_rss_mb": 2339.9,
+    "loadavg_after": null
+   }
+  ]
+ },
+ "utc": "2026-12-30T16:03:41Z",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "os": "Linux x86_64",
+  "python": "3.13.18",
+  "implementation": "CPython"
+ },
+ "argv": [
+  "--full"
+ ]
+}

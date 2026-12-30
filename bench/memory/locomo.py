@@ -47,6 +47,14 @@ KS = (1, 5, 10, 20)
 BUDGETS = (1000, 2000, 4000)
 DEPTH = 100                    # ranking depth for MRR
 RANDOM_SEEDS = (1, 2, 3, 4, 5)
+#: The conversations used to choose the retrieval settings introduced after
+#: the first benchmark run (entity multiplier 4.0, hashing vector weight 0.1,
+#: temporal weight 0.3; see docs/bench/MEMORY.md, "What we changed and why").
+#: Results are reported on the other seven (held out) as well as on all ten.
+TUNE_CONVS = ("conv-26", "conv-30", "conv-41")
+#: MemoryIndex settings before that change (Polis 0.4.0), for the "previous fusion" ablation
+LEGACY_INDEX = {"scoped_idf": False, "entity_ic": False, "vector_idf": False, "entity_mode": "add",
+                "weights": {"entity": 0.6, "vector": 0.35, "time": 0.0}}
 
 _TOKEN = re.compile(r"[^\W_]+", re.UNICODE)
 
@@ -142,9 +150,15 @@ def plain_cost(line: str) -> int:
 class Engine:
     """One Engram engine holding every conversation, each in scope run:<conv>."""
 
-    def __init__(self, convs: list[dict], speaker_entities: bool = True):
+    def __init__(self, convs: list[dict], speaker_entities: bool = True, legacy: bool = False):
         from polis.engram import Actor, Engram
         self.eng = Engram.open("mem://", shards=16, durability="none")
+        if legacy:                       # the fusion as it was before the retrieval changes
+            for k, v in LEGACY_INDEX.items():
+                if k == "weights":
+                    self.eng.index.weights.update(v)
+                else:
+                    setattr(self.eng.index, k, v)
         self.actor = Actor(agent_id="locomo-loader")
         self.rid: dict[str, tuple[str, int]] = {}
         t0 = time.perf_counter()
@@ -266,10 +280,11 @@ def pack_plain(ranking: list[int], turns: list[dict], budget: int) -> tuple[list
     return ids, used
 
 
-SYSTEMS = ("engram", "engram_digests", "engram_no_entities", "bm25", "engram_lexical", "engram_vector", "engram_rank_plain_pack",
-           "recency", "random")
-RANKED = ("engram", "engram_no_entities", "bm25", "engram_lexical", "engram_vector", "recency", "random")
-LABELS = {"engram": "Engram", "engram_digests": "Engram + digests", "engram_no_entities":
+SYSTEMS = ("engram", "engram_digests", "engram_prev", "engram_no_entities", "bm25", "engram_lexical", "engram_vector",
+           "engram_rank_plain_pack", "recency", "random")
+RANKED = ("engram", "engram_prev", "engram_no_entities", "bm25", "engram_lexical", "engram_vector", "recency", "random")
+LABELS = {"engram": "Engram", "engram_digests": "Engram + digests", "engram_prev": "Engram, previous fusion (0.4.0)",
+          "engram_no_entities":
           "Engram, no speaker entities", "bm25": "BM25", "engram_lexical":
           "Engram lexical only", "engram_vector": "Engram vector only", "engram_rank_plain_pack":
           "Engram ranking, plain packing", "recency": "Recency", "random": "Random"}
@@ -283,6 +298,7 @@ def run(quick: bool = False, out_name: str = "locomo.json") -> dict:
     eng = Engine(convs)
     log(f"locomo: engram ingest {eng.n} turns in {eng.ingest_s:.1f}s")
     eng_ne = Engine(convs, speaker_entities=False)       # ablation: no speaker entities
+    eng_prev = Engine(convs, legacy=True)                # before/after: the previous fusion settings
     per_q: list[dict] = []
     lat: dict[str, list[float]] = defaultdict(list)
     budget_fill: dict[str, list[int]] = defaultdict(list)
@@ -303,10 +319,12 @@ def run(quick: bool = False, out_name: str = "locomo.json") -> dict:
             rankings["bm25"] = bm.rank(text)
             lat["bm25_rank"].append(time.perf_counter() - t)
             rankings["engram_no_entities"] = eng_ne.search(c, text, DEPTH)
+            rankings["engram_prev"] = eng_prev.search(c, text, DEPTH)
             rankings["engram_lexical"] = eng.lexical(c, text, 400)
             rankings["engram_vector"] = eng.vector(c, text, 400)
             rankings["recency"] = list(range(n - 1, -1, -1))
-            for name in ("engram", "engram_no_entities", "bm25", "engram_lexical", "engram_vector", "recency"):
+            for name in ("engram", "engram_prev", "engram_no_entities", "bm25", "engram_lexical", "engram_vector",
+                         "recency"):
                 row["rank"][name] = rank_metrics(rankings[name], ev, turns)
             rnd = []
             for s in RANDOM_SEEDS:
@@ -327,6 +345,9 @@ def run(quick: bool = False, out_name: str = "locomo.json") -> dict:
                 ids, used, _ = eng_ne.recall(c, text, b)
                 bb["engram_no_entities"] = len(evs.intersection(ids))
                 budget_fill["engram_no_entities", b].append(used)
+                ids, used, _ = eng_prev.recall(c, text, b)
+                bb["engram_prev"] = len(evs.intersection(ids))
+                budget_fill["engram_prev", b].append(used)
                 for name, rk in (("bm25", rankings["bm25"]), ("engram_lexical", rankings["engram_lexical"]),
                                  ("engram_vector", rankings["engram_vector"]), ("recency", rankings["recency"]),
                                  ("engram_rank_plain_pack", deep)):
@@ -366,6 +387,7 @@ def run(quick: bool = False, out_name: str = "locomo.json") -> dict:
         "category_map": {str(k): v for k, v in CATEGORIES.items()},
         "systems": {s: LABELS[s] for s in SYSTEMS},
         "settings": {"ks": KS, "budgets": BUDGETS, "depth": DEPTH, "random_seeds": RANDOM_SEEDS,
+                     "tune_conversations": list(TUNE_CONVS), "legacy_index": LEGACY_INDEX,
                      "engram": {"store": "mem://, 16 shards, durability none", "embedder": "HashingEmbedder(384)",
                                 "scope": "run:<conversation>", "kind": "episodic", "entities": "person:<speaker>",
                                 "valid_from": "session date", "recall_k": "max(40, budget/10)",
@@ -419,6 +441,15 @@ def summarise(per_q: list[dict]) -> dict:
 
     res = {"overall_answerable": agg([r for r in per_q if r["category"] in ANSWERABLE]),
            "by_category": {CATEGORIES[k]: agg([r for r in per_q if r["category"] == k]) for k in CATEGORIES}}
+    held = [r for r in per_q if r["conv"] not in TUNE_CONVS]
+    tune = [r for r in per_q if r["conv"] in TUNE_CONVS]
+    res["splits"] = {
+        "tune_conversations": list(TUNE_CONVS),
+        "heldout_answerable": agg([r for r in held if r["category"] in ANSWERABLE]),
+        "heldout_adversarial": agg([r for r in held if r["category"] == 5]),
+        "tune_answerable": agg([r for r in tune if r["category"] in ANSWERABLE]),
+        "tune_adversarial": agg([r for r in tune if r["category"] == 5]),
+    }
     return res
 
 
