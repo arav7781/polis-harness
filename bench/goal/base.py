@@ -46,6 +46,7 @@ class Base:
         self.shares: dict = defaultdict(list)       # task -> values shared through the share tool
         self.seen: dict = {}                        # question id -> what its model saw and answered
         self.model_calls = 0
+        self.model_policy = None                    # bench.goal.llm_policy.ModelPolicy for real-model runs
 
     # -- the scripted model --------------------------------------------------------------
     def share_args(self, report: dict, share_results: list) -> dict:
@@ -55,11 +56,17 @@ class Base:
     def share_done(self, share_results: list) -> bool:
         return bool(share_results)
 
+    def llm_share_args(self, args: dict, task: str) -> dict:
+        """Arguments of the framework's share tool for a model's ``share(key, text)`` call."""
+        return {"key": str(args.get("key", "")), "text": str(args.get("text", "")), "task": task}
+
     async def turn(self, user_texts: list, results: list, full_input: str):
         """One model call. ``user_texts``: the user messages; ``results``: the
         tool results in the conversation, in order; ``full_input``: every
         character the model receives. Returns ("tool", name, args) or
         ("final", text)."""
+        if self.model_policy is not None:           # a real model (bench/goal/llm_policy.py)
+            return await self.model_policy.turn(self, user_texts, results, full_input)
         self.model_calls += 1
         await asyncio.sleep(self.latency)
         qm = next((QUESTION_RE.search(u) for u in user_texts if QUESTION_RE.search(u or "")), None)

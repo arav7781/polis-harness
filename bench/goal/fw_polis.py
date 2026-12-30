@@ -115,6 +115,18 @@ class Adapter(Base):
                 args["expected_version"] = int(m.group(1))     # a correction replaces the version it was shown
         return args
 
+    def llm_share_args(self, args: dict, task: str) -> dict:
+        """A model's ``share(key, text, expected_version?)`` -> Engram's ``remember``: the entity is the
+        one the key names (``kind/id/attr`` -> ``kind:id``); compare-and-set only when the model passed
+        ``expected_version`` (without it a keyed write is a new version of the key)."""
+        key = str(args.get("key", ""))
+        parts = key.split("/")
+        out = {"content": str(args.get("text", "")), "key": key, "importance": 0.6,
+               "entities": [f"{parts[0]}:{parts[1]}"] if len(parts) >= 2 and parts[0] and parts[1] else []}
+        if args.get("expected_version") is not None:
+            out["expected_version"] = int(args["expected_version"])
+        return out
+
     def share_done(self, share_results: list) -> bool:
         if not share_results:
             return False

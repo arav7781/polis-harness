@@ -147,10 +147,46 @@ def load_prices(path: str = PRICES_FILE) -> dict[str, Price]:
     return out
 
 
+# -- local models ---------------------------------------------------------------------------
+#
+# A model served on this machine (Ollama, LM Studio: the catalog's ``"local": true`` providers)
+# costs nothing per token, needs no key and must never leave the machine: its price is 0 (the
+# meter still counts calls and tokens) and its address must be loopback.
+
+LOCAL_PROVIDERS = frozenset({"ollama", "lmstudio"})
+LOCAL_DEFAULT_URL = {"ollama": "http://127.0.0.1:11434/v1", "lmstudio": "http://127.0.0.1:1234/v1"}
+
+
+def is_local_model(model: str) -> bool:
+    """``"ollama/qwen2.5:1.5b"`` -> True."""
+    return model.partition("/")[0] in LOCAL_PROVIDERS
+
+
+def local_base_url(model: str, base_url: str = "") -> str:
+    """The server address for a local model: ``base_url`` or the provider's default on 127.0.0.1;
+    anything that is not a loopback address is refused."""
+    from polis.studio.connections import is_loopback
+    url = base_url or LOCAL_DEFAULT_URL.get(model.partition("/")[0], "")
+    if not url or not is_loopback(url):
+        raise SystemExit(f"a local model must be served on a loopback address (127.0.0.1); got {url!r}")
+    return url
+
+
+def local_client(model: str, meter: Optional["Meter"] = None, base_url: str = "", **kw: Any) -> "RouterClient":
+    """A :class:`RouterClient` for a model on a local server, free and uncapped unless ``meter`` says
+    otherwise."""
+    if not is_local_model(model):
+        raise SystemExit(f"{model!r} is not a local model (providers: {sorted(LOCAL_PROVIDERS)})")
+    meter = meter or Meter(None, {model: Price(0.0, 0.0)})
+    return RouterClient(model, meter, base_url=local_base_url(model, base_url), **kw)
+
+
 def price_for(model: str, price_in: Optional[float] = None, price_out: Optional[float] = None,
               table: Optional[dict] = None, required: bool = True) -> Optional[Price]:
     if price_in is not None and price_out is not None:
         return Price(float(price_in), float(price_out))
+    if is_local_model(model):
+        return Price(0.0, 0.0)            # a model on this machine: no per-token price
     table = load_prices() if table is None else table
     p = table.get(model)
     if p is None and required:

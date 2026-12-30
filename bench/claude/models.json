@@ -1,0 +1,46 @@
+{
+  "_note": "Claude models for bench/claude. Prices in USD per 1 million tokens, copied from Anthropic's pricing page on the date below; check that page again on the day you run and edit here if they changed. The runner puts these prices into the benchmark meter (the spending cap), so bench/official/prices.json does not need editing for these models.",
+  "source": {
+    "pricing_page": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "rate_limits_page": "https://platform.claude.com/docs/en/api/rate-limits",
+    "prompt_caching_page": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "checked": "2026-12-30"
+  },
+  "models": {
+    "anthropic/claude-opus-5-6": {
+      "label": "Claude Opus 5.6", "short": "opus",
+      "input": 4.0, "output": 20.0, "cache_write_5m": 5.0, "cache_write_1h": 8.0, "cache_read": 0.20,
+      "batch_input": 2.0, "batch_output": 10.0,
+      "thinking": "adaptive, always on (disabled returns a 400); depth set by effort",
+      "sends": {"effort": "medium", "thinking": null},
+      "max_tokens": {"locomo-qa": 1024, "tau": 4096, "goal_writer": 1024, "goal_question": 1536},
+      "min_output_tokens": 1024
+    },
+    "anthropic/claude-sonnet-5-6": {
+      "label": "Claude Sonnet 5.6", "short": "sonnet",
+      "input": 2.0, "output": 10.0, "cache_write_5m": 2.5, "cache_write_1h": 4.0, "cache_read": 0.10,
+      "batch_input": 1.0, "batch_output": 5.0,
+      "thinking": "adaptive, always on (disabled returns a 400); depth set by effort",
+      "sends": {"effort": "medium", "thinking": null},
+      "max_tokens": {"locomo-qa": 1024, "tau": 4096, "goal_writer": 1024, "goal_question": 1536},
+      "min_output_tokens": 1024
+    },
+    "anthropic/claude-haiku-5-5": {
+      "label": "Claude Haiku 5.5", "short": "haiku",
+      "input": 0.10, "output": 0.50, "cache_write_5m": 0.125, "cache_write_1h": 0.20, "cache_read": 0.01,
+      "batch_input": 0.05, "batch_output": 0.25,
+      "long_prompt": {"over_input_tokens": 100000, "input": 0.50, "output": 2.50, "cache_write_5m": 0.625,
+                      "cache_read": 0.05, "batch_input": 0.25, "batch_output": 1.25},
+      "thinking": "can be disabled at effort high or below; the runner disables it, so the official output limits stay",
+      "sends": {"effort": "medium", "thinking": {"type": "disabled"}},
+      "max_tokens": {"locomo-qa": 32, "tau": 1024, "goal_writer": 160, "goal_question": 224},
+      "min_output_tokens": 0
+    }
+  },
+  "rate_limits": {
+    "_note": "Messages API, per model, from the rate limits page on the date above. Cache reads do not count toward ITPM. 429s carry retry-after (the router honours it). Monthly spend caps: Start $500, Build $1,000, Scale $200,000 (usage pauses until the next month when reached).",
+    "Start": {"rpm": 4000, "itpm": 2000000, "otpm": 400000, "monthly_spend_cap_usd": 500},
+    "Build": {"rpm": 10000, "itpm": 5000000, "otpm": 1000000, "monthly_spend_cap_usd": 1000},
+    "Scale": {"rpm": 13000, "itpm": 10000000, "otpm": 2000000, "monthly_spend_cap_usd": 200000}
+  }
+}

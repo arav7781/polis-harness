@@ -1,6 +1,7 @@
 """One measurement of the goal benchmark in a fresh process, printed as one JSON line.
 
     python -m bench.goal.worker <framework> --n N [--crash 0.1] [--seed 7] [--latency 0.01]
+    python -m bench.goal.worker <framework> --n N --model ollama/qwen2.5:1.5b   # a real local model (bench/goal/llm_policy.py)
 
 Phases: (1) clue and sloppy writer tasks, (2) corrections; after each task the
 checker's verdict; a killed task (crash variant) is finished by a successor
@@ -34,13 +35,22 @@ FRAMEWORKS = {"polis": "fw_polis", "polis-noresults": "fw_polis:NoResultsAdapter
 CONCURRENCY = 64
 
 
-async def run(fw: str, n: int, crash: float, seed: int, latency: float, questions) -> dict:
+async def run(fw: str, n: int, crash: float, seed: int, latency: float, questions, model: str = "",
+              base_url: str = "", model_concurrency: int = 8, agents: int = CONCURRENCY) -> dict:
     world = make_world(n, seed, questions=questions, crash_frac=crash)
     modname, _, cls = FRAMEWORKS[fw].partition(":")
     a = getattr(importlib.import_module(f"bench.goal.{modname}"), cls or "Adapter")()
     workdir = tempfile.mkdtemp(prefix=f"goal-{fw}-")
-    await a.start(world, latency, workdir)
-    sem = asyncio.Semaphore(CONCURRENCY)
+    await a.start(world, 0.0 if model else latency, workdir)
+    client = None
+    if model:                       # a real model on a local server instead of the scripted policy
+        from bench.official.llm import local_client
+
+        from .llm_policy import ModelPolicy
+        client = local_client(model, base_url=base_url, temperature=0.0, max_tokens=256,
+                              concurrency=model_concurrency)
+        a.model_policy = ModelPolicy(client, world)
+    sem = asyncio.Semaphore(agents)
     errors: list = []
     stats: Counter = Counter()
 
@@ -114,7 +124,7 @@ async def run(fw: str, n: int, crash: float, seed: int, latency: float, question
     lost_by_role = Counter(world.task(t).role for t in lost)
     unshared = [t.id for t in world.tasks if not a.shares.get(t.id)]
     res = {
-        "n": n, "seed": seed, "crash": crash, "latency": latency, "budget": BUDGET, "k": len(world.questions[0].facts),
+        "n": n, "seed": seed, "crash": crash, "latency": None if model else latency, "budget": BUDGET, "k": len(world.questions[0].facts),
         "teams": len(world.teams), "questions": len(world.questions), "writers": len(world.tasks),
         "facts": len(world.facts), "corrected": sum(f.stale is not None for f in world.facts),
         "disputed": sum(f.wrong is not None for f in world.facts),
@@ -132,8 +142,13 @@ async def run(fw: str, n: int, crash: float, seed: int, latency: float, question
         "tasks_unshared": len(unshared),
         "duplicate_shares": sum(1 for v in a.shares.values() if len(v) > 1),
         "model_calls": a.model_calls, "seconds": seconds, "stats": dict(stats), "errors": errors,
-        "notes": a.notes(), "peak_rss_mb": round(peak_rss_mb(), 1),
+        "notes": a.notes(), "peak_rss_mb": round(peak_rss_mb(), 1), "agents_in_flight": agents,
     }
+    if a.model_policy is not None:
+        res["model"] = dict(a.model_policy.stats(), name=model, base_url=base_url or "default (127.0.0.1)",
+                            concurrency=model_concurrency)
+        res["model_answers_sample"] = dict(list(a.model_policy.answers.items())[:3])
+        await client.aclose()
     await a.stop()
     return res
 
@@ -146,14 +161,22 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--latency", type=float, default=0.01)
     ap.add_argument("--questions", type=int, default=None)
+    ap.add_argument("--model", default="", help="a real model on a local server, e.g. ollama/qwen2.5:1.5b "
+                    "(default: the scripted policy)")
+    ap.add_argument("--base-url", default="", help="the local server (default http://127.0.0.1:11434/v1 for ollama)")
+    ap.add_argument("--model-concurrency", type=int, default=8, help="model requests in flight")
+    ap.add_argument("--agents", type=int, default=CONCURRENCY, help="agents running at once")
     a = ap.parse_args(argv)
+    if a.model and a.crash:
+        ap.error("--crash is for the scripted policy only")
     install_net_guard()
     warnings.filterwarnings("ignore")
     logging.disable(logging.WARNING)
     sys.setrecursionlimit(10_000)
     t0 = time.time()
     try:
-        res = asyncio.run(run(a.framework, a.n, a.crash, a.seed, a.latency, a.questions))
+        res = asyncio.run(run(a.framework, a.n, a.crash, a.seed, a.latency, a.questions, a.model, a.base_url,
+                              a.model_concurrency, a.agents))
         ok = True
     except Exception as e:  # noqa: BLE001
         res = {"error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-3000:]}

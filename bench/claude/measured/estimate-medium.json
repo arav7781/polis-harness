@@ -1,0 +1,1669 @@
+{
+ "assumptions": {
+  "tokenizer_factor": 1.3,
+  "thinking_tokens_per_call": {
+   "low": 60,
+   "medium": 200,
+   "high": 600,
+   "xhigh": 1200,
+   "max": 2500
+  },
+  "high_input_factor": 1.25,
+  "high_thinking_factor": 3.0,
+  "locomo_questions": 1986,
+  "locomo_answer_tokens": 10,
+  "judge_input_tokens": 446,
+  "judge_output_tokens": 5,
+  "locomo_cached_share": {
+   "autogen": 0.97,
+   "openai-agents": 0.97,
+   "full-context": 0.97
+  },
+  "cache_hit_rate": 0.9,
+  "tau_reference_trajectories": "sonnet-35-new",
+  "tau_tool_system_tokens": 285,
+  "tau_user_system_chars": 1330,
+  "tau_user_output_chars": 90,
+  "tau_trials": 3,
+  "tau_tasks": {
+   "retail": 115,
+   "airline": 50
+  },
+  "goal_sizes": [
+   1000,
+   2000,
+   5000
+  ],
+  "goal_writer_cached_share": 0.6,
+  "effort": "medium",
+  "cache": false,
+  "judge": false,
+  "user_model": "anthropic/claude-sonnet-5-6"
+ },
+ "measured": {
+  "locomo": {
+   "polis": {
+    "rows": 40,
+    "input": 1562.125,
+    "calls": 1
+   },
+   "langgraph": {
+    "rows": 40,
+    "input": 1137.7,
+    "calls": 1
+   },
+   "autogen": {
+    "rows": 40,
+    "input": 27719.55,
+    "calls": 1
+   },
+   "openai-agents": {
+    "rows": 40,
+    "input": 27542.325,
+    "calls": 1
+   },
+   "crewai": {
+    "rows": 40,
+    "input": 3049.825,
+    "calls": 3
+   },
+   "full-context": {
+    "rows": 40,
+    "input": 23616.625,
+    "calls": 1
+   },
+   "no-memory": {
+    "rows": 40,
+    "input": 78.975,
+    "calls": 1
+   }
+  },
+  "tau_overheads": {
+   "polis": 311.9000000000001,
+   "langgraph": 0.0,
+   "autogen": 56.28333333333342,
+   "openai-agents": 20.300000000000068,
+   "crewai": 113.76666666666677
+  },
+  "tau_task": {
+   "retail": {
+    "calls": 13.7,
+    "hist_chars": 167215.2,
+    "final_chars": 19464.5,
+    "out_chars": 6453.0,
+    "user_turns": 7.0,
+    "user_conv_chars": 13880.2,
+    "tool_chars": 11228,
+    "ref": "sonnet-35-new-retail.json"
+   },
+   "airline": {
+    "calls": 11.7,
+    "hist_chars": 156256.2,
+    "final_chars": 18813.9,
+    "out_chars": 6574.3,
+    "user_turns": 5.8,
+    "user_conv_chars": 11831.3,
+    "tool_chars": 9172,
+    "ref": "sonnet-35-new-airline.json"
+   }
+  },
+  "goal": {
+   "polis": {
+    "n": 1000,
+    "writers": 1000,
+    "questions": 100,
+    "writer_calls_per_writer": 3.1,
+    "writer_in_per_call": 474.00709677419354,
+    "writer_out_per_call": 18.34709677419355,
+    "question_in_per_call": 1689.97,
+    "question_out_per_call": 47.0,
+    "accuracy_dry": 0.0,
+    "coverage_dry": 0.9975
+   },
+   "langgraph": {
+    "n": 1000,
+    "writers": 1000,
+    "questions": 100,
+    "writer_calls_per_writer": 3.0,
+    "writer_in_per_call": 452.57233333333335,
+    "writer_out_per_call": 17.684,
+    "question_in_per_call": 1617.4,
+    "question_out_per_call": 47.0,
+    "accuracy_dry": 0.0,
+    "coverage_dry": 0.5138
+   },
+   "autogen": {
+    "n": 1000,
+    "writers": 1000,
+    "questions": 100,
+    "writer_calls_per_writer": 3.0,
+    "writer_in_per_call": 453.36466666666666,
+    "writer_out_per_call": 17.684,
+    "question_in_per_call": 1804.15,
+    "question_out_per_call": 47.0,
+    "accuracy_dry": 0.0,
+    "coverage_dry": 0.2637
+   },
+   "agents": {
+    "n": 1000,
+    "writers": 1000,
+    "questions": 100,
+    "writer_calls_per_writer": 3.0,
+    "writer_in_per_call": 452.57233333333335,
+    "writer_out_per_call": 17.684,
+    "question_in_per_call": 1607.58,
+    "question_out_per_call": 47.0,
+    "accuracy_dry": 0.0,
+    "coverage_dry": 0.2625
+   },
+   "crewai": {
+    "n": 1000,
+    "writers": 1000,
+    "questions": 100,
+    "writer_calls_per_writer": 3.0,
+    "writer_in_per_call": 494.072,
+    "writer_out_per_call": 17.684,
+    "question_in_per_call": 508.45,
+    "question_out_per_call": 47.0,
+    "accuracy_dry": 0.0,
+    "coverage_dry": 0.07
+   },
+   "plain": {
+    "n": 1000,
+    "writers": 1000,
+    "questions": 100,
+    "writer_calls_per_writer": 3.0,
+    "writer_in_per_call": 452.57233333333335,
+    "writer_out_per_call": 17.684,
+    "question_in_per_call": 1605.39,
+    "question_out_per_call": 47.0,
+    "accuracy_dry": 0.0,
+    "coverage_dry": 0.265
+   }
+  }
+ },
+ "models": {
+  "anthropic/claude-opus-5-6": {
+   "locomo": {
+    "expected": {
+     "polis": {
+      "usd": 24.4735773,
+      "input_tokens": 4033094.325,
+      "output_tokens": 417060.0
+     },
+     "langgraph": {
+      "usd": 20.09045544,
+      "input_tokens": 2937313.8600000003,
+      "output_tokens": 417060.0
+     },
+     "autogen": {
+      "usd": 294.60653676000004,
+      "input_tokens": 71566334.19,
+      "output_tokens": 417060.0
+     },
+     "openai-agents": {
+      "usd": 292.77629874,
+      "input_tokens": 71108774.685,
+      "output_tokens": 417060.0
+     },
+     "crewai": {
+      "usd": 56.51975274,
+      "input_tokens": 7874038.1850000005,
+      "output_tokens": 1251180.0
+     },
+     "full-context": {
+      "usd": 252.2348097,
+      "input_tokens": 60973402.425,
+      "output_tokens": 417060.0
+     },
+     "no-memory": {
+      "usd": 9.156790619999999,
+      "input_tokens": 203897.65499999997,
+      "output_tokens": 417060.0
+     }
+    },
+    "high": {
+     "polis": {
+      "usd": 44.394671625,
+      "input_tokens": 5041367.90625,
+      "output_tokens": 1211460.0
+     },
+     "langgraph": {
+      "usd": 38.91576930000001,
+      "input_tokens": 3671642.325,
+      "output_tokens": 1211460.0
+     },
+     "autogen": {
+      "usd": 382.06087095,
+      "input_tokens": 89457917.7375,
+      "output_tokens": 1211460.0
+     },
+     "openai-agents": {
+      "usd": 379.773073425,
+      "input_tokens": 88885968.35625,
+      "output_tokens": 1211460.0
+     },
+     "crewai": {
+      "usd": 112.057790925,
+      "input_tokens": 9842547.73125,
+      "output_tokens": 3634380.0
+     },
+     "full-context": {
+      "usd": 329.09621212499997,
+      "input_tokens": 76216753.03125,
+      "output_tokens": 1211460.0
+     },
+     "no-memory": {
+      "usd": 25.248688275000003,
+      "input_tokens": 254872.06874999998,
+      "output_tokens": 1211460.0
+     }
+    }
+   },
+   "tau": {
+    "expected": {
+     "polis": {
+      "usd": 269.68624811999996,
+      "input_tokens": 56873760.555,
+      "output_tokens": 2830320.0
+     },
+     "langgraph": {
+      "usd": 259.1740329,
+      "input_tokens": 54245706.75,
+      "output_tokens": 2830320.0
+     },
+     "autogen": {
+      "usd": 261.07099511,
+      "input_tokens": 54719947.3025,
+      "output_tokens": 2830320.0
+     },
+     "openai-agents": {
+      "usd": 259.85822004,
+      "input_tokens": 54416753.535000004,
+      "output_tokens": 2830320.0
+     },
+     "crewai": {
+      "usd": 263.00840188,
+      "input_tokens": 55204298.995000005,
+      "output_tokens": 2830320.0
+     }
+    },
+    "high": {
+     "polis": {
+      "usd": 387.92826390000005,
+      "input_tokens": 70630393.81875001,
+      "output_tokens": 6736920.0
+     },
+     "langgraph": {
+      "usd": 374.78799487500004,
+      "input_tokens": 67345326.5625,
+      "output_tokens": 6736920.0
+     },
+     "autogen": {
+      "usd": 377.1591976375,
+      "input_tokens": 67938127.253125,
+      "output_tokens": 6736920.0
+     },
+     "openai-agents": {
+      "usd": 375.64322880000003,
+      "input_tokens": 67559135.04374999,
+      "output_tokens": 6736920.0
+     },
+     "crewai": {
+      "usd": 379.58095610000004,
+      "input_tokens": 68543566.86875,
+      "output_tokens": 6736920.0
+     }
+    }
+   },
+   "goal": {
+    "expected": {
+     "1000": {
+      "polis": {
+       "usd": 26.085298800000004,
+       "agents": 1100,
+       "calls": 3200.0,
+       "input_tokens": 3013444.7,
+       "output_tokens": 701576.0
+      },
+      "langgraph": {
+       "usd": 24.8762164,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2830294.1,
+       "output_tokens": 677752.0
+      },
+      "autogen": {
+       "usd": 24.9856868,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2857661.6999999997,
+       "output_tokens": 677752.0
+      },
+      "agents": {
+       "usd": 24.87111,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2829017.5,
+       "output_tokens": 677752.0
+      },
+      "crewai": {
+       "usd": 24.946957199999996,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2847979.3,
+       "output_tokens": 677752.0
+      },
+      "plain": {
+       "usd": 24.8699712,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2828732.8000000003,
+       "output_tokens": 677752.0
+      }
+     },
+     "2000": {
+      "polis": {
+       "usd": 52.17059760000001,
+       "agents": 2200,
+       "calls": 6400.0,
+       "input_tokens": 6026889.4,
+       "output_tokens": 1403152.0
+      },
+      "langgraph": {
+       "usd": 49.7524328,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5660588.2,
+       "output_tokens": 1355504.0
+      },
+      "autogen": {
+       "usd": 49.9713736,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5715323.399999999,
+       "output_tokens": 1355504.0
+      },
+      "agents": {
+       "usd": 49.74222,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5658035.0,
+       "output_tokens": 1355504.0
+      },
+      "crewai": {
+       "usd": 49.89391439999999,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5695958.6,
+       "output_tokens": 1355504.0
+      },
+      "plain": {
+       "usd": 49.7399424,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5657465.600000001,
+       "output_tokens": 1355504.0
+      }
+     },
+     "5000": {
+      "polis": {
+       "usd": 130.42649400000002,
+       "agents": 5500,
+       "calls": 16000.0,
+       "input_tokens": 15067223.5,
+       "output_tokens": 3507880.0
+      },
+      "langgraph": {
+       "usd": 124.381082,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14151470.500000002,
+       "output_tokens": 3388760.0
+      },
+      "autogen": {
+       "usd": 124.92843399999998,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14288308.5,
+       "output_tokens": 3388760.0
+      },
+      "agents": {
+       "usd": 124.35555000000001,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14145087.500000002,
+       "output_tokens": 3388760.0
+      },
+      "crewai": {
+       "usd": 124.73478599999999,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14239896.5,
+       "output_tokens": 3388760.0
+      },
+      "plain": {
+       "usd": 124.349856,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14143664.000000002,
+       "output_tokens": 3388760.0
+      }
+     }
+    },
+    "high": {
+     "1000": {
+      "polis": {
+       "usd": 53.815243499999994,
+       "agents": 1100,
+       "calls": 3200.0,
+       "input_tokens": 3545930.875,
+       "output_tokens": 1981576.0
+      },
+      "langgraph": {
+       "usd": 51.6515105,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3324117.625,
+       "output_tokens": 1917752.0
+      },
+      "autogen": {
+       "usd": 51.7883485,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3358327.125,
+       "output_tokens": 1917752.0
+      },
+      "agents": {
+       "usd": 51.6451275,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3322521.875,
+       "output_tokens": 1917752.0
+      },
+      "crewai": {
+       "usd": 51.73993649999999,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3346224.125,
+       "output_tokens": 1917752.0
+      },
+      "plain": {
+       "usd": 51.643704,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3322166.0,
+       "output_tokens": 1917752.0
+      }
+     },
+     "2000": {
+      "polis": {
+       "usd": 107.63048699999999,
+       "agents": 2200,
+       "calls": 6400.0,
+       "input_tokens": 7091861.75,
+       "output_tokens": 3963152.0
+      },
+      "langgraph": {
+       "usd": 103.303021,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6648235.25,
+       "output_tokens": 3835504.0
+      },
+      "autogen": {
+       "usd": 103.576697,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6716654.25,
+       "output_tokens": 3835504.0
+      },
+      "agents": {
+       "usd": 103.290255,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6645043.75,
+       "output_tokens": 3835504.0
+      },
+      "crewai": {
+       "usd": 103.47987299999998,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6692448.25,
+       "output_tokens": 3835504.0
+      },
+      "plain": {
+       "usd": 103.287408,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6644332.0,
+       "output_tokens": 3835504.0
+      }
+     },
+     "5000": {
+      "polis": {
+       "usd": 269.07621750000004,
+       "agents": 5500,
+       "calls": 16000.0,
+       "input_tokens": 17729654.375,
+       "output_tokens": 9907880.0
+      },
+      "langgraph": {
+       "usd": 258.25755250000003,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16620588.125000002,
+       "output_tokens": 9588760.0
+      },
+      "autogen": {
+       "usd": 258.94174250000003,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16791635.625,
+       "output_tokens": 9588760.0
+      },
+      "agents": {
+       "usd": 258.22563750000006,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16612609.375000002,
+       "output_tokens": 9588760.0
+      },
+      "crewai": {
+       "usd": 258.69968250000005,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16731120.625,
+       "output_tokens": 9588760.0
+      },
+      "plain": {
+       "usd": 258.21852000000007,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16610830.000000002,
+       "output_tokens": 9588760.0
+      }
+     }
+    }
+   }
+  },
+  "anthropic/claude-sonnet-5-6": {
+   "locomo": {
+    "expected": {
+     "polis": {
+      "usd": 12.23678865,
+      "input_tokens": 4033094.325,
+      "output_tokens": 417060.0
+     },
+     "langgraph": {
+      "usd": 10.04522772,
+      "input_tokens": 2937313.8600000003,
+      "output_tokens": 417060.0
+     },
+     "autogen": {
+      "usd": 147.30326838000002,
+      "input_tokens": 71566334.19,
+      "output_tokens": 417060.0
+     },
+     "openai-agents": {
+      "usd": 146.38814937,
+      "input_tokens": 71108774.685,
+      "output_tokens": 417060.0
+     },
+     "crewai": {
+      "usd": 28.25987637,
+      "input_tokens": 7874038.1850000005,
+      "output_tokens": 1251180.0
+     },
+     "full-context": {
+      "usd": 126.11740485,
+      "input_tokens": 60973402.425,
+      "output_tokens": 417060.0
+     },
+     "no-memory": {
+      "usd": 4.578395309999999,
+      "input_tokens": 203897.65499999997,
+      "output_tokens": 417060.0
+     }
+    },
+    "high": {
+     "polis": {
+      "usd": 22.1973358125,
+      "input_tokens": 5041367.90625,
+      "output_tokens": 1211460.0
+     },
+     "langgraph": {
+      "usd": 19.457884650000004,
+      "input_tokens": 3671642.325,
+      "output_tokens": 1211460.0
+     },
+     "autogen": {
+      "usd": 191.030435475,
+      "input_tokens": 89457917.7375,
+      "output_tokens": 1211460.0
+     },
+     "openai-agents": {
+      "usd": 189.8865367125,
+      "input_tokens": 88885968.35625,
+      "output_tokens": 1211460.0
+     },
+     "crewai": {
+      "usd": 56.0288954625,
+      "input_tokens": 9842547.73125,
+      "output_tokens": 3634380.0
+     },
+     "full-context": {
+      "usd": 164.54810606249998,
+      "input_tokens": 76216753.03125,
+      "output_tokens": 1211460.0
+     },
+     "no-memory": {
+      "usd": 12.624344137500001,
+      "input_tokens": 254872.06874999998,
+      "output_tokens": 1211460.0
+     }
+    }
+   },
+   "tau": {
+    "expected": {
+     "polis": {
+      "usd": 142.05072111,
+      "input_tokens": 56873760.555,
+      "output_tokens": 2830320.0
+     },
+     "langgraph": {
+      "usd": 136.7946135,
+      "input_tokens": 54245706.75,
+      "output_tokens": 2830320.0
+     },
+     "autogen": {
+      "usd": 137.743094605,
+      "input_tokens": 54719947.3025,
+      "output_tokens": 2830320.0
+     },
+     "openai-agents": {
+      "usd": 137.13670707,
+      "input_tokens": 54416753.535000004,
+      "output_tokens": 2830320.0
+     },
+     "crewai": {
+      "usd": 138.71179799,
+      "input_tokens": 55204298.995000005,
+      "output_tokens": 2830320.0
+     }
+    },
+    "high": {
+     "polis": {
+      "usd": 208.62998763750002,
+      "input_tokens": 70630393.81875001,
+      "output_tokens": 6736920.0
+     },
+     "langgraph": {
+      "usd": 202.05985312500002,
+      "input_tokens": 67345326.5625,
+      "output_tokens": 6736920.0
+     },
+     "autogen": {
+      "usd": 203.24545450624998,
+      "input_tokens": 67938127.253125,
+      "output_tokens": 6736920.0
+     },
+     "openai-agents": {
+      "usd": 202.4874700875,
+      "input_tokens": 67559135.04374999,
+      "output_tokens": 6736920.0
+     },
+     "crewai": {
+      "usd": 204.45633373750002,
+      "input_tokens": 68543566.86875,
+      "output_tokens": 6736920.0
+     }
+    }
+   },
+   "goal": {
+    "expected": {
+     "1000": {
+      "polis": {
+       "usd": 13.042649400000002,
+       "agents": 1100,
+       "calls": 3200.0,
+       "input_tokens": 3013444.7,
+       "output_tokens": 701576.0
+      },
+      "langgraph": {
+       "usd": 12.4381082,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2830294.1,
+       "output_tokens": 677752.0
+      },
+      "autogen": {
+       "usd": 12.4928434,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2857661.6999999997,
+       "output_tokens": 677752.0
+      },
+      "agents": {
+       "usd": 12.435555,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2829017.5,
+       "output_tokens": 677752.0
+      },
+      "crewai": {
+       "usd": 12.473478599999998,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2847979.3,
+       "output_tokens": 677752.0
+      },
+      "plain": {
+       "usd": 12.4349856,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2828732.8000000003,
+       "output_tokens": 677752.0
+      }
+     },
+     "2000": {
+      "polis": {
+       "usd": 26.085298800000004,
+       "agents": 2200,
+       "calls": 6400.0,
+       "input_tokens": 6026889.4,
+       "output_tokens": 1403152.0
+      },
+      "langgraph": {
+       "usd": 24.8762164,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5660588.2,
+       "output_tokens": 1355504.0
+      },
+      "autogen": {
+       "usd": 24.9856868,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5715323.399999999,
+       "output_tokens": 1355504.0
+      },
+      "agents": {
+       "usd": 24.87111,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5658035.0,
+       "output_tokens": 1355504.0
+      },
+      "crewai": {
+       "usd": 24.946957199999996,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5695958.6,
+       "output_tokens": 1355504.0
+      },
+      "plain": {
+       "usd": 24.8699712,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5657465.600000001,
+       "output_tokens": 1355504.0
+      }
+     },
+     "5000": {
+      "polis": {
+       "usd": 65.21324700000001,
+       "agents": 5500,
+       "calls": 16000.0,
+       "input_tokens": 15067223.5,
+       "output_tokens": 3507880.0
+      },
+      "langgraph": {
+       "usd": 62.190541,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14151470.500000002,
+       "output_tokens": 3388760.0
+      },
+      "autogen": {
+       "usd": 62.46421699999999,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14288308.5,
+       "output_tokens": 3388760.0
+      },
+      "agents": {
+       "usd": 62.177775000000004,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14145087.500000002,
+       "output_tokens": 3388760.0
+      },
+      "crewai": {
+       "usd": 62.36739299999999,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14239896.5,
+       "output_tokens": 3388760.0
+      },
+      "plain": {
+       "usd": 62.174928,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14143664.000000002,
+       "output_tokens": 3388760.0
+      }
+     }
+    },
+    "high": {
+     "1000": {
+      "polis": {
+       "usd": 26.907621749999997,
+       "agents": 1100,
+       "calls": 3200.0,
+       "input_tokens": 3545930.875,
+       "output_tokens": 1981576.0
+      },
+      "langgraph": {
+       "usd": 25.82575525,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3324117.625,
+       "output_tokens": 1917752.0
+      },
+      "autogen": {
+       "usd": 25.89417425,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3358327.125,
+       "output_tokens": 1917752.0
+      },
+      "agents": {
+       "usd": 25.82256375,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3322521.875,
+       "output_tokens": 1917752.0
+      },
+      "crewai": {
+       "usd": 25.869968249999996,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3346224.125,
+       "output_tokens": 1917752.0
+      },
+      "plain": {
+       "usd": 25.821852,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3322166.0,
+       "output_tokens": 1917752.0
+      }
+     },
+     "2000": {
+      "polis": {
+       "usd": 53.815243499999994,
+       "agents": 2200,
+       "calls": 6400.0,
+       "input_tokens": 7091861.75,
+       "output_tokens": 3963152.0
+      },
+      "langgraph": {
+       "usd": 51.6515105,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6648235.25,
+       "output_tokens": 3835504.0
+      },
+      "autogen": {
+       "usd": 51.7883485,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6716654.25,
+       "output_tokens": 3835504.0
+      },
+      "agents": {
+       "usd": 51.6451275,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6645043.75,
+       "output_tokens": 3835504.0
+      },
+      "crewai": {
+       "usd": 51.73993649999999,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6692448.25,
+       "output_tokens": 3835504.0
+      },
+      "plain": {
+       "usd": 51.643704,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6644332.0,
+       "output_tokens": 3835504.0
+      }
+     },
+     "5000": {
+      "polis": {
+       "usd": 134.53810875000002,
+       "agents": 5500,
+       "calls": 16000.0,
+       "input_tokens": 17729654.375,
+       "output_tokens": 9907880.0
+      },
+      "langgraph": {
+       "usd": 129.12877625000002,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16620588.125000002,
+       "output_tokens": 9588760.0
+      },
+      "autogen": {
+       "usd": 129.47087125000002,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16791635.625,
+       "output_tokens": 9588760.0
+      },
+      "agents": {
+       "usd": 129.11281875000003,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16612609.375000002,
+       "output_tokens": 9588760.0
+      },
+      "crewai": {
+       "usd": 129.34984125000003,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16731120.625,
+       "output_tokens": 9588760.0
+      },
+      "plain": {
+       "usd": 129.10926000000003,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16610830.000000002,
+       "output_tokens": 9588760.0
+      }
+     }
+    }
+   }
+  },
+  "anthropic/claude-haiku-5-5": {
+   "locomo": {
+    "expected": {
+     "polis": {
+      "usd": 0.41323943250000006,
+      "input_tokens": 4033094.325,
+      "output_tokens": 19860.0
+     },
+     "langgraph": {
+      "usd": 0.3036613860000001,
+      "input_tokens": 2937313.8600000003,
+      "output_tokens": 19860.0
+     },
+     "autogen": {
+      "usd": 7.166563419,
+      "input_tokens": 71566334.19,
+      "output_tokens": 19860.0
+     },
+     "openai-agents": {
+      "usd": 7.1208074685,
+      "input_tokens": 71108774.685,
+      "output_tokens": 19860.0
+     },
+     "crewai": {
+      "usd": 0.8171938185000001,
+      "input_tokens": 7874038.1850000005,
+      "output_tokens": 59580.0
+     },
+     "full-context": {
+      "usd": 6.107270242499999,
+      "input_tokens": 60973402.425,
+      "output_tokens": 19860.0
+     },
+     "no-memory": {
+      "usd": 0.0303197655,
+      "input_tokens": 203897.65499999997,
+      "output_tokens": 19860.0
+     }
+    },
+    "high": {
+     "polis": {
+      "usd": 0.514066790625,
+      "input_tokens": 5041367.90625,
+      "output_tokens": 19860.0
+     },
+     "langgraph": {
+      "usd": 0.37709423250000007,
+      "input_tokens": 3671642.325,
+      "output_tokens": 19860.0
+     },
+     "autogen": {
+      "usd": 8.95572177375,
+      "input_tokens": 89457917.7375,
+      "output_tokens": 19860.0
+     },
+     "openai-agents": {
+      "usd": 8.898526835625,
+      "input_tokens": 88885968.35625,
+      "output_tokens": 19860.0
+     },
+     "crewai": {
+      "usd": 1.014044773125,
+      "input_tokens": 9842547.73125,
+      "output_tokens": 59580.0
+     },
+     "full-context": {
+      "usd": 7.631605303125,
+      "input_tokens": 76216753.03125,
+      "output_tokens": 19860.0
+     },
+     "no-memory": {
+      "usd": 0.035417206875,
+      "input_tokens": 254872.06874999998,
+      "output_tokens": 19860.0
+     }
+    }
+   },
+   "tau": {
+    "expected": {
+     "polis": {
+      "usd": 20.148820450499997,
+      "input_tokens": 56873760.555,
+      "output_tokens": 1534020.0
+     },
+     "langgraph": {
+      "usd": 19.88601507,
+      "input_tokens": 54245706.75,
+      "output_tokens": 1534020.0
+     },
+     "autogen": {
+      "usd": 19.93343912525,
+      "input_tokens": 54719947.3025,
+      "output_tokens": 1534020.0
+     },
+     "openai-agents": {
+      "usd": 19.9031197485,
+      "input_tokens": 54416753.535000004,
+      "output_tokens": 1534020.0
+     },
+     "crewai": {
+      "usd": 19.9818742945,
+      "input_tokens": 55204298.995000005,
+      "output_tokens": 1534020.0
+     }
+    },
+    "high": {
+     "polis": {
+      "usd": 36.352175188125,
+      "input_tokens": 70630393.81875001,
+      "output_tokens": 2848020.0
+     },
+     "langgraph": {
+      "usd": 36.0236684625,
+      "input_tokens": 67345326.5625,
+      "output_tokens": 2848020.0
+     },
+     "autogen": {
+      "usd": 36.08294853156251,
+      "input_tokens": 67938127.253125,
+      "output_tokens": 2848020.0
+     },
+     "openai-agents": {
+      "usd": 36.045049310625004,
+      "input_tokens": 67559135.04374999,
+      "output_tokens": 2848020.0
+     },
+     "crewai": {
+      "usd": 36.143492493125,
+      "input_tokens": 68543566.86875,
+      "output_tokens": 2848020.0
+     }
+    }
+   },
+   "goal": {
+    "expected": {
+     "1000": {
+      "polis": {
+       "usd": 0.33213247000000007,
+       "agents": 1100,
+       "calls": 3200.0,
+       "input_tokens": 3013444.7,
+       "output_tokens": 61576.0
+      },
+      "langgraph": {
+       "usd": 0.31190541000000005,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2830294.1,
+       "output_tokens": 57752.0
+      },
+      "autogen": {
+       "usd": 0.31464217,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2857661.6999999997,
+       "output_tokens": 57752.0
+      },
+      "agents": {
+       "usd": 0.3117777500000001,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2829017.5,
+       "output_tokens": 57752.0
+      },
+      "crewai": {
+       "usd": 0.31367393000000005,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2847979.3,
+       "output_tokens": 57752.0
+      },
+      "plain": {
+       "usd": 0.3117492800000001,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 2828732.8000000003,
+       "output_tokens": 57752.0
+      }
+     },
+     "2000": {
+      "polis": {
+       "usd": 0.6642649400000001,
+       "agents": 2200,
+       "calls": 6400.0,
+       "input_tokens": 6026889.4,
+       "output_tokens": 123152.0
+      },
+      "langgraph": {
+       "usd": 0.6238108200000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5660588.2,
+       "output_tokens": 115504.0
+      },
+      "autogen": {
+       "usd": 0.62928434,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5715323.399999999,
+       "output_tokens": 115504.0
+      },
+      "agents": {
+       "usd": 0.6235555000000002,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5658035.0,
+       "output_tokens": 115504.0
+      },
+      "crewai": {
+       "usd": 0.6273478600000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5695958.6,
+       "output_tokens": 115504.0
+      },
+      "plain": {
+       "usd": 0.6234985600000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 5657465.600000001,
+       "output_tokens": 115504.0
+      }
+     },
+     "5000": {
+      "polis": {
+       "usd": 1.6606623500000002,
+       "agents": 5500,
+       "calls": 16000.0,
+       "input_tokens": 15067223.5,
+       "output_tokens": 307880.0
+      },
+      "langgraph": {
+       "usd": 1.5595270500000002,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14151470.500000002,
+       "output_tokens": 288760.0
+      },
+      "autogen": {
+       "usd": 1.57321085,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14288308.5,
+       "output_tokens": 288760.0
+      },
+      "agents": {
+       "usd": 1.5588887500000002,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14145087.500000002,
+       "output_tokens": 288760.0
+      },
+      "crewai": {
+       "usd": 1.56836965,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14239896.5,
+       "output_tokens": 288760.0
+      },
+      "plain": {
+       "usd": 1.5587464000000002,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 14143664.000000002,
+       "output_tokens": 288760.0
+      }
+     }
+    },
+    "high": {
+     "1000": {
+      "polis": {
+       "usd": 0.38538108750000005,
+       "agents": 1100,
+       "calls": 3200.0,
+       "input_tokens": 3545930.875,
+       "output_tokens": 61576.0
+      },
+      "langgraph": {
+       "usd": 0.36128776250000005,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3324117.625,
+       "output_tokens": 57752.0
+      },
+      "autogen": {
+       "usd": 0.36470871250000003,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3358327.125,
+       "output_tokens": 57752.0
+      },
+      "agents": {
+       "usd": 0.36112818750000003,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3322521.875,
+       "output_tokens": 57752.0
+      },
+      "crewai": {
+       "usd": 0.36349841250000003,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3346224.125,
+       "output_tokens": 57752.0
+      },
+      "plain": {
+       "usd": 0.36109260000000004,
+       "agents": 1100,
+       "calls": 3100.0,
+       "input_tokens": 3322166.0,
+       "output_tokens": 57752.0
+      }
+     },
+     "2000": {
+      "polis": {
+       "usd": 0.7707621750000001,
+       "agents": 2200,
+       "calls": 6400.0,
+       "input_tokens": 7091861.75,
+       "output_tokens": 123152.0
+      },
+      "langgraph": {
+       "usd": 0.7225755250000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6648235.25,
+       "output_tokens": 115504.0
+      },
+      "autogen": {
+       "usd": 0.7294174250000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6716654.25,
+       "output_tokens": 115504.0
+      },
+      "agents": {
+       "usd": 0.7222563750000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6645043.75,
+       "output_tokens": 115504.0
+      },
+      "crewai": {
+       "usd": 0.7269968250000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6692448.25,
+       "output_tokens": 115504.0
+      },
+      "plain": {
+       "usd": 0.7221852000000001,
+       "agents": 2200,
+       "calls": 6200.0,
+       "input_tokens": 6644332.0,
+       "output_tokens": 115504.0
+      }
+     },
+     "5000": {
+      "polis": {
+       "usd": 1.9269054375,
+       "agents": 5500,
+       "calls": 16000.0,
+       "input_tokens": 17729654.375,
+       "output_tokens": 307880.0
+      },
+      "langgraph": {
+       "usd": 1.8064388125000004,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16620588.125000002,
+       "output_tokens": 288760.0
+      },
+      "autogen": {
+       "usd": 1.8235435625,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16791635.625,
+       "output_tokens": 288760.0
+      },
+      "agents": {
+       "usd": 1.8056409375000002,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16612609.375000002,
+       "output_tokens": 288760.0
+      },
+      "crewai": {
+       "usd": 1.8174920625,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16731120.625,
+       "output_tokens": 288760.0
+      },
+      "plain": {
+       "usd": 1.8054630000000003,
+       "agents": 5500,
+       "calls": 15500.0,
+       "input_tokens": 16610830.000000002,
+       "output_tokens": 288760.0
+      }
+     }
+    }
+   }
+  }
+ },
+ "goal_mixed": {
+  "haiku+sonnet": {
+   "1000": {
+    "polis": {
+     "usd": 0.9942050600000001,
+     "agents": 1100,
+     "calls": 3200.0,
+     "input_tokens": 3013444.7,
+     "output_tokens": 81576.0
+    },
+    "langgraph": {
+     "usd": 0.95605321,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2830294.1,
+     "output_tokens": 77752.0
+    },
+    "autogen": {
+     "usd": 1.0049172199999998,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2857661.6999999997,
+     "output_tokens": 77752.0
+    },
+    "agents": {
+     "usd": 0.9535000100000001,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2829017.5,
+     "output_tokens": 77752.0
+    },
+    "crewai": {
+     "usd": 0.68391108,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2847979.3,
+     "output_tokens": 77752.0
+    },
+    "plain": {
+     "usd": 0.95293061,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2828732.8000000003,
+     "output_tokens": 77752.0
+    }
+   },
+   "2000": {
+    "polis": {
+     "usd": 1.9884101200000002,
+     "agents": 2200,
+     "calls": 6400.0,
+     "input_tokens": 6026889.4,
+     "output_tokens": 163152.0
+    },
+    "langgraph": {
+     "usd": 1.91210642,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5660588.2,
+     "output_tokens": 155504.0
+    },
+    "autogen": {
+     "usd": 2.0098344399999997,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5715323.399999999,
+     "output_tokens": 155504.0
+    },
+    "agents": {
+     "usd": 1.9070000200000001,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5658035.0,
+     "output_tokens": 155504.0
+    },
+    "crewai": {
+     "usd": 1.36782216,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5695958.6,
+     "output_tokens": 155504.0
+    },
+    "plain": {
+     "usd": 1.90586122,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5657465.600000001,
+     "output_tokens": 155504.0
+    }
+   },
+   "5000": {
+    "polis": {
+     "usd": 4.9710253,
+     "agents": 5500,
+     "calls": 16000.0,
+     "input_tokens": 15067223.5,
+     "output_tokens": 407880.0
+    },
+    "langgraph": {
+     "usd": 4.780266050000001,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14151470.500000002,
+     "output_tokens": 388760.0
+    },
+    "autogen": {
+     "usd": 5.0245861000000005,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14288308.5,
+     "output_tokens": 388760.0
+    },
+    "agents": {
+     "usd": 4.767500050000001,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14145087.500000002,
+     "output_tokens": 388760.0
+    },
+    "crewai": {
+     "usd": 3.4195554,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14239896.5,
+     "output_tokens": 388760.0
+    },
+    "plain": {
+     "usd": 4.764653050000001,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14143664.000000002,
+     "output_tokens": 388760.0
+    }
+   }
+  },
+  "haiku+opus": {
+   "1000": {
+    "polis": {
+     "usd": 1.68059726,
+     "agents": 1100,
+     "calls": 3200.0,
+     "input_tokens": 3013444.7,
+     "output_tokens": 81576.0
+    },
+    "langgraph": {
+     "usd": 1.62357721,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2830294.1,
+     "output_tokens": 77752.0
+    },
+    "autogen": {
+     "usd": 1.72099622,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2857661.6999999997,
+     "output_tokens": 77752.0
+    },
+    "agents": {
+     "usd": 1.61847081,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2829017.5,
+     "output_tokens": 77752.0
+    },
+    "crewai": {
+     "usd": 1.0631080800000001,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2847979.3,
+     "output_tokens": 77752.0
+    },
+    "plain": {
+     "usd": 1.6173320100000002,
+     "agents": 1100,
+     "calls": 3100.0,
+     "input_tokens": 2828732.8000000003,
+     "output_tokens": 77752.0
+    }
+   },
+   "2000": {
+    "polis": {
+     "usd": 3.36119452,
+     "agents": 2200,
+     "calls": 6400.0,
+     "input_tokens": 6026889.4,
+     "output_tokens": 163152.0
+    },
+    "langgraph": {
+     "usd": 3.24715442,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5660588.2,
+     "output_tokens": 155504.0
+    },
+    "autogen": {
+     "usd": 3.44199244,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5715323.399999999,
+     "output_tokens": 155504.0
+    },
+    "agents": {
+     "usd": 3.23694162,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5658035.0,
+     "output_tokens": 155504.0
+    },
+    "crewai": {
+     "usd": 2.1262161600000002,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5695958.6,
+     "output_tokens": 155504.0
+    },
+    "plain": {
+     "usd": 3.2346640200000003,
+     "agents": 2200,
+     "calls": 6200.0,
+     "input_tokens": 5657465.600000001,
+     "output_tokens": 155504.0
+    }
+   },
+   "5000": {
+    "polis": {
+     "usd": 8.4029863,
+     "agents": 5500,
+     "calls": 16000.0,
+     "input_tokens": 15067223.5,
+     "output_tokens": 407880.0
+    },
+    "langgraph": {
+     "usd": 8.117886050000001,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14151470.500000002,
+     "output_tokens": 388760.0
+    },
+    "autogen": {
+     "usd": 8.6049811,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14288308.5,
+     "output_tokens": 388760.0
+    },
+    "agents": {
+     "usd": 8.09235405,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14145087.500000002,
+     "output_tokens": 388760.0
+    },
+    "crewai": {
+     "usd": 5.3155404,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14239896.5,
+     "output_tokens": 388760.0
+    },
+    "plain": {
+     "usd": 8.08666005,
+     "agents": 5500,
+     "calls": 15500.0,
+     "input_tokens": 14143664.000000002,
+     "output_tokens": 388760.0
+    }
+   }
+  }
+ }
+}

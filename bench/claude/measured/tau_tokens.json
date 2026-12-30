@@ -1,0 +1,69 @@
+{
+ "source": "https://github.com/sierra-research/tau-bench (MIT), read as data, not run",
+ "retail": {
+  "wiki_chars": 5718,
+  "tools": 16,
+  "tool_schema_chars": 11228,
+  "test_tasks": 115,
+  "instruction_chars_mean": 429,
+  "trajectories": [
+   {
+    "file": "gpt-4o-retail.json",
+    "trials": 460,
+    "agent_calls_per_task": 14.3,
+    "agent_calls_p90": 21,
+    "history_chars_sum_per_task": 149472.1,
+    "final_conversation_chars": 15757.4,
+    "agent_output_chars_per_task": 3438.7,
+    "user_turns_per_task": 8.2,
+    "user_visible_conversation_chars_sum": 11194.7,
+    "mean_reward": 0.604
+   },
+   {
+    "file": "sonnet-35-new-retail.json",
+    "trials": 920,
+    "agent_calls_per_task": 13.7,
+    "agent_calls_p90": 19,
+    "history_chars_sum_per_task": 167215.2,
+    "final_conversation_chars": 19464.5,
+    "agent_output_chars_per_task": 6453.0,
+    "user_turns_per_task": 7.0,
+    "user_visible_conversation_chars_sum": 13880.2,
+    "mean_reward": 0.692
+   }
+  ]
+ },
+ "airline": {
+  "wiki_chars": 6155,
+  "tools": 14,
+  "tool_schema_chars": 9172,
+  "test_tasks": 50,
+  "instruction_chars_mean": 439,
+  "trajectories": [
+   {
+    "file": "gpt-4o-airline.json",
+    "trials": 200,
+    "agent_calls_per_task": 12.3,
+    "agent_calls_p90": 20,
+    "history_chars_sum_per_task": 136722.5,
+    "final_conversation_chars": 14125.6,
+    "agent_output_chars_per_task": 3503.3,
+    "user_turns_per_task": 7.5,
+    "user_visible_conversation_chars_sum": 11921.7,
+    "mean_reward": 0.42
+   },
+   {
+    "file": "sonnet-35-new-airline.json",
+    "trials": 400,
+    "agent_calls_per_task": 11.7,
+    "agent_calls_p90": 18,
+    "history_chars_sum_per_task": 156256.2,
+    "final_conversation_chars": 18813.9,
+    "agent_output_chars_per_task": 6574.3,
+    "user_turns_per_task": 5.8,
+    "user_visible_conversation_chars_sum": 11831.3,
+    "mean_reward": 0.46
+   }
+  ]
+ }
+}
