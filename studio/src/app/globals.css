@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* Polis Studio design tokens. Warm paper, deep plum ink, the owl's amber.
+   Use the Tailwind names (bg-paper, text-ink, border-line, bg-amber ...)
+   rather than raw hex values in components. */
+@theme {
+  --color-paper: #f6f4ee;
+  --color-paper-2: #efece3;
+  --color-card: #fffdf8;
+  --color-ink: #17131c;
+  --color-ink-2: #4a4452;
+  --color-muted: #7d7685;
+  --color-line: #e2ddd1;
+  --color-line-2: #cfc8b8;
+  --color-plum: #2a1b2d;
+  --color-plum-2: #3b2840;
+  --color-amber: #f6b92b;
+  --color-amber-2: #f28c28;
+  --color-olive: #7db24f;
+  --color-olive-2: #4e8234;
+  --color-sky: #6aa7d8;
+  --color-rose: #d9534f;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-xl2: 1.25rem;
+  --shadow-card: 0 1px 0 rgba(23, 19, 28, 0.04), 0 8px 24px -12px rgba(23, 19, 28, 0.18);
+  --shadow-pop: 0 2px 0 rgba(23, 19, 28, 0.06), 0 18px 40px -18px rgba(42, 27, 45, 0.45);
+}
+
+@layer base {
+  html { color-scheme: light; }
+  ::selection { background: var(--color-amber); color: var(--color-ink); }
+  body { font-feature-settings: "ss01", "cv11"; }
+}
+
+/* Blueprint grid used behind hero sections and the flow canvas. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(23, 19, 28, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 19, 28, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.bg-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 253, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 253, 248, 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+/* Small mono caps label, like "01 / CONNECT". */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pixelated { image-rendering: pixelated; }

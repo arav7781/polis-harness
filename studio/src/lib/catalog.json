@@ -1,0 +1,761 @@
+[
+  {
+    "id": "openai",
+    "name": "OpenAI",
+    "logo": "openai.svg",
+    "style": "openai",
+    "base_url": "https://api.openai.com/v1",
+    "key_env": "OPENAI_API_KEY",
+    "keys_url": "https://platform.openai.com/api-keys",
+    "docs_url": "https://platform.openai.com/docs",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "GPT and o-series models",
+    "models": [
+      {
+        "id": "gpt-4.1",
+        "name": "GPT-4.1",
+        "context": 1047576,
+        "tools": true,
+        "vision": true
+      },
+      {
+        "id": "gpt-4.1-mini",
+        "name": "GPT-4.1 mini",
+        "context": 1047576,
+        "tools": true,
+        "vision": true
+      },
+      {
+        "id": "o4-mini",
+        "name": "o4-mini",
+        "context": 200000,
+        "tools": true,
+        "vision": true
+      }
+    ]
+  },
+  {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "logo": "claude-color.svg",
+    "style": "anthropic",
+    "base_url": "https://api.anthropic.com",
+    "key_env": "ANTHROPIC_API_KEY",
+    "keys_url": "https://console.anthropic.com/settings/keys",
+    "docs_url": "https://docs.anthropic.com",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Claude models",
+    "models": [
+      {
+        "id": "claude-opus-5-6",
+        "name": "Claude Opus 5.6",
+        "context": 200000,
+        "tools": true,
+        "vision": true
+      },
+      {
+        "id": "claude-sonnet-5-6",
+        "name": "Claude Sonnet 5.6",
+        "context": 200000,
+        "tools": true,
+        "vision": true
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "name": "Claude Haiku 5.5",
+        "context": 200000,
+        "tools": true,
+        "vision": true
+      }
+    ]
+  },
+  {
+    "id": "gemini",
+    "name": "Google Gemini",
+    "logo": "gemini-color.svg",
+    "style": "gemini",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "key_env": "GEMINI_API_KEY",
+    "keys_url": "https://aistudio.google.com/apikey",
+    "docs_url": "https://ai.google.dev/gemini-api/docs",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Gemini through the Gemini API",
+    "models": [
+      {
+        "id": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro",
+        "context": 1048576,
+        "tools": true,
+        "vision": true
+      },
+      {
+        "id": "gemini-2.5-flash",
+        "name": "Gemini 2.5 Flash",
+        "context": 1048576,
+        "tools": true,
+        "vision": true
+      }
+    ]
+  },
+  {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "logo": "deepseek-color.svg",
+    "style": "openai",
+    "base_url": "https://api.deepseek.com/v1",
+    "key_env": "DEEPSEEK_API_KEY",
+    "keys_url": "https://platform.deepseek.com/api_keys",
+    "docs_url": "https://api-docs.deepseek.com",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Strong open-weight models at low cost",
+    "models": [
+      {
+        "id": "deepseek-chat",
+        "name": "DeepSeek Chat",
+        "context": 128000,
+        "tools": true,
+        "vision": false
+      },
+      {
+        "id": "deepseek-reasoner",
+        "name": "DeepSeek Reasoner",
+        "context": 128000,
+        "tools": false,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "mistral",
+    "name": "Mistral AI",
+    "logo": "mistral-color.svg",
+    "style": "openai",
+    "base_url": "https://api.mistral.ai/v1",
+    "key_env": "MISTRAL_API_KEY",
+    "keys_url": "https://console.mistral.ai/api-keys",
+    "docs_url": "https://docs.mistral.ai",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "European frontier models",
+    "models": [
+      {
+        "id": "mistral-large-latest",
+        "name": "Mistral Large",
+        "context": 128000,
+        "tools": true,
+        "vision": false
+      },
+      {
+        "id": "mistral-small-latest",
+        "name": "Mistral Small",
+        "context": 128000,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "groq",
+    "name": "Groq",
+    "logo": "groq.svg",
+    "style": "openai",
+    "base_url": "https://api.groq.com/openai/v1",
+    "key_env": "GROQ_API_KEY",
+    "keys_url": "https://console.groq.com/keys",
+    "docs_url": "https://console.groq.com/docs",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Very fast inference on open models",
+    "models": [
+      {
+        "id": "llama-3.3-70b-versatile",
+        "name": "Llama 3.3 70B",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "xai",
+    "name": "xAI",
+    "logo": "xai.svg",
+    "style": "openai",
+    "base_url": "https://api.x.ai/v1",
+    "key_env": "XAI_API_KEY",
+    "keys_url": "https://console.x.ai",
+    "docs_url": "https://docs.x.ai",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Grok models",
+    "models": [
+      {
+        "id": "grok-3",
+        "name": "Grok 3",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      },
+      {
+        "id": "grok-3-mini",
+        "name": "Grok 3 mini",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "together",
+    "name": "Together AI",
+    "logo": "together-color.svg",
+    "style": "openai",
+    "base_url": "https://api.together.xyz/v1",
+    "key_env": "TOGETHER_API_KEY",
+    "keys_url": "https://api.together.ai/settings/api-keys",
+    "docs_url": "https://docs.together.ai",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Hundreds of open models",
+    "models": [
+      {
+        "id": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "name": "Llama 3.3 70B Turbo",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "fireworks",
+    "name": "Fireworks AI",
+    "logo": "fireworks-color.svg",
+    "style": "openai",
+    "base_url": "https://api.fireworks.ai/inference/v1",
+    "key_env": "FIREWORKS_API_KEY",
+    "keys_url": "https://fireworks.ai/account/api-keys",
+    "docs_url": "https://docs.fireworks.ai",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Fast open-model serving",
+    "models": [
+      {
+        "id": "accounts/fireworks/models/llama-v3p3-70b-instruct",
+        "name": "Llama 3.3 70B",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "logo": "openrouter.svg",
+    "style": "openai",
+    "base_url": "https://openrouter.ai/api/v1",
+    "key_env": "OPENROUTER_API_KEY",
+    "keys_url": "https://openrouter.ai/keys",
+    "docs_url": "https://openrouter.ai/docs",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "One key for many providers",
+    "models": [
+      {
+        "id": "openrouter/auto",
+        "name": "Auto router",
+        "context": 200000,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "perplexity",
+    "name": "Perplexity",
+    "logo": "perplexity-color.svg",
+    "style": "openai",
+    "base_url": "https://api.perplexity.ai",
+    "key_env": "PERPLEXITY_API_KEY",
+    "keys_url": "https://www.perplexity.ai/settings/api",
+    "docs_url": "https://docs.perplexity.ai",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Models with live web search",
+    "models": [
+      {
+        "id": "sonar-pro",
+        "name": "Sonar Pro",
+        "context": 200000,
+        "tools": false,
+        "vision": false
+      },
+      {
+        "id": "sonar",
+        "name": "Sonar",
+        "context": 128000,
+        "tools": false,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "cohere",
+    "name": "Cohere",
+    "logo": "cohere-color.svg",
+    "style": "openai",
+    "base_url": "https://api.cohere.ai/compatibility/v1",
+    "key_env": "COHERE_API_KEY",
+    "keys_url": "https://dashboard.cohere.com/api-keys",
+    "docs_url": "https://docs.cohere.com",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Enterprise retrieval models",
+    "models": [
+      {
+        "id": "command-r-plus",
+        "name": "Command R+",
+        "context": 128000,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "qwen",
+    "name": "Qwen (Alibaba Cloud)",
+    "logo": "qwen-color.svg",
+    "style": "openai",
+    "base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    "key_env": "DASHSCOPE_API_KEY",
+    "keys_url": "https://bailian.console.alibabacloud.com",
+    "docs_url": "https://www.alibabacloud.com/help/en/model-studio",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Qwen models through Model Studio",
+    "models": [
+      {
+        "id": "qwen-plus",
+        "name": "Qwen Plus",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      },
+      {
+        "id": "qwen-max",
+        "name": "Qwen Max",
+        "context": 32768,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "moonshot",
+    "name": "Moonshot (Kimi)",
+    "logo": "kimi-color.svg",
+    "style": "openai",
+    "base_url": "https://api.moonshot.ai/v1",
+    "key_env": "MOONSHOT_API_KEY",
+    "keys_url": "https://platform.moonshot.ai/console/api-keys",
+    "docs_url": "https://platform.moonshot.ai/docs",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Kimi long-context models",
+    "models": [
+      {
+        "id": "moonshot-v1-128k",
+        "name": "Moonshot v1 128k",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "cerebras",
+    "name": "Cerebras",
+    "logo": "cerebras-color.svg",
+    "style": "openai",
+    "base_url": "https://api.cerebras.ai/v1",
+    "key_env": "CEREBRAS_API_KEY",
+    "keys_url": "https://cloud.cerebras.ai",
+    "docs_url": "https://inference-docs.cerebras.ai",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Wafer-scale fast inference",
+    "models": [
+      {
+        "id": "llama-3.3-70b",
+        "name": "Llama 3.3 70B",
+        "context": 65536,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "nvidia",
+    "name": "NVIDIA NIM",
+    "logo": "nvidia-color.svg",
+    "style": "openai",
+    "base_url": "https://integrate.api.nvidia.com/v1",
+    "key_env": "NVIDIA_API_KEY",
+    "keys_url": "https://build.nvidia.com",
+    "docs_url": "https://docs.api.nvidia.com",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "NVIDIA-hosted models, or your own NIM",
+    "models": [
+      {
+        "id": "meta/llama-3.3-70b-instruct",
+        "name": "Llama 3.3 70B",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "huggingface",
+    "name": "Hugging Face",
+    "logo": "huggingface-color.svg",
+    "style": "openai",
+    "base_url": "https://router.huggingface.co/v1",
+    "key_env": "HF_TOKEN",
+    "keys_url": "https://huggingface.co/settings/tokens",
+    "docs_url": "https://huggingface.co/docs/inference-providers",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": "Paste your key"
+      }
+    ],
+    "tagline": "Inference Providers router",
+    "models": [
+      {
+        "id": "meta-llama/Llama-3.3-70B-Instruct",
+        "name": "Llama 3.3 70B",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "azure",
+    "name": "Azure OpenAI",
+    "logo": "azure-color.svg",
+    "style": "azure",
+    "base_url": "",
+    "key_env": "AZURE_OPENAI_API_KEY",
+    "keys_url": "https://portal.azure.com",
+    "docs_url": "https://learn.microsoft.com/azure/ai-services/openai/",
+    "local": false,
+    "fields": [
+      {
+        "name": "api_key",
+        "label": "API key",
+        "secret": true,
+        "required": true,
+        "placeholder": ""
+      },
+      {
+        "name": "base_url",
+        "label": "Endpoint",
+        "secret": false,
+        "required": true,
+        "placeholder": "https://<resource>.openai.azure.com"
+      },
+      {
+        "name": "deployment",
+        "label": "Deployment name",
+        "secret": false,
+        "required": true,
+        "placeholder": "gpt-4-1"
+      },
+      {
+        "name": "api_version",
+        "label": "API version",
+        "secret": false,
+        "required": true,
+        "placeholder": "",
+        "default": "2024-10-21"
+      }
+    ],
+    "tagline": "OpenAI models in your Azure tenant",
+    "models": []
+  },
+  {
+    "id": "bedrock",
+    "name": "Amazon Bedrock",
+    "logo": "bedrock-color.svg",
+    "style": "bedrock",
+    "base_url": "",
+    "key_env": "AWS_ACCESS_KEY_ID",
+    "keys_url": "https://console.aws.amazon.com/bedrock",
+    "docs_url": "https://docs.aws.amazon.com/bedrock/",
+    "local": false,
+    "fields": [
+      {
+        "name": "access_key_id",
+        "label": "Access key ID",
+        "secret": true,
+        "required": true,
+        "placeholder": "AKIA..."
+      },
+      {
+        "name": "secret_access_key",
+        "label": "Secret access key",
+        "secret": true,
+        "required": true,
+        "placeholder": ""
+      },
+      {
+        "name": "region",
+        "label": "Region",
+        "secret": false,
+        "required": true,
+        "placeholder": "us-east-1",
+        "default": "us-east-1"
+      }
+    ],
+    "tagline": "Models in your AWS account",
+    "models": [
+      {
+        "id": "anthropic.claude-sonnet-5-6",
+        "name": "Claude Sonnet 5.6 on Bedrock",
+        "context": 200000,
+        "tools": true,
+        "vision": true
+      },
+      {
+        "id": "meta.llama3-3-70b-instruct-v1:0",
+        "name": "Llama 3.3 70B",
+        "context": 128000,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "ollama",
+    "name": "Ollama",
+    "logo": "ollama.svg",
+    "style": "openai",
+    "base_url": "http://localhost:11434/v1",
+    "key_env": "",
+    "keys_url": "https://ollama.com/download",
+    "docs_url": "https://github.com/ollama/ollama",
+    "local": true,
+    "fields": [
+      {
+        "name": "base_url",
+        "label": "Server address",
+        "secret": false,
+        "required": true,
+        "placeholder": "http://localhost:11434/v1",
+        "default": "http://localhost:11434/v1"
+      }
+    ],
+    "tagline": "Run open models on your own hardware",
+    "models": [
+      {
+        "id": "llama3.2",
+        "name": "Llama 3.2",
+        "context": 131072,
+        "tools": true,
+        "vision": false
+      }
+    ]
+  },
+  {
+    "id": "lmstudio",
+    "name": "LM Studio",
+    "logo": "lmstudio.svg",
+    "style": "openai",
+    "base_url": "http://localhost:1234/v1",
+    "key_env": "",
+    "keys_url": "https://lmstudio.ai",
+    "docs_url": "https://lmstudio.ai/docs",
+    "local": true,
+    "fields": [
+      {
+        "name": "base_url",
+        "label": "Server address",
+        "secret": false,
+        "required": true,
+        "placeholder": "http://localhost:1234/v1",
+        "default": "http://localhost:1234/v1"
+      }
+    ],
+    "tagline": "Local models from LM Studio's server",
+    "models": []
+  },
+  {
+    "id": "custom",
+    "name": "Any OpenAI-compatible API",
+    "logo": "",
+    "style": "openai",
+    "base_url": "",
+    "key_env": "",
+    "keys_url": "",
+    "docs_url": "",
+    "local": false,
+    "fields": [
+      {
+        "name": "base_url",
+        "label": "Base URL",
+        "secret": false,
+        "required": true,
+        "placeholder": "https://llm.internal/v1"
+      },
+      {
+        "name": "api_key",
+        "label": "API key (if needed)",
+        "secret": true,
+        "required": false,
+        "placeholder": ""
+      }
+    ],
+    "tagline": "vLLM, TGI, LiteLLM or your own gateway",
+    "models": []
+  }
+]
