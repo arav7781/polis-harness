@@ -386,10 +386,19 @@ class Board:
         row = self.store._conn().execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone()
         return _task_dict(row) if row else None
 
-    def tasks(self, state: Optional[str] = None) -> list[dict]:
+    def tasks(self, state: Optional[str] = None, prefix: Optional[str] = None) -> list[dict]:
+        """Tasks, oldest first; ``state`` and ``prefix`` (of the task id, e.g.
+        ``"run-7:"``) narrow the list."""
         conn = self.store._conn()
-        rows = (conn.execute("SELECT * FROM tasks WHERE state=? ORDER BY created_at, task_id", (state,))
-                if state else conn.execute("SELECT * FROM tasks ORDER BY created_at, task_id"))
+        where, args = [], []
+        if state:
+            where.append("state=?")
+            args.append(state)
+        if prefix:
+            where.append("task_id >= ? AND task_id < ?")
+            args += [prefix, prefix[:-1] + chr(ord(prefix[-1]) + 1)]
+        sql = "SELECT * FROM tasks" + (" WHERE " + " AND ".join(where) if where else "")
+        rows = conn.execute(sql + " ORDER BY created_at, task_id", args)
         return [_task_dict(r) for r in rows]
 
     def counts(self) -> dict[str, int]:

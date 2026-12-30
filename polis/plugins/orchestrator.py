@@ -823,7 +823,11 @@ class Run:
     def _read_rows(self) -> dict[str, dict]:
         board = self.polis.board
         try:
-            return {r["task_id"]: r for r in board.tasks() if r["task_id"] in self.tasks}
+            try:
+                rows = board.tasks(prefix=self.run_id + ":")   # only this run's tasks
+            except TypeError:                                   # a board without prefix filtering
+                rows = board.tasks()
+            return {r["task_id"]: r for r in rows if r["task_id"] in self.tasks}
         except Exception:
             out = {}
             for tid in self.order:
