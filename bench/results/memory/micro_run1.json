@@ -1,0 +1,444 @@
+{
+ "quick": false,
+ "utc": "2026-12-30T15:37:31Z",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "os": "Linux x86_64",
+  "python": "3.13.18",
+  "implementation": "CPython"
+ },
+ "argv": [
+  "--full"
+ ],
+ "write_throughput": [
+  {
+   "threads": 1,
+   "durability": "none",
+   "index": true,
+   "records": 20000,
+   "seconds": 5.073,
+   "records_per_s": 3942.6,
+   "fsyncs": 23,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 8,
+   "durability": "none",
+   "index": true,
+   "records": 20000,
+   "seconds": 7.79,
+   "records_per_s": 2567.5,
+   "fsyncs": 17,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 64,
+   "durability": "none",
+   "index": true,
+   "records": 19968,
+   "seconds": 11.369,
+   "records_per_s": 1756.4,
+   "fsyncs": 18,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 256,
+   "durability": "none",
+   "index": true,
+   "records": 19968,
+   "seconds": 10.408,
+   "records_per_s": 1918.5,
+   "fsyncs": 18,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 1,
+   "durability": "group",
+   "index": true,
+   "records": 2048,
+   "seconds": 6.033,
+   "records_per_s": 339.5,
+   "fsyncs": 2051,
+   "wal_syncs": 2048,
+   "shards": 16
+  },
+  {
+   "threads": 8,
+   "durability": "group",
+   "index": true,
+   "records": 20000,
+   "seconds": 23.766,
+   "records_per_s": 841.6,
+   "fsyncs": 20015,
+   "wal_syncs": 19998,
+   "shards": 16
+  },
+  {
+   "threads": 64,
+   "durability": "group",
+   "index": true,
+   "records": 19968,
+   "seconds": 12.543,
+   "records_per_s": 1592.0,
+   "fsyncs": 19986,
+   "wal_syncs": 19968,
+   "shards": 16
+  },
+  {
+   "threads": 256,
+   "durability": "group",
+   "index": true,
+   "records": 19968,
+   "seconds": 14.007,
+   "records_per_s": 1425.6,
+   "fsyncs": 19986,
+   "wal_syncs": 19968,
+   "shards": 16
+  },
+  {
+   "threads": 1,
+   "durability": "sync",
+   "index": true,
+   "records": 4096,
+   "seconds": 2.074,
+   "records_per_s": 1975.0,
+   "fsyncs": 4104,
+   "wal_syncs": 4096,
+   "shards": 16
+  },
+  {
+   "threads": 8,
+   "durability": "sync",
+   "index": true,
+   "records": 4096,
+   "seconds": 2.039,
+   "records_per_s": 2009.0,
+   "fsyncs": 4103,
+   "wal_syncs": 4096,
+   "shards": 16
+  },
+  {
+   "threads": 64,
+   "durability": "sync",
+   "index": true,
+   "records": 4096,
+   "seconds": 2.186,
+   "records_per_s": 1873.9,
+   "fsyncs": 4114,
+   "wal_syncs": 4096,
+   "shards": 16
+  },
+  {
+   "threads": 256,
+   "durability": "sync",
+   "index": true,
+   "records": 4096,
+   "seconds": 2.013,
+   "records_per_s": 2034.6,
+   "fsyncs": 4114,
+   "wal_syncs": 4096,
+   "shards": 16
+  },
+  {
+   "threads": 1,
+   "durability": "none",
+   "index": false,
+   "records": 20000,
+   "seconds": 1.639,
+   "records_per_s": 12205.8,
+   "fsyncs": 23,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 8,
+   "durability": "none",
+   "index": false,
+   "records": 20000,
+   "seconds": 2.549,
+   "records_per_s": 7846.3,
+   "fsyncs": 17,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 64,
+   "durability": "none",
+   "index": false,
+   "records": 19968,
+   "seconds": 4.042,
+   "records_per_s": 4939.9,
+   "fsyncs": 18,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 256,
+   "durability": "none",
+   "index": false,
+   "records": 19968,
+   "seconds": 4.398,
+   "records_per_s": 4540.5,
+   "fsyncs": 18,
+   "wal_syncs": 0,
+   "shards": 16
+  },
+  {
+   "threads": 1,
+   "durability": "group",
+   "index": false,
+   "records": 2048,
+   "seconds": 5.398,
+   "records_per_s": 379.4,
+   "fsyncs": 2051,
+   "wal_syncs": 2048,
+   "shards": 16
+  },
+  {
+   "threads": 8,
+   "durability": "group",
+   "index": false,
+   "records": 20000,
+   "seconds": 21.098,
+   "records_per_s": 948.0,
+   "fsyncs": 20015,
+   "wal_syncs": 19998,
+   "shards": 16
+  },
+  {
+   "threads": 64,
+   "durability": "group",
+   "index": false,
+   "records": 19968,
+   "seconds": 7.714,
+   "records_per_s": 2588.5,
+   "fsyncs": 19986,
+   "wal_syncs": 19968,
+   "shards": 16
+  },
+  {
+   "threads": 256,
+   "durability": "group",
+   "index": false,
+   "records": 19968,
+   "seconds": 9.057,
+   "records_per_s": 2204.6,
+   "fsyncs": 19986,
+   "wal_syncs": 19968,
+   "shards": 16
+  },
+  {
+   "threads": 1,
+   "durability": "sync",
+   "index": false,
+   "records": 4096,
+   "seconds": 1.328,
+   "records_per_s": 3084.6,
+   "fsyncs": 4104,
+   "wal_syncs": 4096,
+   "shards": 16
+  },
+  {
+   "threads": 8,
+   "durability": "sync",
+   "index": false,
+   "records": 4096,
+   "seconds": 0.88,
+   "records_per_s": 4656.8,
+   "fsyncs": 4103,
+   "wal_syncs": 4096,
+   "shards": 16
+  },
+  {
+   "threads": 64,
+   "durability": "sync",
+   "index": false,
+   "records": 4096,
+   "seconds": 0.88,
+   "records_per_s": 4655.3,
+   "fsyncs": 4114,
+   "wal_syncs": 4096,
+   "shards": 16
+  },
+  {
+   "threads": 256,
+   "durability": "sync",
+   "index": false,
+   "records": 4096,
+   "seconds": 0.858,
+   "records_per_s": 4775.8,
+   "fsyncs": 4114,
+   "wal_syncs": 4096,
+   "shards": 16
+  }
+ ],
+ "recall_latency": [
+  {
+   "records": 1000,
+   "build_s": 0.36,
+   "build_records_per_s": 2777.6,
+   "ivf": false,
+   "vector_recall@10_vs_exact": 1.0,
+   "queries": 200,
+   "search_all_k10": {
+    "p50_ms": 4.76,
+    "p95_ms": 5.04,
+    "mean_ms": 4.73
+   },
+   "search_scope_k10": {
+    "p50_ms": 0.36,
+    "p95_ms": 0.41,
+    "mean_ms": 0.36
+   },
+   "recall_1500": {
+    "p50_ms": 0.66,
+    "p95_ms": 1.0,
+    "mean_ms": 0.7
+   }
+  },
+  {
+   "records": 10000,
+   "build_s": 3.25,
+   "build_records_per_s": 3080.6,
+   "ivf": false,
+   "vector_recall@10_vs_exact": 1.0,
+   "queries": 200,
+   "search_all_k10": {
+    "p50_ms": 7.88,
+    "p95_ms": 13.28,
+    "mean_ms": 8.34
+   },
+   "search_scope_k10": {
+    "p50_ms": 2.04,
+    "p95_ms": 2.27,
+    "mean_ms": 2.03
+   },
+   "recall_1500": {
+    "p50_ms": 4.1,
+    "p95_ms": 5.05,
+    "mean_ms": 4.14
+   }
+  },
+  {
+   "records": 100000,
+   "build_s": 40.08,
+   "build_records_per_s": 2494.9,
+   "ivf": true,
+   "vector_recall@10_vs_exact": 0.816,
+   "queries": 200,
+   "search_all_k10": {
+    "p50_ms": 20.32,
+    "p95_ms": 49.27,
+    "mean_ms": 24.28
+   },
+   "search_scope_k10": {
+    "p50_ms": 16.71,
+    "p95_ms": 18.23,
+    "mean_ms": 16.73
+   },
+   "recall_1500": {
+    "p50_ms": 22.61,
+    "p95_ms": 24.99,
+    "mean_ms": 22.59
+   }
+  }
+ ],
+ "crash_recovery": [
+  {
+   "records": 1000,
+   "wal_mb": 0.57,
+   "segments_before": 0,
+   "store_recovery_s": 0.021,
+   "engine_open_s": 0.199,
+   "recovered": 1000,
+   "indexed": 1000,
+   "lost": 0,
+   "torn_tail": {
+    "store_recovery_s": 0.02,
+    "recovered": 1000,
+    "lost": 0,
+    "wal_bytes_before_tear": 70327
+   },
+   "replay_mb_per_s": 26.6,
+   "child_acked": "acked 1000"
+  },
+  {
+   "records": 10000,
+   "wal_mb": 5.68,
+   "segments_before": 0,
+   "store_recovery_s": 0.205,
+   "engine_open_s": 2.069,
+   "recovered": 10000,
+   "indexed": 10000,
+   "lost": 0,
+   "torn_tail": {
+    "store_recovery_s": 0.26,
+    "recovered": 10000,
+    "lost": 0,
+    "wal_bytes_before_tear": 707052
+   },
+   "replay_mb_per_s": 27.7,
+   "child_acked": "acked 10000"
+  },
+  {
+   "records": 50000,
+   "wal_mb": 28.49,
+   "segments_before": 0,
+   "store_recovery_s": 1.483,
+   "engine_open_s": 15.392,
+   "recovered": 50000,
+   "indexed": 50000,
+   "lost": 0,
+   "torn_tail": {
+    "store_recovery_s": 1.252,
+    "recovered": 50000,
+    "lost": 0,
+    "wal_bytes_before_tear": 3550726
+   },
+   "replay_mb_per_s": 19.2,
+   "child_acked": "acked 50000"
+  },
+  {
+   "records": 100000,
+   "wal_mb": 57.03,
+   "segments_before": 0,
+   "store_recovery_s": 2.239,
+   "engine_open_s": 32.757,
+   "recovered": 100000,
+   "indexed": 100000,
+   "lost": 0,
+   "torn_tail": {
+    "store_recovery_s": 3.796,
+    "recovered": 100000,
+    "lost": 0,
+    "wal_bytes_before_tear": 7107787
+   },
+   "replay_mb_per_s": 25.5,
+   "child_acked": "acked 100000"
+  },
+  {
+   "records": 200000,
+   "wal_mb": 114.24,
+   "segments_before": 0,
+   "store_recovery_s": 5.487,
+   "engine_open_s": 106.484,
+   "recovered": 200000,
+   "indexed": 200000,
+   "lost": 0,
+   "torn_tail": {
+    "store_recovery_s": 7.526,
+    "recovered": 200000,
+    "lost": 0,
+    "wal_bytes_before_tear": 14254450
+   },
+   "replay_mb_per_s": 20.8,
+   "child_acked": "acked 200000"
+  }
+ ]
+}

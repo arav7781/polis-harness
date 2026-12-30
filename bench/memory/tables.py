@@ -1,0 +1,171 @@
+"""Print the markdown tables of docs/bench/MEMORY.md from bench/results/memory/*.json.
+
+    python -m bench.memory.tables
+"""
+
+from __future__ import annotations
+
+from .common import read_json
+
+LOCOMO_ORDER = ("engram", "engram_no_entities", "engram_lexical", "engram_vector", "bm25", "recency", "random")
+
+
+def f(x, d=3):
+    return "-" if x is None else f"{x:.{d}f}"
+
+
+def locomo(r: dict) -> list[str]:
+    o = r["overall_answerable"]
+    L = r["systems"]
+    out = [f"Turn level, {o['n_questions']} answerable questions (categories 1-4), "
+           f"{o['n_evidence']} evidence turns:", "",
+           "| system | R@1 | R@5 | R@10 | R@20 | MRR | nDCG@10 |", "|---|---|---|---|---|---|---|"]
+    for s in LOCOMO_ORDER:
+        m = o["rank"][s]
+        b = "**" if s == "engram" else ""
+        out.append(f"| {b}{L[s]}{b} | {f(m['r@1'])} | {f(m['r@5'])} | {f(m['r@10'])} | {f(m['r@20'])} | "
+                   f"{f(m['mrr'])} | {f(m['ndcg@10'])} |")
+    out += ["", "Session level (sessions ranked by their first retrieved turn):", "",
+            "| system | R@1 | R@5 | MRR | nDCG@10 |", "|---|---|---|---|---|"]
+    for s in LOCOMO_ORDER:
+        m = o["rank"][s]
+        out.append(f"| {L[s]} | {f(m['s_r@1'])} | {f(m['s_r@5'])} | {f(m['s_mrr'])} | {f(m['s_ndcg@10'])} |")
+    out += ["", "Recall@10 (turn level) by category:", "",
+            "| category | n | " + " | ".join(L[s] for s in LOCOMO_ORDER) + " |",
+            "|---|---|" + "---|" * len(LOCOMO_ORDER)]
+    for c, v in r["by_category"].items():
+        out.append(f"| {c} | {v['n_questions']} | " + " | ".join(f(v["rank"][s]["r@10"]) for s in LOCOMO_ORDER)
+                   + " |")
+    bo = ("engram", "engram_digests", "engram_no_entities", "engram_rank_plain_pack", "engram_lexical",
+          "engram_vector", "bm25", "recency", "random")
+    out += ["", "Evidence inside a fixed context budget (share of evidence turns in the packed context; in "
+            "brackets: share of questions with all their evidence in context):", "",
+            "| system | 1,000 tokens | 2,000 tokens | 4,000 tokens |", "|---|---|---|---|"]
+    for s in bo:
+        cells = [f"{f(o['budget'][b][s])} ({f(o['budget_all'][b][s], 2)})" for b in ("1000", "2000", "4000")]
+        bb = "**" if s == "engram" else ""
+        out.append(f"| {bb}{L[s]}{bb} | " + " | ".join(cells) + " |")
+    out += ["", "Budget, by category (Engram / BM25, 2,000 tokens):", "", "| category | Engram | BM25 |",
+            "|---|---|---|"]
+    for c, v in r["by_category"].items():
+        out.append(f"| {c} | {f(v['budget']['2000']['engram'])} | {f(v['budget']['2000']['bm25'])} |")
+    lat = r["latency_ms"]
+    out += ["", "| latency (ms) | p50 | p95 |", "|---|---|---|"]
+    for k, v in lat.items():
+        out.append(f"| {k} | {v['p50']} | {v['p95']} |")
+    return out
+
+
+def swarm(r: dict) -> list[str]:
+    s = r["summary"]
+    conds = ("engram", "engram_no_push", "engram_chain", "engram_no_trust", "flat", "flat_search", "none")
+    out = ["Budget 1,500 tokens, seed 7; cells: coverage / stale / wrong / accuracy:", "",
+           "| condition | " + " | ".join(f"{x['agents']:,}" for x in s["by_agents"]) + " |",
+           "|---|" + "---|" * len(s["by_agents"])]
+    for c in conds:
+        cells = []
+        for x in s["by_agents"]:
+            m = x["conditions"].get(c)
+            cells.append("-" if m is None else
+                         f"{f(m['coverage'])} / {f(m['stale_rate'])} / {f(m['wrong_rate'])} / {f(m['accuracy'])}")
+        out.append(f"| {c} | " + " | ".join(cells) + " |")
+    out += ["", "| run | " + " | ".join(f"{x['agents']:,}" for x in s["by_agents"]) + " |",
+            "|---|" + "---|" * len(s["by_agents"])]
+    rows = [("questions x K needed", lambda x: f"{x['questions']} x {x['k']}"),
+            ("needed / corrected / wrongly claimed", lambda x: "{} / {} / {}".format(
+                x['conditions']['engram']['needed'], x['conditions']['engram']['stale_n'],
+                x['conditions']['engram']['wrong_n'])),
+            ("Engram context tokens (avg)", lambda x: f"{x['conditions']['engram']['context_tokens_avg']:,.0f}"),
+            ("agent runs", lambda x: f"{x['agents_run']:,}"),
+            ("experiment wall time (s)", lambda x: f"{x['wall_s']:,.1f}"),
+            ("auto-context latency p50 / p95 (ms)",
+             lambda x: f"{x['recall_latency_ms']['p50']} / {x['recall_latency_ms']['p95']}"),
+            ("CAS counter exact", lambda x: str(x["cas_exact"])),
+            ("board done / failed / lost leases",
+             lambda x: f"{x['board'].get('done')} / {x['board'].get('failed')} / {x['board'].get('lost_leases')}")]
+    for name, fn in rows:
+        out.append(f"| {name} | " + " | ".join(fn(x) for x in s["by_agents"]) + " |")
+    bud = sorted({x["budget"]: x for x in s["by_budget"]}.values(), key=lambda x: x["budget"])
+    if bud:
+        out += ["", f"Budget sweep at {bud[0]['agents']:,} agents (coverage / stale / wrong):", "",
+                "| condition | " + " | ".join(f"{x['budget']:,}" for x in bud) + " |", "|---|" + "---|" * len(bud)]
+        for c in conds:
+            out.append(f"| {c} | " + " | ".join(
+                f"{f(x['conditions'][c]['coverage'])} / {f(x['conditions'][c]['stale_rate'])} / "
+                f"{f(x['conditions'][c]['wrong_rate'])}" for x in bud) + " |")
+        out.append("| flat_search accuracy | " + " | ".join(
+            f"{f(x['conditions']['flat_search']['accuracy'])}" for x in bud) + " |")
+        out.append("| Engram accuracy | " + " | ".join(
+            f"{f(x['conditions']['engram']['accuracy'])}" for x in bud) + " |")
+        out.append("| Engram context tokens | " + " | ".join(
+            f"{x['conditions']['engram']['context_tokens_avg']:,.0f}" for x in bud) + " |")
+    if s["other_seeds"]:
+        out += ["", "Second seed (11) vs seed 7, coverage / stale / wrong:", "",
+                "| agents | condition | seed 7 | seed 11 |", "|---|---|---|---|"]
+        base = {x["agents"]: x for x in s["by_agents"]}
+        for x in s["other_seeds"]:
+            for c in ("engram", "flat", "flat_search"):
+                a = base[x["agents"]]["conditions"][c]
+                b = x["conditions"][c]
+                out.append(f"| {x['agents']:,} | {c} | {f(a['coverage'])} / {f(a['stale_rate'])} / "
+                           f"{f(a['wrong_rate'])} | {f(b['coverage'])} / {f(b['stale_rate'])} / "
+                           f"{f(b['wrong_rate'])} |")
+    return out
+
+
+def micro(r: dict) -> list[str]:
+    out = []
+    wt = r.get("write_throughput") or []
+    if wt:
+        ths = sorted({x["threads"] for x in wt})
+        out += ["Records per second (fsyncs per record in brackets):", "",
+                "| path | durability | " + " | ".join(f"{t} thr" for t in ths) + " |",
+                "|---|---|" + "---|" * len(ths)]
+        for idx in (True, False):
+            for d in ("none", "group", "sync"):
+                cells = []
+                for t in ths:
+                    x = next((x for x in wt if x["index"] == idx and x["durability"] == d and x["threads"] == t),
+                             None)
+                    cells.append("-" if x is None else
+                                 f"{x['records_per_s']:,.0f} ({x['wal_syncs'] / x['records']:.2f})")
+                out.append(f"| {'engine' if idx else 'log only'} | {d} | " + " | ".join(cells) + " |")
+        for d in ("group", "sync"):
+            raw = [x for x in r.get("raw_store") or () if x["durability"] == d]
+            if raw:
+                cells = []
+                for t in ths:
+                    x = next((x for x in raw if x["threads"] == t), None)
+                    cells.append("-" if x is None else
+                                 f"{x['records_per_s']:,.0f} ({x['wal_syncs'] / x['records']:.2f})")
+                out.append(f"| store alone | {d} | " + " | ".join(cells) + " |")
+    rl = r.get("recall_latency") or []
+    if rl:
+        out += ["", "| records | build (rec/s) | IVF | vector R@10 vs exact | search all p50 / p95 | "
+                "search one scope p50 / p95 | recall 1,500 p50 / p95 |", "|---|---|---|---|---|---|---|"]
+        for x in rl:
+            out.append(f"| {x['records']:,} | {x['build_records_per_s']:,.0f} | {x['ivf']} | "
+                       f"{x['vector_recall@10_vs_exact']} | {x['search_all_k10']['p50_ms']} / "
+                       f"{x['search_all_k10']['p95_ms']} | {x['search_scope_k10']['p50_ms']} / "
+                       f"{x['search_scope_k10']['p95_ms']} | {x['recall_1500']['p50_ms']} / "
+                       f"{x['recall_1500']['p95_ms']} |")
+    cr = r.get("crash_recovery") or []
+    if cr:
+        out += ["", "| records | WAL (MB) | log recovery (s) | replay MB/s | Engram.open (s) | recovered | "
+                "torn tail: recovered |", "|---|---|---|---|---|---|---|"]
+        for x in cr:
+            out.append(f"| {x['records']:,} | {x['wal_mb']} | {x['store_recovery_s']} | {x['replay_mb_per_s']} | "
+                       f"{x['engine_open_s']} | {x['recovered']:,} | {x['torn_tail']['recovered']:,} |")
+    return out
+
+
+def main() -> None:
+    for name, fn in (("locomo.json", locomo), ("swarm.json", swarm), ("micro.json", micro)):
+        r = read_json(name)
+        if r is not None:
+            print(f"\n### {name}\n")
+            print("\n".join(fn(r)))
+
+
+if __name__ == "__main__":
+    main()

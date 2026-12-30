@@ -1,0 +1,29 @@
+{
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpus": 4,
+  "ram_gb": 15.7,
+  "python": "3.13.18",
+  "os": "Linux 6.18.44-fc-v5796",
+  "hostname_hash": 6068
+ },
+ "packages": {
+  "polis-harness": "0.4.0",
+  "langgraph": "1.3.6",
+  "langgraph-checkpoint": "4.4.2",
+  "langgraph-prebuilt": "1.2.0",
+  "langchain-core": "1.9.8",
+  "autogen-agentchat": "0.7.5",
+  "autogen-core": "0.7.5",
+  "autogen-ext": "0.7.5",
+  "crewai": "1.15.56",
+  "openai-agents": "0.20.0",
+  "openai": "2.54.0",
+  "pydantic": "2.14.4",
+  "matplotlib": "3.11.2",
+  "psutil": "7.2.2"
+ },
+ "mode": "full",
+ "started": "2026-12-30 15:37:32 UTC (benchmarks 1-4); crash and zombie re-run at 16:08 and 16:13 after a fix to the LangGraph crash job",
+ "noise_note": "Another engineer's memory benchmarks were running on the same 4 vCPUs for most of this run (load average 2-4), so absolute times are noisy, by roughly 1.5x for Polis at N = 1,000 between a quiet quick run (8.4 s) and this run (12.9 s). Compare frameworks within one table rather than across runs."
+}

@@ -1,0 +1,26 @@
+{
+ "mode": "full",
+ "parts": [
+  "locomo",
+  "micro",
+  "swarm"
+ ],
+ "seconds": {
+  "locomo": 714.5,
+  "micro": 477.2,
+  "swarm": 1092.6,
+  "total": 2284.2
+ },
+ "utc": "2026-12-30T16:03:41Z",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "os": "Linux x86_64",
+  "python": "3.13.18",
+  "implementation": "CPython"
+ },
+ "argv": [
+  "--full"
+ ]
+}

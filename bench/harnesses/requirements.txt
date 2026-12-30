@@ -1,0 +1,19 @@
+# Exact versions used for the harness comparison (docs/bench/HARNESSES.md).
+# Install into a separate virtualenv, never the system Python:
+#   python3 -m venv /home/claude/benchenv
+#   /home/claude/benchenv/bin/pip install -e .            # polis itself, from the repo root
+#   /home/claude/benchenv/bin/pip install -r bench/harnesses/requirements.txt
+# The frameworks pull in their own dependencies (pip resolved them; see
+# bench/results/harnesses/machine.json for the versions recorded at run time).
+langgraph==1.3.6
+langgraph-checkpoint==4.4.2
+langgraph-prebuilt==1.2.0
+langchain-core==1.9.8
+autogen-agentchat==0.7.5
+autogen-core==0.7.5
+autogen-ext==0.7.5
+crewai==1.15.56
+openai-agents==0.20.0
+openai==2.54.0
+matplotlib==3.11.2
+psutil==7.2.2
