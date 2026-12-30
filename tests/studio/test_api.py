@@ -419,6 +419,8 @@ def test_stream_heartbeat_while_waiting(client):
     assert not t.is_alive()
     text = got["text"]
     assert ": keep-alive" in text and "approval.requested" in text and "approval.resolved" in text
+    # the steps after the approval and the run's end reach the stream too
+    assert '"node_id": "done"' in text.replace('"node_id":"done"', '"node_id": "done"') and "run.finished" in text
     assert text.rstrip().endswith("event: end\ndata: {}")
 
 

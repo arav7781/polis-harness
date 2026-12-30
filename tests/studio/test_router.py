@@ -173,6 +173,7 @@ def test_anthropic_tool_round_trip(conns, server):
     assert sent.headers["x-api-key"] == KEY and sent.headers["anthropic-version"] == "2023-06-01"
     assert sent.body["system"][0]["text"] == "Be brief."
     assert sent.body["tools"][0]["input_schema"]["required"] == ["city"]
+    assert sent.body["model"] == "claude-sonnet-5-6"           # bare model id, not "<conn>/<model>"
     second = run(r.complete(LLMRequest(tool_conversation("toolu_1"), tools=[WEATHER],
                                        model=f"{c.id}/claude-sonnet-5-6")))
     assert second.message.content == "31C and sunny."
@@ -435,3 +436,12 @@ def test_many_agents_share_the_router(conns, server):
     out = run(main())
     assert [x.message.content for x in out] == ["a" if i % 2 == 0 else "o" for i in range(300)]
     assert len(server.requests) == 300 and r.delays == []
+
+
+def test_anthropic_new_models_get_no_temperature_and_can_set_effort():
+    from polis.plugins import llm_anthropic as A
+    req = LLMRequest([Message("user", "hi")], model="claude-haiku-5-5", temperature=0.0)
+    assert "temperature" not in A.build_payload(req, A.Config())
+    old = LLMRequest([Message("user", "hi")], model="claude-3-haiku", temperature=0.0)
+    assert A.build_payload(old, A.Config())["temperature"] == 0.0
+    assert A.build_payload(req, A.Config(effort="low"))["output_config"] == {"effort": "low"}

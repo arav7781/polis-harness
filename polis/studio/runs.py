@@ -244,6 +244,13 @@ class Runs:
                 if ev.type == "run.finished":
                     return
             if live.finished:
+                # events added after the snapshot above (the last steps and
+                # run.finished) are still owed to this reader: read once more
+                for ev in [e for e in live.events if e.seq > last]:
+                    last = ev.seq
+                    yield ev
+                    if ev.type == "run.finished":
+                        return
                 return
             await waiter.wait()
 

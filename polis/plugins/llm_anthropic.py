@@ -123,7 +123,7 @@ def _describe(status: int, body: str) -> str:
 @dataclass
 class Config:
     base_url: str = "https://api.anthropic.com"
-    model: str = "claude-sonnet-4-5"
+    model: str = "claude-sonnet-5-6"
     api_key_env: str = "ANTHROPIC_API_KEY"
     anthropic_version: str = "2023-06-01"
     max_tokens: int = 8192
@@ -134,6 +134,10 @@ class Config:
     extra_headers: dict = field(default_factory=dict)
     prompt_caching: bool = True
     temperature: Optional[float] = None
+    # Recent Claude models choose their own sampling and reject a temperature;
+    # for model ids starting with one of these, temperature is never sent.
+    no_temperature_prefixes: tuple = ("claude-opus-5", "claude-sonnet-5", "claude-haiku-5", "claude-fable-5")
+    effort: Optional[str] = None   # "low" | "medium" | "high": sent as output_config.effort when set
 
 
 # --------------------------------------------------------------------------
@@ -281,8 +285,11 @@ def build_payload(req: LLMRequest, cfg: Config, stream: bool = False) -> dict:
             tools[-1]["cache_control"] = {"type": "ephemeral"}
         payload["tools"] = tools
     temperature = req.temperature if req.temperature is not None else cfg.temperature
-    if temperature is not None:
+    model_id = str(payload.get("model") or "")
+    if temperature is not None and not model_id.startswith(tuple(cfg.no_temperature_prefixes)):
         payload["temperature"] = temperature
+    if cfg.effort:
+        payload["output_config"] = {"effort": cfg.effort}
     if req.stop:
         payload["stop_sequences"] = list(req.stop)
     if stream:

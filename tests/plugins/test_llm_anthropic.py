@@ -109,7 +109,7 @@ def test_request_mapping(api: FakeAPI) -> None:
     h = req["headers"]
     assert h["x-api-key"] == KEY and h["anthropic-version"] == "2023-06-01"
     body = req["body"]
-    assert body["model"] == "claude-sonnet-4-5" and body["max_tokens"] == 8192
+    assert body["model"] == "claude-sonnet-5-6" and body["max_tokens"] == 8192
     assert body["system"] == [{"type": "text", "text": "You are a worker.", "cache_control": {"type": "ephemeral"}}]
     m = body["messages"]
     assert [x["role"] for x in m] == ["user", "assistant", "user", "assistant", "user"]
@@ -283,7 +283,7 @@ def test_missing_key_at_call_time(api: FakeAPI, monkeypatch: pytest.MonkeyPatch)
         ctx = await make_ctx()
         child = await ctx.plugin(la.Plugin, la.Config(base_url=api.url, api_key_env="POLIS_TEST_ANTHROPIC_KEY"))
         llm = ctx.get("llm")
-        assert isinstance(llm, la.AnthropicLLM) and llm.default_model == "claude-sonnet-4-5"
+        assert isinstance(llm, la.AnthropicLLM) and llm.default_model == "claude-sonnet-5-6"
         with pytest.raises(la.MissingAPIKey) as ei:
             await llm.complete(conversation())
         assert "POLIS_TEST_ANTHROPIC_KEY" in str(ei.value)

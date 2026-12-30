@@ -48,6 +48,8 @@ errors raise :class:`RouterError` at once with a plain-language message
 
 from __future__ import annotations
 
+import dataclasses
+
 import asyncio
 import contextlib
 import email.utils
@@ -337,8 +339,10 @@ class RouterLLM:
 
         if style == "anthropic":
             cfg = _anth.Config(model=model, max_tokens=int(conn.extra.get("max_tokens") or 8192),
-                               prompt_caching=bool(conn.extra.get("prompt_caching", True)))
-            body = _anth.build_payload(req, cfg, stream=stream)
+                               prompt_caching=bool(conn.extra.get("prompt_caching", True)),
+                               effort=conn.extra.get("effort") or None)
+            # the request carries "<connection id>/<model id>"; the API wants the bare model id
+            body = _anth.build_payload(dataclasses.replace(req, model=model), cfg, stream=stream)
             url = base + ("/messages" if base.endswith("/v1") else "/v1/messages")
             headers = {"Content-Type": "application/json", "x-api-key": need("api_key", "API key"),
                        "anthropic-version": ANTHROPIC_VERSION,
