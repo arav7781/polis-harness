@@ -1,0 +1,333 @@
+"""Recall: fill an agent's context window with the most useful memories.
+
+Top-k is the wrong question for an agent. Its prompt has a fixed budget, and
+what it needs is *the best set of memories that fits*, without five copies of
+the same fact, with the team's big picture first. So recall is a budgeted
+selection problem:
+
+1. **The context pyramid first.** :func:`recall` fetches the digest of each
+   scope in the agent's chain, outermost first (``org``, then ``team``,
+   ``run``, ``task``): short, cited summaries consolidated from everything
+   below them. A fresh agent reads what the whole team knows in a few hundred
+   tokens before any raw record.
+2. **Then the freshest relevant records.** A hybrid search over the chain's
+   scopes (innermost first, so closer scopes rank higher; see
+   :mod:`polis.engram.index`) returns candidates, and :func:`pack` picks
+   among them greedily by *maximal marginal relevance*::
+
+       mmr(c) = lambda * score(c) / best_score - (1 - lambda) * max_sim(c, chosen)
+
+   where ``max_sim`` is the cosine of the embeddings (if an embedder is
+   given) or the Jaccard overlap of the word sets. A candidate at least
+   ``dup_threshold`` similar to one already chosen is a near-duplicate and
+   is dropped. A candidate that does not fit the remaining budget is skipped
+   in favour of a smaller one.
+
+The result is a :class:`~polis.engram.model.Packed` whose ``context`` an
+agent pastes into its prompt::
+
+    ## What the team knows
+    [m_9f31.. | org | digest | trust 0.95] Suppliers 27AAB.. and 29XYZ.. are ...
+    ## Relevant memories
+    [m_ab12.. | task:t9 | semantic | supplier/27AAB/status v3 | trust 0.92] cancelled on 2026-03-02
+
+Every line starts with a citation (record id prefix, scope, kind, key and
+version, trust) so the agent can quote its sources and the verifier can
+trace them.
+
+Token accounting: an item costs ``max(record tokens, ceil((len(line) + 1) / 4))``
+where record tokens is :meth:`Record.tokens` of the record as shown (its
+content trimmed to ``max_item_chars``), and each heading costs
+``ceil((len(heading) + 1) / 4)``. ``Packed.tokens`` is the sum and never
+exceeds the budget, and the context is at most ``4 * tokens`` characters.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from typing import Any, Callable, Iterable, Mapping, Optional, Sequence, Union
+
+from .model import KINDS, Actor, Hit, Packed, Query, Record, ScopeChain, scope_kind
+
+DIGEST_HEADING = "## What the team knows"
+HITS_HEADING = "## Relevant memories"
+
+_WORD = re.compile(r"[^\W_]+", re.UNICODE)
+_SPACE = re.compile(r"\s+")
+
+TrustLike = Union[None, Mapping[str, float], Callable[[str], float]]
+
+
+# -- rendering ---------------------------------------------------------------------
+
+def content_text(rec: Record) -> str:
+    """A record's content as one line of text (objects as ``k: v; ...``)."""
+    c = rec.content
+    if isinstance(c, str):
+        s = c
+    elif isinstance(c, dict):
+        s = "; ".join(f"{k}: {v if isinstance(v, str) else json.dumps(v, default=str)}" for k, v in c.items())
+    elif c is None:
+        s = ""
+    else:
+        s = json.dumps(c, default=str)
+    return _SPACE.sub(" ", s).strip()
+
+
+def _trim(text: str, max_chars: int) -> str:
+    if len(text) <= max_chars:
+        return text
+    cut = text[:max(1, max_chars - 1)]
+    sp = cut.rfind(" ")
+    if sp > max_chars * 0.6:
+        cut = cut[:sp]
+    return cut + "…"
+
+
+def _trust_of(rec: Record, trust: TrustLike) -> float:
+    if trust is None:
+        return rec.confidence
+    if callable(trust):
+        try:
+            return float(trust(rec.id))
+        except Exception:  # noqa: BLE001 - a display value; fall back to the record's own
+            return rec.confidence
+    return float(trust.get(rec.id, rec.confidence))
+
+
+def cite(rec: Record, trust: TrustLike = None) -> str:
+    """The citation prefix of a context line:
+    ``[m_ab12.. | task:t9 | semantic | supplier/27AAB/status v3 | trust 0.92]``."""
+    parts = [rec.id[:6] + "..", rec.scope, rec.kind]
+    if rec.key:
+        parts.append(f"{rec.key} v{rec.version}" if rec.version else rec.key)
+    parts.append(f"trust {_trust_of(rec, trust):.2f}")
+    return "[" + " | ".join(parts) + "]"
+
+
+def render_line(rec: Record, trust: TrustLike = None, max_chars: int = 400) -> tuple[str, str]:
+    """(line, shown content) for one record."""
+    shown = _trim(content_text(rec), max_chars)
+    return f"{cite(rec, trust)} {shown}".rstrip(), shown
+
+
+def _tokens_of(text: str) -> int:
+    """Tokens of a raw piece of prompt text: 4 characters per token, rounded up,
+    counting the newline that follows it."""
+    return max(1, -(-(len(text) + 1) // 4))
+
+
+def item_cost(rec: Record, line: str, shown: str) -> int:
+    """Token cost of one context line (see the module docstring)."""
+    if shown == content_text(rec):
+        rec_tokens = rec.tokens()
+    else:   # trimmed: Record.tokens()'s formula applied to what is shown
+        rec_tokens = max(1, (len(shown) + len(rec.key or "") + 1 + 40) // 4)
+    return max(rec_tokens, _tokens_of(line))
+
+
+# -- similarity ----------------------------------------------------------------------
+
+def _wordset(text: str) -> frozenset:
+    return frozenset(_WORD.findall(text.lower()))
+
+
+def jaccard(a: frozenset, b: frozenset) -> float:
+    if not a and not b:
+        return 1.0
+    inter = len(a & b)
+    return inter / (len(a) + len(b) - inter) if inter else 0.0
+
+
+def _cos(a: Sequence[float], b: Sequence[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na > 0 and nb > 0 else 0.0
+
+
+# -- packing ---------------------------------------------------------------------------
+
+def pack(hits: Sequence[Hit], budget_tokens: int, digests: Sequence[Record] = (), mmr_lambda: float = 0.7,
+         header: bool = True, *, trust: TrustLike = None, embedder: Any = None, dup_threshold: float = 0.85,
+         max_item_chars: int = 400, max_digest_chars: int = 1200, digest_share: float = 0.6) -> Packed:
+    """Choose what goes into an agent's context under ``budget_tokens``.
+
+    ``digests`` (outermost scope first) go in first, each if it fits; all of
+    them together may use at most ``digest_share`` of the budget, and a digest
+    longer than its share is trimmed rather than dropped. Then ``hits`` are
+    chosen by MMR (see the module docstring). ``header`` adds the two section
+    headings. ``trust`` (a mapping or ``fn(record_id)``) is only shown in the
+    citations; it defaults to each record's confidence.
+
+    Returns a :class:`Packed`: ``hits`` in context order, ``digests`` that
+    went in, ``tokens`` used, and ``dropped`` = hits that are not in the
+    context (no room, or a near-duplicate of one that is)."""
+    budget = max(0, int(budget_tokens))
+    used = 0
+    lines: list[str] = []
+
+    # ---- 1. digests, outermost first
+    chosen_digests: list[Record] = []
+    digest_lines: list[str] = []
+    dh_cost = _tokens_of(DIGEST_HEADING) if header else 0
+    d_cap = int(budget * digest_share)
+    d_used = 0
+    for d in digests:
+        if d is None:
+            continue
+        line, shown = render_line(d, trust, max_digest_chars)
+        cost = item_cost(d, line, shown)
+        head = dh_cost if not chosen_digests else 0
+        room = min(d_cap - d_used, budget - used) - head
+        if cost > room:
+            # trim to fit the remaining digest allowance, if a useful amount is left
+            prefix = len(cite(d, trust)) + 1
+            chars = room * 4 - 1 - prefix
+            if chars < 80:
+                continue
+            line, shown = render_line(d, trust, chars)
+            cost = item_cost(d, line, shown)
+            if cost > room:
+                continue
+        chosen_digests.append(d)
+        digest_lines.append(line)
+        used += cost + head
+        d_used += cost + head
+    if chosen_digests:
+        if header:
+            lines.append(DIGEST_HEADING)
+        lines.extend(digest_lines)
+
+    # ---- 2. hits by MMR under the remaining budget
+    digest_ids = {d.id for d in chosen_digests}
+    cands: list[Hit] = []
+    seen: set[str] = set()
+    for h in hits:
+        rid = h.record.id
+        if rid in seen or rid in digest_ids:
+            continue
+        seen.add(rid)
+        cands.append(h)
+    hh_text = ("\n" + HITS_HEADING) if chosen_digests else HITS_HEADING
+    hh_cost = _tokens_of(hh_text) if header else 0
+
+    rendered = [render_line(h.record, trust, max_item_chars) for h in cands]
+    costs = [item_cost(h.record, ln, sh) for h, (ln, sh) in zip(cands, rendered)]
+    if embedder is not None and cands:
+        vecs = embedder.embed([sh for _, sh in rendered])
+        sim = lambda i, j: _cos(vecs[i], vecs[j])  # noqa: E731
+    else:
+        sets = [_wordset(sh) for _, sh in rendered]
+        sim = lambda i, j: jaccard(sets[i], sets[j])  # noqa: E731
+    best = max((h.score for h in cands), default=1.0)
+    best = best if best > 0 else 1.0
+    rel = [h.score / best for h in cands]
+    max_sim = [0.0] * len(cands)
+    remaining = list(range(len(cands)))
+    picked: list[int] = []
+    while remaining:
+        head = hh_cost if not picked else 0
+        room = budget - used - head
+        choice, choice_val = -1, -math.inf
+        for i in remaining:
+            if costs[i] > room:
+                continue
+            val = mmr_lambda * rel[i] - (1.0 - mmr_lambda) * max_sim[i]
+            if val > choice_val:
+                choice, choice_val = i, val
+        if choice < 0:
+            break
+        picked.append(choice)
+        used += costs[choice] + head
+        remaining.remove(choice)
+        survivors = []
+        for i in remaining:
+            s = sim(i, choice)
+            if s >= dup_threshold:
+                continue            # near-duplicate of something already in: drop it
+            if s > max_sim[i]:
+                max_sim[i] = s
+            survivors.append(i)
+        remaining = survivors
+    if picked:
+        if header:
+            lines.append(hh_text)
+        lines.extend(rendered[i][0] for i in picked)
+    return Packed(hits=[cands[i] for i in picked], context="\n".join(lines), tokens=used, budget=budget,
+                  dropped=len(cands) - len(picked), digests=chosen_digests)
+
+
+# -- recall --------------------------------------------------------------------------------
+
+def _actor_from_chain(chain: ScopeChain) -> Actor:
+    """An Actor whose own chain is ``chain`` (for an engine's ``search``)."""
+    named = {}
+    for s in chain:
+        k = scope_kind(s)
+        if k != "org":
+            named.setdefault(k, s.split(":", 1)[1])
+    return Actor(agent_id=named.get("agent", "recall"), task=named.get("task"), run=named.get("run"),
+                 team=named.get("team"))
+
+
+def _search_fn(source: Any, chain: ScopeChain, actor: Optional[Actor], trust: TrustLike
+               ) -> Callable[[Query], list[Hit]]:
+    """Turn an index, an engine or a plain function into ``fn(Query) -> hits``."""
+    search = getattr(source, "search", None)
+    if search is None:
+        if callable(source):
+            return source
+        raise TypeError("recall needs an Index, an engine or a search_fn(Query) -> list[Hit]")
+    if hasattr(source, "add") and hasattr(source, "neighbours"):
+        index_trust = trust if isinstance(trust, Mapping) else None
+        return lambda q: search(q, trust=index_trust)
+    who = actor or _actor_from_chain(chain)
+    return lambda q: search(who, q)
+
+
+def recall(source: Any, actor_chain: Union[ScopeChain, Sequence[str]], query_text: str,
+           budget_tokens: int = 1500, kinds: Optional[Sequence[str]] = None, k: int = 40,
+           digest_lookup: Optional[Callable[[str], Optional[Record]]] = None, *,
+           trust: TrustLike = None, actor: Optional[Actor] = None, entities: Iterable[str] = (),
+           as_of_hlc: Optional[str] = None, mmr_lambda: float = 0.7, embedder: Any = None,
+           **pack_options: Any) -> Packed:
+    """Recall what an agent should know about ``query_text``.
+
+    ``source`` is a :class:`~polis.engram.model.Index` (``search(q, trust=)``),
+    an engine (``search(actor, q)``; ``actor`` defaults to one built from
+    the chain) or any ``search_fn(Query) -> list[Hit]``. The query covers the
+    chain's scopes, innermost first (closer scopes rank higher), and
+    ``kinds`` (default: every kind but ``digest`` when ``digest_lookup`` is
+    given, since digests come in through the pyramid). ``digest_lookup(scope)``
+    returns a scope's current digest or None; it is asked for every scope of
+    the chain and the digests are packed outermost first. ``trust`` (mapping
+    or ``fn(record_id)``) feeds the index's trust signal (mappings only) and
+    the citations; with an engine that has ``trust(record_id)`` it defaults
+    to that. ``entities`` and ``as_of_hlc`` are passed on as query filters
+    (records carrying any of the entities; the memory as it stood then).
+    Other keyword arguments go to :func:`pack`."""
+    chain = actor_chain if isinstance(actor_chain, ScopeChain) else ScopeChain(tuple(actor_chain))
+    if kinds is None and digest_lookup is not None:
+        kinds = [x for x in KINDS if x != "digest"]
+    q = Query(text=query_text, scopes=list(chain.scopes), kinds=list(kinds) if kinds is not None else None,
+              entities=tuple(entities), k=k, as_of_hlc=as_of_hlc)
+    if trust is None:
+        engine_trust = getattr(source, "trust", None)
+        if callable(engine_trust) and not hasattr(source, "neighbours"):
+            trust = engine_trust
+    hits = list(_search_fn(source, chain, actor, trust)(q))
+    digests: list[Record] = []
+    if digest_lookup is not None:
+        for scope in reversed(chain.scopes):
+            d = digest_lookup(scope)
+            if d is not None:
+                digests.append(d)
+    return pack(hits, budget_tokens, digests=digests, mmr_lambda=mmr_lambda, trust=trust, embedder=embedder,
+                **pack_options)
+
+
+__all__ = ["pack", "recall", "render_line", "cite", "content_text", "item_cost", "jaccard",
+           "DIGEST_HEADING", "HITS_HEADING"]
