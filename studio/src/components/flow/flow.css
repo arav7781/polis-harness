@@ -1,0 +1,107 @@
+/* React Flow theming for the Studio builder, scoped to .polis-flow.
+   Colours come from the design tokens in globals.css. */
+.polis-flow {
+  --xy-background-color: var(--color-paper);
+  --xy-background-pattern-color: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  --xy-edge-stroke: var(--color-line-2);
+  --xy-edge-stroke-selected: var(--color-ink);
+  --xy-edge-stroke-width: 2;
+  --xy-connectionline-stroke: var(--color-amber-2);
+  --xy-connectionline-stroke-width: 2;
+  --xy-handle-background-color: var(--color-card);
+  --xy-handle-border-color: var(--color-ink-2);
+  --xy-edge-label-background-color: var(--color-card);
+  --xy-edge-label-color: var(--color-ink-2);
+  --xy-minimap-background-color: var(--color-card);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--color-paper-2) 75%, transparent);
+  --xy-minimap-mask-stroke-color: var(--color-line-2);
+  --xy-minimap-node-background-color: var(--color-line-2);
+  --xy-controls-button-background-color: var(--color-card);
+  --xy-controls-button-background-color-hover: var(--color-paper-2);
+  --xy-controls-button-color: var(--color-ink-2);
+  --xy-controls-button-color-hover: var(--color-ink);
+  --xy-controls-button-border-color: var(--color-line);
+  --xy-controls-box-shadow: var(--shadow-card);
+  --xy-selection-background-color: color-mix(in srgb, var(--color-amber) 12%, transparent);
+  --xy-selection-border: 1px dashed var(--color-amber-2);
+  font-family: var(--font-sans);
+}
+
+/* Our "input" and "output" node types share class names with React Flow's
+   built-in nodes; drop the built-in look so the card renders alone. */
+.polis-flow .react-flow__node-input,
+.polis-flow .react-flow__node-output,
+.polis-flow .react-flow__node-input.selectable:hover,
+.polis-flow .react-flow__node-output.selectable:hover,
+.polis-flow .react-flow__node-input.selectable.selected,
+.polis-flow .react-flow__node-output.selectable.selected,
+.polis-flow .react-flow__node-input.selectable:focus,
+.polis-flow .react-flow__node-output.selectable:focus {
+  padding: 0;
+  width: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+  text-align: left;
+}
+.polis-flow .react-flow__node:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 4px;
+  border-radius: 1rem;
+}
+.polis-flow .react-flow__node.selectable:focus { box-shadow: none; }
+
+.polis-flow .flow-handle {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-ink-2);
+  background: var(--color-card);
+  transition: scale 120ms ease, background-color 120ms ease;
+}
+.polis-flow .flow-handle:hover,
+.polis-flow .flow-handle.connectingto,
+.polis-flow .flow-handle.valid {
+  background: var(--color-amber);
+  border-color: var(--color-ink);
+  scale: 1.25;
+}
+.polis-flow .react-flow__handle-left.flow-handle { left: -7px; transform: translate(0, -50%); }
+.polis-flow .react-flow__handle-right.flow-handle { right: -7px; transform: translate(0, -50%); }
+.polis-flow .flow-handle-route { border-color: var(--color-olive-2); }
+
+.polis-flow .react-flow__edge-path { stroke-linecap: round; }
+.polis-flow .react-flow__edge.selected .react-flow__edge-path,
+.polis-flow .react-flow__edge:focus-visible .react-flow__edge-path { stroke-width: 3; }
+.polis-flow .react-flow__edge.flow-edge-live .react-flow__edge-path {
+  stroke: var(--color-amber-2);
+  stroke-dasharray: 6 6;
+  animation: polis-dash 0.8s linear infinite;
+}
+.polis-flow .react-flow__edge-text { font-size: 11px; font-weight: 500; }
+.polis-flow .react-flow__edge-textbg { rx: 6; ry: 6; }
+
+.polis-flow .react-flow__controls { border-radius: 0.75rem; overflow: hidden; border: 1px solid var(--color-line); }
+.polis-flow .react-flow__controls-button { width: 30px; height: 30px; }
+.polis-flow .react-flow__minimap { border-radius: 0.75rem; overflow: hidden; border: 1px solid var(--color-line); box-shadow: var(--shadow-card); }
+.polis-flow .react-flow__attribution { background: transparent; color: var(--color-muted); }
+.polis-flow .react-flow__attribution a { color: var(--color-muted); }
+
+@media (max-width: 767px) {
+  .polis-flow .react-flow__minimap { display: none; }
+}
+
+.flow-node-running { animation: polis-pulse 1.6s ease-in-out infinite; }
+
+@keyframes polis-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-amber) 55%, transparent), var(--shadow-card); }
+  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-amber) 0%, transparent), var(--shadow-card); }
+}
+@keyframes polis-dash { to { stroke-dashoffset: -12; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-node-running,
+  .polis-flow .react-flow__edge.flow-edge-live .react-flow__edge-path { animation: none; }
+}
