@@ -20,7 +20,7 @@
      "stale_n": 24,
      "wrong_n": 11,
      "answered": 20,
-     "context_tokens_avg": 1227.0
+     "context_tokens_avg": 889.2
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -31,18 +31,18 @@
      "stale_n": 24,
      "wrong_n": 11,
      "answered": 20,
-     "context_tokens_avg": 1175.6
+     "context_tokens_avg": 850.4
     },
     "engram_chain": {
-     "coverage": 0.1938,
+     "coverage": 0.2125,
      "stale_rate": 0.0,
-     "wrong_rate": 1.0,
-     "accuracy": 0.1938,
+     "wrong_rate": 0.0,
+     "accuracy": 0.2125,
      "needed": 160,
      "stale_n": 24,
      "wrong_n": 11,
      "answered": 20,
-     "context_tokens_avg": 1234.6
+     "context_tokens_avg": 906.3
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -53,24 +53,24 @@
      "stale_n": 24,
      "wrong_n": 11,
      "answered": 20,
-     "context_tokens_avg": 1216.8
+     "context_tokens_avg": 872.5
     },
     "flat": {
-     "coverage": 0.9125,
+     "coverage": 0.9,
      "stale_rate": 0.75,
      "wrong_rate": 1.0,
-     "accuracy": 0.9125,
+     "accuracy": 0.8625,
      "needed": 160,
      "stale_n": 24,
      "wrong_n": 11,
      "answered": 20,
-     "context_tokens_avg": 1452.0
+     "context_tokens_avg": 1453.0
     },
     "flat_search": {
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.7812,
+     "accuracy": 0.8187,
      "needed": 160,
      "stale_n": 24,
      "wrong_n": 11,
@@ -97,7 +97,7 @@
    "peak_in_flight": 140,
    "peak_by_phase": {
     "register": 40,
-    "write": 44,
+    "write": 42,
     "answer": 140
    },
    "statuses": {
@@ -112,21 +112,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.17,
-    "write": 3.02,
-    "consolidate": 0.24,
-    "answer": 1.22,
-    "total": 4.66
+    "register": 0.15,
+    "write": 2.56,
+    "consolidate": 0.2,
+    "answer": 1.06,
+    "total": 3.97
    },
-   "agents_per_s": 60.1,
-   "records_written": 409,
-   "records_per_s": 135.5,
+   "agents_per_s": 70.5,
+   "records_written": 408,
+   "records_per_s": 159.2,
    "digests_written": 146,
    "digest_records": 146,
-   "records_total": 595,
+   "records_total": 594,
    "recall_latency_ms": {
-    "p50": 11.825,
-    "p95": 14.824,
+    "p50": 10.579,
+    "p95": 11.002,
     "n": 80
    },
    "cas": {
@@ -134,19 +134,19 @@
     "final": 5,
     "versions": 5,
     "sequential": true,
-    "conflicts": 7,
+    "conflicts": 6,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 145,
-    "outcomes": 99,
+    "outcomes": 98,
     "interests": 320
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 80.2,
-   "rss_after_imports_mb": 33.9,
+   "max_rss_mb": 79.6,
+   "peak_rss_mb": 79.5,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -160,16 +160,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 5.05,
+    "wall_s": 4.28,
     "loadavg_before": [
-     1.47,
-     1.75,
-     2.03
+     0.83,
+     1.07,
+     1.25
     ],
     "loadavg_after": [
-     1.43,
-     1.74,
-     2.03
+     0.83,
+     1.07,
+     1.25
     ]
    }
   },
@@ -192,7 +192,7 @@
      "stale_n": 31,
      "wrong_n": 30,
      "answered": 25,
-     "context_tokens_avg": 1301.7
+     "context_tokens_avg": 966.1
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -203,18 +203,18 @@
      "stale_n": 31,
      "wrong_n": 30,
      "answered": 25,
-     "context_tokens_avg": 1252.8
+     "context_tokens_avg": 931.5
     },
     "engram_chain": {
-     "coverage": 0.07,
+     "coverage": 0.06,
      "stale_rate": 0.0,
-     "wrong_rate": 1.0,
-     "accuracy": 0.07,
+     "wrong_rate": 0.0,
+     "accuracy": 0.06,
      "needed": 200,
      "stale_n": 31,
      "wrong_n": 30,
      "answered": 25,
-     "context_tokens_avg": 1387.6
+     "context_tokens_avg": 1037.2
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -225,13 +225,13 @@
      "stale_n": 31,
      "wrong_n": 30,
      "answered": 25,
-     "context_tokens_avg": 1310.2
+     "context_tokens_avg": 971.9
     },
     "flat": {
-     "coverage": 0.18,
-     "stale_rate": 0.0645,
-     "wrong_rate": 0.1667,
-     "accuracy": 0.18,
+     "coverage": 0.245,
+     "stale_rate": 0.0,
+     "wrong_rate": 0.2,
+     "accuracy": 0.245,
      "needed": 200,
      "stale_n": 31,
      "wrong_n": 30,
@@ -242,12 +242,12 @@
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.765,
+     "accuracy": 0.775,
      "needed": 200,
      "stale_n": 31,
      "wrong_n": 30,
      "answered": 25,
-     "context_tokens_avg": 1442.2
+     "context_tokens_avg": 1443.2
     },
     "none": {
      "coverage": 0.0,
@@ -269,7 +269,7 @@
    "peak_in_flight": 175,
    "peak_by_phase": {
     "register": 50,
-    "write": 127,
+    "write": 123,
     "answer": 175
    },
    "statuses": {
@@ -284,21 +284,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.18,
-    "write": 26.62,
-    "consolidate": 1.14,
-    "answer": 1.7,
-    "total": 29.64
+    "register": 0.19,
+    "write": 23.75,
+    "consolidate": 0.91,
+    "answer": 1.43,
+    "total": 26.28
    },
-   "agents_per_s": 24.5,
-   "records_written": 2047,
-   "records_per_s": 76.9,
+   "agents_per_s": 27.6,
+   "records_written": 2049,
+   "records_per_s": 86.3,
    "digests_written": 556,
    "digest_records": 556,
-   "records_total": 2653,
+   "records_total": 2655,
    "recall_latency_ms": {
-    "p50": 10.777,
-    "p95": 14.654,
+    "p50": 7.736,
+    "p95": 12.909,
     "n": 100
    },
    "cas": {
@@ -312,13 +312,13 @@
    },
    "engram": {
     "capsules": 575,
-    "outcomes": 497,
+    "outcomes": 499,
     "interests": 400
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 143.5,
-   "rss_after_imports_mb": 33.9,
+   "max_rss_mb": 143.5,
+   "peak_rss_mb": 145.5,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -332,16 +332,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 30.09,
+    "wall_s": 26.67,
     "loadavg_before": [
-     1.43,
-     1.74,
-     2.03
+     0.83,
+     1.07,
+     1.25
     ],
     "loadavg_after": [
-     1.77,
-     1.78,
-     2.03
+     0.98,
+     1.08,
+     1.24
     ]
    }
   },
@@ -364,7 +364,7 @@
      "stale_n": 62,
      "wrong_n": 56,
      "answered": 50,
-     "context_tokens_avg": 1288.2
+     "context_tokens_avg": 1045.5
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -375,18 +375,18 @@
      "stale_n": 62,
      "wrong_n": 56,
      "answered": 50,
-     "context_tokens_avg": 1246.7
+     "context_tokens_avg": 1013.5
     },
     "engram_chain": {
      "coverage": 0.02,
      "stale_rate": 0.0,
-     "wrong_rate": 0.4107,
+     "wrong_rate": 0.0,
      "accuracy": 0.02,
      "needed": 400,
      "stale_n": 62,
      "wrong_n": 56,
      "answered": 50,
-     "context_tokens_avg": 1391.0
+     "context_tokens_avg": 1131.0
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -397,29 +397,29 @@
      "stale_n": 62,
      "wrong_n": 56,
      "answered": 50,
-     "context_tokens_avg": 1301.0
+     "context_tokens_avg": 1052.0
     },
     "flat": {
-     "coverage": 0.1125,
+     "coverage": 0.0825,
      "stale_rate": 0.0,
-     "wrong_rate": 0.0,
-     "accuracy": 0.1125,
+     "wrong_rate": 0.125,
+     "accuracy": 0.0825,
      "needed": 400,
      "stale_n": 62,
      "wrong_n": 56,
      "answered": 50,
-     "context_tokens_avg": 1448.0
+     "context_tokens_avg": 1451.0
     },
     "flat_search": {
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.7825,
+     "accuracy": 0.7575,
      "needed": 400,
      "stale_n": 62,
      "wrong_n": 56,
      "answered": 50,
-     "context_tokens_avg": 1443.1
+     "context_tokens_avg": 1443.3
     },
     "none": {
      "coverage": 0.0,
@@ -441,7 +441,7 @@
    "peak_in_flight": 256,
    "peak_by_phase": {
     "register": 100,
-    "write": 79,
+    "write": 128,
     "answer": 256
    },
    "statuses": {
@@ -456,21 +456,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.38,
-    "write": 55.98,
-    "consolidate": 2.51,
-    "answer": 4.48,
-    "total": 63.34
+    "register": 0.34,
+    "write": 44.74,
+    "consolidate": 2.19,
+    "answer": 3.43,
+    "total": 50.69
    },
-   "agents_per_s": 22.9,
-   "records_written": 4093,
-   "records_per_s": 73.1,
+   "agents_per_s": 28.6,
+   "records_written": 4094,
+   "records_per_s": 91.5,
    "digests_written": 1110,
    "digest_records": 1110,
-   "records_total": 5303,
+   "records_total": 5304,
    "recall_latency_ms": {
-    "p50": 14.056,
-    "p95": 20.459,
+    "p50": 9.817,
+    "p95": 19.541,
     "n": 200
    },
    "cas": {
@@ -478,19 +478,19 @@
     "final": 50,
     "versions": 50,
     "sequential": true,
-    "conflicts": 311,
+    "conflicts": 464,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 1150,
-    "outcomes": 993,
+    "outcomes": 994,
     "interests": 800
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 228.9,
-   "rss_after_imports_mb": 34.0,
+   "max_rss_mb": 231.2,
+   "peak_rss_mb": 237.8,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -504,16 +504,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 64.07,
+    "wall_s": 51.28,
     "loadavg_before": [
-     1.77,
-     1.78,
-     2.03
+     0.98,
+     1.08,
+     1.24
     ],
     "loadavg_after": [
-     1.67,
-     1.76,
-     2.01
+     1.11,
+     1.09,
+     1.24
     ]
    }
   },
@@ -536,7 +536,7 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 1290.2
+     "context_tokens_avg": 1085.6
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -547,18 +547,18 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 1246.6
+     "context_tokens_avg": 1055.9
     },
     "engram_chain": {
-     "coverage": 0.0125,
+     "coverage": 0.005,
      "stale_rate": 0.0,
-     "wrong_rate": 0.0909,
-     "accuracy": 0.0125,
+     "wrong_rate": 0.0,
+     "accuracy": 0.005,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 831.4
+     "context_tokens_avg": 637.1
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -569,13 +569,13 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 1445.8
+     "context_tokens_avg": 1237.4
     },
     "flat": {
-     "coverage": 0.0387,
+     "coverage": 0.0537,
      "stale_rate": 0.0222,
      "wrong_rate": 0.0182,
-     "accuracy": 0.0387,
+     "accuracy": 0.0537,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
@@ -586,12 +586,12 @@
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.78,
+     "accuracy": 0.7525,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 1441.1
+     "context_tokens_avg": 1441.2
     },
     "none": {
      "coverage": 0.0,
@@ -613,7 +613,7 @@
    "peak_in_flight": 256,
    "peak_by_phase": {
     "register": 200,
-    "write": 70,
+    "write": 71,
     "answer": 256
    },
    "statuses": {
@@ -628,21 +628,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.74,
-    "write": 119.99,
-    "consolidate": 6.83,
-    "answer": 15.0,
-    "total": 142.55
+    "register": 0.67,
+    "write": 89.26,
+    "consolidate": 6.01,
+    "answer": 9.47,
+    "total": 105.4
    },
-   "agents_per_s": 20.3,
-   "records_written": 8195,
-   "records_per_s": 68.3,
+   "agents_per_s": 27.5,
+   "records_written": 8188,
+   "records_per_s": 91.7,
    "digests_written": 2218,
    "digest_records": 2218,
-   "records_total": 10613,
+   "records_total": 10606,
    "recall_latency_ms": {
-    "p50": 28.854,
-    "p95": 39.331,
+    "p50": 14.949,
+    "p95": 18.32,
     "n": 400
    },
    "cas": {
@@ -650,19 +650,19 @@
     "final": 100,
     "versions": 100,
     "sequential": true,
-    "conflicts": 695,
+    "conflicts": 801,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 2300,
-    "outcomes": 1995,
+    "outcomes": 1988,
     "interests": 1600
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 405.4,
-   "rss_after_imports_mb": 34.2,
+   "max_rss_mb": 392.2,
+   "peak_rss_mb": 408.9,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -676,16 +676,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 143.93,
+    "wall_s": 106.61,
     "loadavg_before": [
-     1.67,
-     1.76,
-     2.01
+     1.11,
+     1.09,
+     1.24
     ],
     "loadavg_after": [
-     1.17,
-     1.55,
-     1.89
+     1.05,
+     1.08,
+     1.21
     ]
    }
   },
@@ -708,7 +708,7 @@
      "stale_n": 330,
      "wrong_n": 286,
      "answered": 250,
-     "context_tokens_avg": 1302.7
+     "context_tokens_avg": 1104.5
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -719,18 +719,18 @@
      "stale_n": 330,
      "wrong_n": 286,
      "answered": 250,
-     "context_tokens_avg": 1383.0
+     "context_tokens_avg": 1193.5
     },
     "engram_chain": {
-     "coverage": 0.009,
+     "coverage": 0.0045,
      "stale_rate": 0.0,
-     "wrong_rate": 0.0804,
-     "accuracy": 0.009,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0045,
      "needed": 2000,
      "stale_n": 330,
      "wrong_n": 286,
      "answered": 250,
-     "context_tokens_avg": 843.0
+     "context_tokens_avg": 655.6
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -741,29 +741,29 @@
      "stale_n": 330,
      "wrong_n": 286,
      "answered": 250,
-     "context_tokens_avg": 1465.2
+     "context_tokens_avg": 1280.9
     },
     "flat": {
-     "coverage": 0.021,
+     "coverage": 0.019,
      "stale_rate": 0.0212,
      "wrong_rate": 0.0,
-     "accuracy": 0.021,
+     "accuracy": 0.019,
      "needed": 2000,
      "stale_n": 330,
      "wrong_n": 286,
      "answered": 250,
-     "context_tokens_avg": 1456.0
+     "context_tokens_avg": 1452.0
     },
     "flat_search": {
-     "coverage": 0.5165,
-     "stale_rate": 0.5061,
-     "wrong_rate": 0.4126,
-     "accuracy": 0.4165,
+     "coverage": 0.488,
+     "stale_rate": 0.4485,
+     "wrong_rate": 0.4615,
+     "accuracy": 0.399,
      "needed": 2000,
      "stale_n": 330,
      "wrong_n": 286,
      "answered": 250,
-     "context_tokens_avg": 1441.5
+     "context_tokens_avg": 1440.9
     },
     "none": {
      "coverage": 0.0,
@@ -785,7 +785,7 @@
    "peak_in_flight": 256,
    "peak_by_phase": {
     "register": 256,
-    "write": 62,
+    "write": 52,
     "answer": 256
    },
    "statuses": {
@@ -800,21 +800,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 5.93,
-    "write": 391.17,
-    "consolidate": 28.74,
-    "answer": 63.71,
-    "total": 489.54
+    "register": 4.89,
+    "write": 279.57,
+    "consolidate": 30.7,
+    "answer": 36.46,
+    "total": 351.62
    },
-   "agents_per_s": 14.8,
-   "records_written": 20180,
-   "records_per_s": 51.6,
+   "agents_per_s": 20.6,
+   "records_written": 20185,
+   "records_per_s": 72.2,
    "digests_written": 5534,
    "digest_records": 5534,
-   "records_total": 26214,
+   "records_total": 26219,
    "recall_latency_ms": {
-    "p50": 50.789,
-    "p95": 74.975,
+    "p50": 19.045,
+    "p95": 42.017,
     "n": 1000
    },
    "cas": {
@@ -822,19 +822,19 @@
     "final": 100,
     "versions": 100,
     "sequential": true,
-    "conflicts": 581,
+    "conflicts": 417,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 5600,
-    "outcomes": 4980,
+    "outcomes": 4985,
     "interests": 4000
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 1013.4,
-   "rss_after_imports_mb": 34.2,
+   "max_rss_mb": 963.2,
+   "peak_rss_mb": 998.9,
+   "rss_after_imports_mb": 33.7,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -848,16 +848,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 492.75,
+    "wall_s": 354.74,
     "loadavg_before": [
-     1.17,
-     1.55,
-     1.89
+     1.05,
+     1.08,
+     1.21
     ],
     "loadavg_after": [
-     1.86,
-     2.2,
-     2.13
+     1.03,
+     1.07,
+     1.16
     ]
    }
   },
@@ -880,7 +880,7 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 498.0
+     "context_tokens_avg": 491.6
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -891,18 +891,18 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 498.0
+     "context_tokens_avg": 486.0
     },
     "engram_chain": {
-     "coverage": 0.0125,
+     "coverage": 0.0163,
      "stale_rate": 0.0,
-     "wrong_rate": 0.0909,
-     "accuracy": 0.0125,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0163,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 307.9
+     "context_tokens_avg": 479.5
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -913,24 +913,24 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 474.0
+     "context_tokens_avg": 475.2
     },
     "flat": {
-     "coverage": 0.015,
-     "stale_rate": 0.0,
+     "coverage": 0.0238,
+     "stale_rate": 0.0074,
      "wrong_rate": 0.0,
-     "accuracy": 0.015,
+     "accuracy": 0.0238,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 472.0
+     "context_tokens_avg": 479.0
     },
     "flat_search": {
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.75,
+     "accuracy": 0.7438,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
@@ -957,7 +957,7 @@
    "peak_in_flight": 256,
    "peak_by_phase": {
     "register": 200,
-    "write": 60,
+    "write": 47,
     "answer": 256
    },
    "statuses": {
@@ -972,21 +972,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.66,
-    "write": 107.39,
-    "consolidate": 6.29,
-    "answer": 14.33,
-    "total": 128.67
+    "register": 0.71,
+    "write": 94.24,
+    "consolidate": 6.0,
+    "answer": 9.68,
+    "total": 110.65
    },
-   "agents_per_s": 22.5,
-   "records_written": 8188,
-   "records_per_s": 76.2,
+   "agents_per_s": 26.2,
+   "records_written": 8192,
+   "records_per_s": 86.9,
    "digests_written": 2218,
    "digest_records": 2218,
-   "records_total": 10606,
+   "records_total": 10610,
    "recall_latency_ms": {
-    "p50": 28.178,
-    "p95": 37.264,
+    "p50": 15.095,
+    "p95": 19.731,
     "n": 400
    },
    "cas": {
@@ -994,19 +994,19 @@
     "final": 100,
     "versions": 100,
     "sequential": true,
-    "conflicts": 726,
+    "conflicts": 592,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 2300,
-    "outcomes": 1988,
+    "outcomes": 1992,
     "interests": 1600
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 404.5,
-   "rss_after_imports_mb": 34.2,
+   "max_rss_mb": 381.2,
+   "peak_rss_mb": 397.5,
+   "rss_after_imports_mb": 33.7,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -1020,16 +1020,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 130.06,
+    "wall_s": 111.86,
     "loadavg_before": [
-     1.86,
-     2.2,
-     2.13
+     1.03,
+     1.07,
+     1.16
     ],
     "loadavg_after": [
-     1.81,
-     2.0,
-     2.06
+     1.0,
+     1.04,
+     1.14
     ]
    }
   },
@@ -1052,7 +1052,7 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 984.3
+     "context_tokens_avg": 922.5
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -1063,18 +1063,18 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 984.2
+     "context_tokens_avg": 923.1
     },
     "engram_chain": {
-     "coverage": 0.0075,
+     "coverage": 0.0138,
      "stale_rate": 0.0,
-     "wrong_rate": 0.0909,
-     "accuracy": 0.0075,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0138,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 588.6
+     "context_tokens_avg": 638.0
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -1085,29 +1085,29 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 967.2
+     "context_tokens_avg": 846.3
     },
     "flat": {
-     "coverage": 0.0312,
+     "coverage": 0.0262,
      "stale_rate": 0.0,
-     "wrong_rate": 0.1545,
-     "accuracy": 0.0312,
+     "wrong_rate": 0.0091,
+     "accuracy": 0.0262,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 954.0
+     "context_tokens_avg": 970.0
     },
     "flat_search": {
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.765,
+     "accuracy": 0.7638,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 957.9
+     "context_tokens_avg": 957.8
     },
     "none": {
      "coverage": 0.0,
@@ -1129,7 +1129,7 @@
    "peak_in_flight": 256,
    "peak_by_phase": {
     "register": 200,
-    "write": 60,
+    "write": 48,
     "answer": 256
    },
    "statuses": {
@@ -1144,21 +1144,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.7,
-    "write": 112.07,
-    "consolidate": 6.3,
-    "answer": 13.8,
-    "total": 132.87
+    "register": 0.68,
+    "write": 88.72,
+    "consolidate": 6.11,
+    "answer": 9.95,
+    "total": 105.46
    },
-   "agents_per_s": 21.8,
-   "records_written": 8190,
-   "records_per_s": 73.1,
+   "agents_per_s": 27.5,
+   "records_written": 8184,
+   "records_per_s": 92.2,
    "digests_written": 2218,
    "digest_records": 2218,
-   "records_total": 10608,
+   "records_total": 10602,
    "recall_latency_ms": {
-    "p50": 27.018,
-    "p95": 35.172,
+    "p50": 15.406,
+    "p95": 19.217,
     "n": 400
    },
    "cas": {
@@ -1166,19 +1166,19 @@
     "final": 100,
     "versions": 100,
     "sequential": true,
-    "conflicts": 882,
+    "conflicts": 610,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 2300,
-    "outcomes": 1990,
+    "outcomes": 1984,
     "interests": 1600
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 409.4,
-   "rss_after_imports_mb": 34.1,
+   "max_rss_mb": 390.9,
+   "peak_rss_mb": 405.4,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -1192,16 +1192,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 134.12,
+    "wall_s": 106.77,
     "loadavg_before": [
-     1.81,
-     2.0,
-     2.06
+     1.0,
+     1.04,
+     1.14
     ],
     "loadavg_after": [
-     1.55,
-     1.9,
-     2.02
+     1.06,
+     1.05,
+     1.13
     ]
    }
   },
@@ -1224,7 +1224,7 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 1299.2
+     "context_tokens_avg": 1083.1
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -1235,18 +1235,18 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 1254.9
+     "context_tokens_avg": 1050.3
     },
     "engram_chain": {
      "coverage": 0.01,
      "stale_rate": 0.0,
-     "wrong_rate": 0.0909,
+     "wrong_rate": 0.0,
      "accuracy": 0.01,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 840.7
+     "context_tokens_avg": 635.0
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -1257,29 +1257,29 @@
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 1505.6
+     "context_tokens_avg": 1279.6
     },
     "flat": {
-     "coverage": 0.1013,
-     "stale_rate": 0.0222,
-     "wrong_rate": 0.1364,
-     "accuracy": 0.1013,
+     "coverage": 0.1212,
+     "stale_rate": 0.0667,
+     "wrong_rate": 0.0818,
+     "accuracy": 0.1212,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 2898.0
+     "context_tokens_avg": 2908.0
     },
     "flat_search": {
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.7625,
+     "accuracy": 0.775,
      "needed": 800,
      "stale_n": 135,
      "wrong_n": 110,
      "answered": 100,
-     "context_tokens_avg": 2891.2
+     "context_tokens_avg": 2892.4
     },
     "none": {
      "coverage": 0.0,
@@ -1301,7 +1301,7 @@
    "peak_in_flight": 256,
    "peak_by_phase": {
     "register": 200,
-    "write": 95,
+    "write": 65,
     "answer": 256
    },
    "statuses": {
@@ -1316,21 +1316,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.68,
-    "write": 128.89,
-    "consolidate": 6.0,
-    "answer": 14.78,
-    "total": 150.35
+    "register": 0.75,
+    "write": 92.44,
+    "consolidate": 6.42,
+    "answer": 10.4,
+    "total": 110.02
    },
-   "agents_per_s": 19.3,
-   "records_written": 8185,
-   "records_per_s": 63.5,
+   "agents_per_s": 26.4,
+   "records_written": 8189,
+   "records_per_s": 88.6,
    "digests_written": 2218,
    "digest_records": 2218,
-   "records_total": 10603,
+   "records_total": 10607,
    "recall_latency_ms": {
-    "p50": 28.807,
-    "p95": 37.49,
+    "p50": 15.812,
+    "p95": 23.451,
     "n": 400
    },
    "cas": {
@@ -1338,19 +1338,19 @@
     "final": 100,
     "versions": 100,
     "sequential": true,
-    "conflicts": 1151,
+    "conflicts": 727,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 2300,
-    "outcomes": 1985,
+    "outcomes": 1989,
     "interests": 1600
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 412.1,
-   "rss_after_imports_mb": 34.2,
+   "max_rss_mb": 394.6,
+   "peak_rss_mb": 411.5,
+   "rss_after_imports_mb": 33.7,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -1364,16 +1364,16 @@
      "7"
     ],
     "exit": 0,
-    "wall_s": 151.69,
+    "wall_s": 111.44,
     "loadavg_before": [
-     1.55,
-     1.9,
-     2.02
+     1.06,
+     1.05,
+     1.13
     ],
     "loadavg_after": [
-     1.07,
-     1.56,
-     1.87
+     0.97,
+     1.02,
+     1.1
     ]
    }
   },
@@ -1396,7 +1396,7 @@
      "stale_n": 27,
      "wrong_n": 12,
      "answered": 20,
-     "context_tokens_avg": 1246.2
+     "context_tokens_avg": 873.8
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -1407,18 +1407,18 @@
      "stale_n": 27,
      "wrong_n": 12,
      "answered": 20,
-     "context_tokens_avg": 1182.2
+     "context_tokens_avg": 823.9
     },
     "engram_chain": {
      "coverage": 0.2562,
      "stale_rate": 0.0,
-     "wrong_rate": 1.0,
+     "wrong_rate": 0.0,
      "accuracy": 0.2562,
      "needed": 160,
      "stale_n": 27,
      "wrong_n": 12,
      "answered": 20,
-     "context_tokens_avg": 1306.1
+     "context_tokens_avg": 923.2
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -1429,12 +1429,12 @@
      "stale_n": 27,
      "wrong_n": 12,
      "answered": 20,
-     "context_tokens_avg": 1220.8
+     "context_tokens_avg": 851.6
     },
     "flat": {
      "coverage": 0.95,
      "stale_rate": 0.8148,
-     "wrong_rate": 1.0,
+     "wrong_rate": 0.5833,
      "accuracy": 0.95,
      "needed": 160,
      "stale_n": 27,
@@ -1451,7 +1451,7 @@
      "stale_n": 27,
      "wrong_n": 12,
      "answered": 20,
-     "context_tokens_avg": 1372.0
+     "context_tokens_avg": 1372.5
     },
     "none": {
      "coverage": 0.0,
@@ -1488,21 +1488,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.14,
-    "write": 2.64,
+    "register": 0.15,
+    "write": 2.6,
     "consolidate": 0.19,
-    "answer": 1.07,
-    "total": 4.04
+    "answer": 1.04,
+    "total": 3.98
    },
-   "agents_per_s": 69.3,
-   "records_written": 409,
-   "records_per_s": 155.1,
+   "agents_per_s": 70.4,
+   "records_written": 410,
+   "records_per_s": 158.0,
    "digests_written": 146,
    "digest_records": 146,
-   "records_total": 595,
+   "records_total": 596,
    "recall_latency_ms": {
-    "p50": 10.991,
-    "p95": 11.549,
+    "p50": 10.218,
+    "p95": 10.805,
     "n": 80
    },
    "cas": {
@@ -1516,13 +1516,13 @@
    },
    "engram": {
     "capsules": 145,
-    "outcomes": 99,
+    "outcomes": 100,
     "interests": 320
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 80.7,
-   "rss_after_imports_mb": 34.0,
+   "max_rss_mb": 79.7,
+   "peak_rss_mb": 79.5,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -1536,16 +1536,16 @@
      "11"
     ],
     "exit": 0,
-    "wall_s": 4.35,
+    "wall_s": 4.31,
     "loadavg_before": [
-     1.07,
-     1.56,
-     1.87
+     0.97,
+     1.02,
+     1.1
     ],
     "loadavg_after": [
-     1.07,
-     1.55,
-     1.86
+     0.98,
+     1.02,
+     1.1
     ]
    }
   },
@@ -1568,7 +1568,7 @@
      "stale_n": 30,
      "wrong_n": 27,
      "answered": 25,
-     "context_tokens_avg": 1280.6
+     "context_tokens_avg": 961.4
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -1579,18 +1579,18 @@
      "stale_n": 30,
      "wrong_n": 27,
      "answered": 25,
-     "context_tokens_avg": 1234.6
+     "context_tokens_avg": 926.9
     },
     "engram_chain": {
-     "coverage": 0.08,
+     "coverage": 0.07,
      "stale_rate": 0.0,
-     "wrong_rate": 1.0,
-     "accuracy": 0.08,
+     "wrong_rate": 0.0,
+     "accuracy": 0.07,
      "needed": 200,
      "stale_n": 30,
      "wrong_n": 27,
      "answered": 25,
-     "context_tokens_avg": 1386.3
+     "context_tokens_avg": 1028.1
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -1601,29 +1601,29 @@
      "stale_n": 30,
      "wrong_n": 27,
      "answered": 25,
-     "context_tokens_avg": 1287.9
+     "context_tokens_avg": 963.7
     },
     "flat": {
-     "coverage": 0.27,
-     "stale_rate": 0.0333,
+     "coverage": 0.175,
+     "stale_rate": 0.1,
      "wrong_rate": 0.1481,
-     "accuracy": 0.27,
+     "accuracy": 0.175,
      "needed": 200,
      "stale_n": 30,
      "wrong_n": 27,
      "answered": 25,
-     "context_tokens_avg": 1445.0
+     "context_tokens_avg": 1443.0
     },
     "flat_search": {
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.835,
+     "accuracy": 0.775,
      "needed": 200,
      "stale_n": 30,
      "wrong_n": 27,
      "answered": 25,
-     "context_tokens_avg": 1442.8
+     "context_tokens_avg": 1442.5
     },
     "none": {
      "coverage": 0.0,
@@ -1642,10 +1642,10 @@
    "corrected": 25,
    "disputed": 10,
    "agents_run": 725,
-   "peak_in_flight": 183,
+   "peak_in_flight": 175,
    "peak_by_phase": {
     "register": 50,
-    "write": 183,
+    "write": 121,
     "answer": 175
    },
    "statuses": {
@@ -1660,21 +1660,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.18,
-    "write": 25.88,
-    "consolidate": 0.97,
-    "answer": 1.53,
-    "total": 28.56
+    "register": 0.19,
+    "write": 26.07,
+    "consolidate": 0.89,
+    "answer": 1.41,
+    "total": 28.55
    },
    "agents_per_s": 25.4,
-   "records_written": 2046,
-   "records_per_s": 79.1,
+   "records_written": 2049,
+   "records_per_s": 78.6,
    "digests_written": 556,
    "digest_records": 556,
-   "records_total": 2652,
+   "records_total": 2655,
    "recall_latency_ms": {
-    "p50": 9.82,
-    "p95": 12.801,
+    "p50": 7.443,
+    "p95": 12.904,
     "n": 100
    },
    "cas": {
@@ -1682,19 +1682,19 @@
     "final": 25,
     "versions": 25,
     "sequential": true,
-    "conflicts": 277,
+    "conflicts": 140,
     "errors": 0,
     "exact": true
    },
    "engram": {
     "capsules": 575,
-    "outcomes": 496,
+    "outcomes": 499,
     "interests": 400
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 149.0,
-   "rss_after_imports_mb": 34.1,
+   "max_rss_mb": 139.7,
+   "peak_rss_mb": 142.4,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -1708,16 +1708,16 @@
      "11"
     ],
     "exit": 0,
-    "wall_s": 28.97,
+    "wall_s": 28.96,
     "loadavg_before": [
-     1.07,
-     1.55,
-     1.86
+     0.98,
+     1.02,
+     1.1
     ],
     "loadavg_after": [
-     1.04,
-     1.5,
-     1.84
+     0.99,
+     1.02,
+     1.09
     ]
    }
   },
@@ -1740,7 +1740,7 @@
      "stale_n": 65,
      "wrong_n": 54,
      "answered": 50,
-     "context_tokens_avg": 1295.1
+     "context_tokens_avg": 1033.4
     },
     "engram_no_push": {
      "coverage": 1.0,
@@ -1751,18 +1751,18 @@
      "stale_n": 65,
      "wrong_n": 54,
      "answered": 50,
-     "context_tokens_avg": 1248.5
+     "context_tokens_avg": 1004.2
     },
     "engram_chain": {
-     "coverage": 0.03,
+     "coverage": 0.0425,
      "stale_rate": 0.0,
-     "wrong_rate": 0.3704,
-     "accuracy": 0.03,
+     "wrong_rate": 0.0,
+     "accuracy": 0.0425,
      "needed": 400,
      "stale_n": 65,
      "wrong_n": 54,
      "answered": 50,
-     "context_tokens_avg": 1397.1
+     "context_tokens_avg": 1123.0
     },
     "engram_no_trust": {
      "coverage": 1.0,
@@ -1773,24 +1773,24 @@
      "stale_n": 65,
      "wrong_n": 54,
      "answered": 50,
-     "context_tokens_avg": 1301.7
+     "context_tokens_avg": 1043.5
     },
     "flat": {
-     "coverage": 0.1,
-     "stale_rate": 0.0308,
-     "wrong_rate": 0.0,
-     "accuracy": 0.1,
+     "coverage": 0.1225,
+     "stale_rate": 0.0154,
+     "wrong_rate": 0.2407,
+     "accuracy": 0.1225,
      "needed": 400,
      "stale_n": 65,
      "wrong_n": 54,
      "answered": 50,
-     "context_tokens_avg": 1456.0
+     "context_tokens_avg": 1452.0
     },
     "flat_search": {
      "coverage": 1.0,
      "stale_rate": 1.0,
      "wrong_rate": 1.0,
-     "accuracy": 0.76,
+     "accuracy": 0.755,
      "needed": 400,
      "stale_n": 65,
      "wrong_n": 54,
@@ -1817,7 +1817,7 @@
    "peak_in_flight": 256,
    "peak_by_phase": {
     "register": 100,
-    "write": 90,
+    "write": 73,
     "answer": 256
    },
    "statuses": {
@@ -1832,21 +1832,21 @@
     "respawned": 0
    },
    "seconds": {
-    "register": 0.34,
-    "write": 50.7,
-    "consolidate": 2.15,
-    "answer": 4.13,
-    "total": 57.33
+    "register": 0.36,
+    "write": 48.4,
+    "consolidate": 2.19,
+    "answer": 3.67,
+    "total": 54.62
    },
-   "agents_per_s": 25.3,
-   "records_written": 4099,
-   "records_per_s": 80.8,
+   "agents_per_s": 26.5,
+   "records_written": 4096,
+   "records_per_s": 84.6,
    "digests_written": 1110,
    "digest_records": 1110,
-   "records_total": 5309,
+   "records_total": 5306,
    "recall_latency_ms": {
-    "p50": 13.415,
-    "p95": 19.7,
+    "p50": 9.929,
+    "p95": 23.489,
     "n": 200
    },
    "cas": {
@@ -1860,13 +1860,13 @@
    },
    "engram": {
     "capsules": 1150,
-    "outcomes": 999,
+    "outcomes": 996,
     "interests": 800
    },
    "machine": "x86_64 Linux py3.13.18 cpus=4",
-   "max_rss_mb": 3878.5,
-   "peak_rss_mb": 228.5,
-   "rss_after_imports_mb": 34.2,
+   "max_rss_mb": 222.6,
+   "peak_rss_mb": 229.2,
+   "rss_after_imports_mb": 33.8,
    "peak_rss_source": "/proc/self/status VmHWM of the child process",
    "_process": {
     "cmd": [
@@ -1880,16 +1880,16 @@
      "11"
     ],
     "exit": 0,
-    "wall_s": 57.9,
+    "wall_s": 55.17,
     "loadavg_before": [
-     1.04,
-     1.5,
-     1.84
+     0.99,
+     1.02,
+     1.09
     ],
     "loadavg_after": [
-     1.01,
-     1.41,
-     1.78
+     0.94,
+     1.0,
+     1.08
     ]
    }
   }
@@ -1909,7 +1909,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1227.0,
+      "context_tokens_avg": 889.2,
       "needed": 160,
       "stale_n": 24,
       "wrong_n": 11
@@ -1919,17 +1919,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1175.6,
+      "context_tokens_avg": 850.4,
       "needed": 160,
       "stale_n": 24,
       "wrong_n": 11
      },
      "engram_chain": {
-      "coverage": 0.1938,
+      "coverage": 0.2125,
       "stale_rate": 0.0,
-      "wrong_rate": 1.0,
-      "accuracy": 0.1938,
-      "context_tokens_avg": 1234.6,
+      "wrong_rate": 0.0,
+      "accuracy": 0.2125,
+      "context_tokens_avg": 906.3,
       "needed": 160,
       "stale_n": 24,
       "wrong_n": 11
@@ -1939,17 +1939,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1216.8,
+      "context_tokens_avg": 872.5,
       "needed": 160,
       "stale_n": 24,
       "wrong_n": 11
      },
      "flat": {
-      "coverage": 0.9125,
+      "coverage": 0.9,
       "stale_rate": 0.75,
       "wrong_rate": 1.0,
-      "accuracy": 0.9125,
-      "context_tokens_avg": 1452.0,
+      "accuracy": 0.8625,
+      "context_tokens_avg": 1453.0,
       "needed": 160,
       "stale_n": 24,
       "wrong_n": 11
@@ -1958,7 +1958,7 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.7812,
+      "accuracy": 0.8187,
       "context_tokens_avg": 1407.5,
       "needed": 160,
       "stale_n": 24,
@@ -1975,13 +1975,13 @@
       "wrong_n": 11
      }
     },
-    "wall_s": 4.66,
-    "process_wall_s": 5.05,
+    "wall_s": 3.97,
+    "process_wall_s": 4.28,
     "agents_run": 280,
-    "records_per_s": 135.5,
+    "records_per_s": 159.2,
     "recall_latency_ms": {
-     "p50": 11.825,
-     "p95": 14.824,
+     "p50": 10.579,
+     "p95": 11.002,
      "n": 80
     },
     "cas_exact": true,
@@ -1993,14 +1993,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 80.2,
-    "rss_after_imports_mb": 33.9,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 409,
+    "peak_rss_mb": 79.5,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 79.6,
+    "records_written": 408,
     "loadavg_after": [
-     1.43,
-     1.74,
-     2.03
+     0.83,
+     1.07,
+     1.25
     ]
    },
    {
@@ -2016,7 +2016,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1301.7,
+      "context_tokens_avg": 966.1,
       "needed": 200,
       "stale_n": 31,
       "wrong_n": 30
@@ -2026,17 +2026,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1252.8,
+      "context_tokens_avg": 931.5,
       "needed": 200,
       "stale_n": 31,
       "wrong_n": 30
      },
      "engram_chain": {
-      "coverage": 0.07,
+      "coverage": 0.06,
       "stale_rate": 0.0,
-      "wrong_rate": 1.0,
-      "accuracy": 0.07,
-      "context_tokens_avg": 1387.6,
+      "wrong_rate": 0.0,
+      "accuracy": 0.06,
+      "context_tokens_avg": 1037.2,
       "needed": 200,
       "stale_n": 31,
       "wrong_n": 30
@@ -2046,16 +2046,16 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1310.2,
+      "context_tokens_avg": 971.9,
       "needed": 200,
       "stale_n": 31,
       "wrong_n": 30
      },
      "flat": {
-      "coverage": 0.18,
-      "stale_rate": 0.0645,
-      "wrong_rate": 0.1667,
-      "accuracy": 0.18,
+      "coverage": 0.245,
+      "stale_rate": 0.0,
+      "wrong_rate": 0.2,
+      "accuracy": 0.245,
       "context_tokens_avg": 1444.0,
       "needed": 200,
       "stale_n": 31,
@@ -2065,8 +2065,8 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.765,
-      "context_tokens_avg": 1442.2,
+      "accuracy": 0.775,
+      "context_tokens_avg": 1443.2,
       "needed": 200,
       "stale_n": 31,
       "wrong_n": 30
@@ -2082,13 +2082,13 @@
       "wrong_n": 30
      }
     },
-    "wall_s": 29.64,
-    "process_wall_s": 30.09,
+    "wall_s": 26.28,
+    "process_wall_s": 26.67,
     "agents_run": 725,
-    "records_per_s": 76.9,
+    "records_per_s": 86.3,
     "recall_latency_ms": {
-     "p50": 10.777,
-     "p95": 14.654,
+     "p50": 7.736,
+     "p95": 12.909,
      "n": 100
     },
     "cas_exact": true,
@@ -2100,14 +2100,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 143.5,
-    "rss_after_imports_mb": 33.9,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 2047,
+    "peak_rss_mb": 145.5,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 143.5,
+    "records_written": 2049,
     "loadavg_after": [
-     1.77,
-     1.78,
-     2.03
+     0.98,
+     1.08,
+     1.24
     ]
    },
    {
@@ -2123,7 +2123,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1288.2,
+      "context_tokens_avg": 1045.5,
       "needed": 400,
       "stale_n": 62,
       "wrong_n": 56
@@ -2133,7 +2133,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1246.7,
+      "context_tokens_avg": 1013.5,
       "needed": 400,
       "stale_n": 62,
       "wrong_n": 56
@@ -2141,9 +2141,9 @@
      "engram_chain": {
       "coverage": 0.02,
       "stale_rate": 0.0,
-      "wrong_rate": 0.4107,
+      "wrong_rate": 0.0,
       "accuracy": 0.02,
-      "context_tokens_avg": 1391.0,
+      "context_tokens_avg": 1131.0,
       "needed": 400,
       "stale_n": 62,
       "wrong_n": 56
@@ -2153,17 +2153,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1301.0,
+      "context_tokens_avg": 1052.0,
       "needed": 400,
       "stale_n": 62,
       "wrong_n": 56
      },
      "flat": {
-      "coverage": 0.1125,
+      "coverage": 0.0825,
       "stale_rate": 0.0,
-      "wrong_rate": 0.0,
-      "accuracy": 0.1125,
-      "context_tokens_avg": 1448.0,
+      "wrong_rate": 0.125,
+      "accuracy": 0.0825,
+      "context_tokens_avg": 1451.0,
       "needed": 400,
       "stale_n": 62,
       "wrong_n": 56
@@ -2172,8 +2172,8 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.7825,
-      "context_tokens_avg": 1443.1,
+      "accuracy": 0.7575,
+      "context_tokens_avg": 1443.3,
       "needed": 400,
       "stale_n": 62,
       "wrong_n": 56
@@ -2189,13 +2189,13 @@
       "wrong_n": 56
      }
     },
-    "wall_s": 63.34,
-    "process_wall_s": 64.07,
+    "wall_s": 50.69,
+    "process_wall_s": 51.28,
     "agents_run": 1450,
-    "records_per_s": 73.1,
+    "records_per_s": 91.5,
     "recall_latency_ms": {
-     "p50": 14.056,
-     "p95": 20.459,
+     "p50": 9.817,
+     "p95": 19.541,
      "n": 200
     },
     "cas_exact": true,
@@ -2207,14 +2207,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 228.9,
-    "rss_after_imports_mb": 34.0,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 4093,
+    "peak_rss_mb": 237.8,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 231.2,
+    "records_written": 4094,
     "loadavg_after": [
-     1.67,
-     1.76,
-     2.01
+     1.11,
+     1.09,
+     1.24
     ]
    },
    {
@@ -2230,7 +2230,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1290.2,
+      "context_tokens_avg": 1085.6,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2240,17 +2240,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1246.6,
+      "context_tokens_avg": 1055.9,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "engram_chain": {
-      "coverage": 0.0125,
+      "coverage": 0.005,
       "stale_rate": 0.0,
-      "wrong_rate": 0.0909,
-      "accuracy": 0.0125,
-      "context_tokens_avg": 831.4,
+      "wrong_rate": 0.0,
+      "accuracy": 0.005,
+      "context_tokens_avg": 637.1,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2260,16 +2260,16 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1445.8,
+      "context_tokens_avg": 1237.4,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "flat": {
-      "coverage": 0.0387,
+      "coverage": 0.0537,
       "stale_rate": 0.0222,
       "wrong_rate": 0.0182,
-      "accuracy": 0.0387,
+      "accuracy": 0.0537,
       "context_tokens_avg": 1446.0,
       "needed": 800,
       "stale_n": 135,
@@ -2279,8 +2279,8 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.78,
-      "context_tokens_avg": 1441.1,
+      "accuracy": 0.7525,
+      "context_tokens_avg": 1441.2,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2296,13 +2296,13 @@
       "wrong_n": 110
      }
     },
-    "wall_s": 142.55,
-    "process_wall_s": 143.93,
+    "wall_s": 105.4,
+    "process_wall_s": 106.61,
     "agents_run": 2900,
-    "records_per_s": 68.3,
+    "records_per_s": 91.7,
     "recall_latency_ms": {
-     "p50": 28.854,
-     "p95": 39.331,
+     "p50": 14.949,
+     "p95": 18.32,
      "n": 400
     },
     "cas_exact": true,
@@ -2314,14 +2314,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 405.4,
-    "rss_after_imports_mb": 34.2,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 8195,
+    "peak_rss_mb": 408.9,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 392.2,
+    "records_written": 8188,
     "loadavg_after": [
-     1.17,
-     1.55,
-     1.89
+     1.05,
+     1.08,
+     1.21
     ]
    },
    {
@@ -2337,7 +2337,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1302.7,
+      "context_tokens_avg": 1104.5,
       "needed": 2000,
       "stale_n": 330,
       "wrong_n": 286
@@ -2347,17 +2347,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1383.0,
+      "context_tokens_avg": 1193.5,
       "needed": 2000,
       "stale_n": 330,
       "wrong_n": 286
      },
      "engram_chain": {
-      "coverage": 0.009,
+      "coverage": 0.0045,
       "stale_rate": 0.0,
-      "wrong_rate": 0.0804,
-      "accuracy": 0.009,
-      "context_tokens_avg": 843.0,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0045,
+      "context_tokens_avg": 655.6,
       "needed": 2000,
       "stale_n": 330,
       "wrong_n": 286
@@ -2367,27 +2367,27 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1465.2,
+      "context_tokens_avg": 1280.9,
       "needed": 2000,
       "stale_n": 330,
       "wrong_n": 286
      },
      "flat": {
-      "coverage": 0.021,
+      "coverage": 0.019,
       "stale_rate": 0.0212,
       "wrong_rate": 0.0,
-      "accuracy": 0.021,
-      "context_tokens_avg": 1456.0,
+      "accuracy": 0.019,
+      "context_tokens_avg": 1452.0,
       "needed": 2000,
       "stale_n": 330,
       "wrong_n": 286
      },
      "flat_search": {
-      "coverage": 0.5165,
-      "stale_rate": 0.5061,
-      "wrong_rate": 0.4126,
-      "accuracy": 0.4165,
-      "context_tokens_avg": 1441.5,
+      "coverage": 0.488,
+      "stale_rate": 0.4485,
+      "wrong_rate": 0.4615,
+      "accuracy": 0.399,
+      "context_tokens_avg": 1440.9,
       "needed": 2000,
       "stale_n": 330,
       "wrong_n": 286
@@ -2403,13 +2403,13 @@
       "wrong_n": 286
      }
     },
-    "wall_s": 489.54,
-    "process_wall_s": 492.75,
+    "wall_s": 351.62,
+    "process_wall_s": 354.74,
     "agents_run": 7250,
-    "records_per_s": 51.6,
+    "records_per_s": 72.2,
     "recall_latency_ms": {
-     "p50": 50.789,
-     "p95": 74.975,
+     "p50": 19.045,
+     "p95": 42.017,
      "n": 1000
     },
     "cas_exact": true,
@@ -2421,14 +2421,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 1013.4,
-    "rss_after_imports_mb": 34.2,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 20180,
+    "peak_rss_mb": 998.9,
+    "rss_after_imports_mb": 33.7,
+    "ru_maxrss_mb_inherited": 963.2,
+    "records_written": 20185,
     "loadavg_after": [
-     1.86,
-     2.2,
-     2.13
+     1.03,
+     1.07,
+     1.16
     ]
    }
   ],
@@ -2446,7 +2446,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 498.0,
+      "context_tokens_avg": 491.6,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2456,17 +2456,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 498.0,
+      "context_tokens_avg": 486.0,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "engram_chain": {
-      "coverage": 0.0125,
+      "coverage": 0.0163,
       "stale_rate": 0.0,
-      "wrong_rate": 0.0909,
-      "accuracy": 0.0125,
-      "context_tokens_avg": 307.9,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0163,
+      "context_tokens_avg": 479.5,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2476,17 +2476,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 474.0,
+      "context_tokens_avg": 475.2,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "flat": {
-      "coverage": 0.015,
-      "stale_rate": 0.0,
+      "coverage": 0.0238,
+      "stale_rate": 0.0074,
       "wrong_rate": 0.0,
-      "accuracy": 0.015,
-      "context_tokens_avg": 472.0,
+      "accuracy": 0.0238,
+      "context_tokens_avg": 479.0,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2495,7 +2495,7 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.75,
+      "accuracy": 0.7438,
       "context_tokens_avg": 475.8,
       "needed": 800,
       "stale_n": 135,
@@ -2512,13 +2512,13 @@
       "wrong_n": 110
      }
     },
-    "wall_s": 128.67,
-    "process_wall_s": 130.06,
+    "wall_s": 110.65,
+    "process_wall_s": 111.86,
     "agents_run": 2900,
-    "records_per_s": 76.2,
+    "records_per_s": 86.9,
     "recall_latency_ms": {
-     "p50": 28.178,
-     "p95": 37.264,
+     "p50": 15.095,
+     "p95": 19.731,
      "n": 400
     },
     "cas_exact": true,
@@ -2530,14 +2530,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 404.5,
-    "rss_after_imports_mb": 34.2,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 8188,
+    "peak_rss_mb": 397.5,
+    "rss_after_imports_mb": 33.7,
+    "ru_maxrss_mb_inherited": 381.2,
+    "records_written": 8192,
     "loadavg_after": [
-     1.81,
-     2.0,
-     2.06
+     1.0,
+     1.04,
+     1.14
     ]
    },
    {
@@ -2553,7 +2553,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 984.3,
+      "context_tokens_avg": 922.5,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2563,17 +2563,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 984.2,
+      "context_tokens_avg": 923.1,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "engram_chain": {
-      "coverage": 0.0075,
+      "coverage": 0.0138,
       "stale_rate": 0.0,
-      "wrong_rate": 0.0909,
-      "accuracy": 0.0075,
-      "context_tokens_avg": 588.6,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0138,
+      "context_tokens_avg": 638.0,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2583,17 +2583,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 967.2,
+      "context_tokens_avg": 846.3,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "flat": {
-      "coverage": 0.0312,
+      "coverage": 0.0262,
       "stale_rate": 0.0,
-      "wrong_rate": 0.1545,
-      "accuracy": 0.0312,
-      "context_tokens_avg": 954.0,
+      "wrong_rate": 0.0091,
+      "accuracy": 0.0262,
+      "context_tokens_avg": 970.0,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2602,8 +2602,8 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.765,
-      "context_tokens_avg": 957.9,
+      "accuracy": 0.7638,
+      "context_tokens_avg": 957.8,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2619,13 +2619,13 @@
       "wrong_n": 110
      }
     },
-    "wall_s": 132.87,
-    "process_wall_s": 134.12,
+    "wall_s": 105.46,
+    "process_wall_s": 106.77,
     "agents_run": 2900,
-    "records_per_s": 73.1,
+    "records_per_s": 92.2,
     "recall_latency_ms": {
-     "p50": 27.018,
-     "p95": 35.172,
+     "p50": 15.406,
+     "p95": 19.217,
      "n": 400
     },
     "cas_exact": true,
@@ -2637,14 +2637,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 409.4,
-    "rss_after_imports_mb": 34.1,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 8190,
+    "peak_rss_mb": 405.4,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 390.9,
+    "records_written": 8184,
     "loadavg_after": [
-     1.55,
-     1.9,
-     2.02
+     1.06,
+     1.05,
+     1.13
     ]
    },
    {
@@ -2660,7 +2660,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1290.2,
+      "context_tokens_avg": 1085.6,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2670,17 +2670,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1246.6,
+      "context_tokens_avg": 1055.9,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "engram_chain": {
-      "coverage": 0.0125,
+      "coverage": 0.005,
       "stale_rate": 0.0,
-      "wrong_rate": 0.0909,
-      "accuracy": 0.0125,
-      "context_tokens_avg": 831.4,
+      "wrong_rate": 0.0,
+      "accuracy": 0.005,
+      "context_tokens_avg": 637.1,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2690,16 +2690,16 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1445.8,
+      "context_tokens_avg": 1237.4,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "flat": {
-      "coverage": 0.0387,
+      "coverage": 0.0537,
       "stale_rate": 0.0222,
       "wrong_rate": 0.0182,
-      "accuracy": 0.0387,
+      "accuracy": 0.0537,
       "context_tokens_avg": 1446.0,
       "needed": 800,
       "stale_n": 135,
@@ -2709,8 +2709,8 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.78,
-      "context_tokens_avg": 1441.1,
+      "accuracy": 0.7525,
+      "context_tokens_avg": 1441.2,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2726,13 +2726,13 @@
       "wrong_n": 110
      }
     },
-    "wall_s": 142.55,
-    "process_wall_s": 143.93,
+    "wall_s": 105.4,
+    "process_wall_s": 106.61,
     "agents_run": 2900,
-    "records_per_s": 68.3,
+    "records_per_s": 91.7,
     "recall_latency_ms": {
-     "p50": 28.854,
-     "p95": 39.331,
+     "p50": 14.949,
+     "p95": 18.32,
      "n": 400
     },
     "cas_exact": true,
@@ -2744,14 +2744,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 405.4,
-    "rss_after_imports_mb": 34.2,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 8195,
+    "peak_rss_mb": 408.9,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 392.2,
+    "records_written": 8188,
     "loadavg_after": [
-     1.17,
-     1.55,
-     1.89
+     1.05,
+     1.08,
+     1.21
     ]
    },
    {
@@ -2767,7 +2767,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1299.2,
+      "context_tokens_avg": 1083.1,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2777,7 +2777,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1254.9,
+      "context_tokens_avg": 1050.3,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2785,9 +2785,9 @@
      "engram_chain": {
       "coverage": 0.01,
       "stale_rate": 0.0,
-      "wrong_rate": 0.0909,
+      "wrong_rate": 0.0,
       "accuracy": 0.01,
-      "context_tokens_avg": 840.7,
+      "context_tokens_avg": 635.0,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2797,17 +2797,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1505.6,
+      "context_tokens_avg": 1279.6,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
      },
      "flat": {
-      "coverage": 0.1013,
-      "stale_rate": 0.0222,
-      "wrong_rate": 0.1364,
-      "accuracy": 0.1013,
-      "context_tokens_avg": 2898.0,
+      "coverage": 0.1212,
+      "stale_rate": 0.0667,
+      "wrong_rate": 0.0818,
+      "accuracy": 0.1212,
+      "context_tokens_avg": 2908.0,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2816,8 +2816,8 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.7625,
-      "context_tokens_avg": 2891.2,
+      "accuracy": 0.775,
+      "context_tokens_avg": 2892.4,
       "needed": 800,
       "stale_n": 135,
       "wrong_n": 110
@@ -2833,13 +2833,13 @@
       "wrong_n": 110
      }
     },
-    "wall_s": 150.35,
-    "process_wall_s": 151.69,
+    "wall_s": 110.02,
+    "process_wall_s": 111.44,
     "agents_run": 2900,
-    "records_per_s": 63.5,
+    "records_per_s": 88.6,
     "recall_latency_ms": {
-     "p50": 28.807,
-     "p95": 37.49,
+     "p50": 15.812,
+     "p95": 23.451,
      "n": 400
     },
     "cas_exact": true,
@@ -2851,14 +2851,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 412.1,
-    "rss_after_imports_mb": 34.2,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 8185,
+    "peak_rss_mb": 411.5,
+    "rss_after_imports_mb": 33.7,
+    "ru_maxrss_mb_inherited": 394.6,
+    "records_written": 8189,
     "loadavg_after": [
-     1.07,
-     1.56,
-     1.87
+     0.97,
+     1.02,
+     1.1
     ]
    }
   ],
@@ -2876,7 +2876,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1246.2,
+      "context_tokens_avg": 873.8,
       "needed": 160,
       "stale_n": 27,
       "wrong_n": 12
@@ -2886,7 +2886,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1182.2,
+      "context_tokens_avg": 823.9,
       "needed": 160,
       "stale_n": 27,
       "wrong_n": 12
@@ -2894,9 +2894,9 @@
      "engram_chain": {
       "coverage": 0.2562,
       "stale_rate": 0.0,
-      "wrong_rate": 1.0,
+      "wrong_rate": 0.0,
       "accuracy": 0.2562,
-      "context_tokens_avg": 1306.1,
+      "context_tokens_avg": 923.2,
       "needed": 160,
       "stale_n": 27,
       "wrong_n": 12
@@ -2906,7 +2906,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1220.8,
+      "context_tokens_avg": 851.6,
       "needed": 160,
       "stale_n": 27,
       "wrong_n": 12
@@ -2914,7 +2914,7 @@
      "flat": {
       "coverage": 0.95,
       "stale_rate": 0.8148,
-      "wrong_rate": 1.0,
+      "wrong_rate": 0.5833,
       "accuracy": 0.95,
       "context_tokens_avg": 1456.0,
       "needed": 160,
@@ -2926,7 +2926,7 @@
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
       "accuracy": 0.7562,
-      "context_tokens_avg": 1372.0,
+      "context_tokens_avg": 1372.5,
       "needed": 160,
       "stale_n": 27,
       "wrong_n": 12
@@ -2942,13 +2942,13 @@
       "wrong_n": 12
      }
     },
-    "wall_s": 4.04,
-    "process_wall_s": 4.35,
+    "wall_s": 3.98,
+    "process_wall_s": 4.31,
     "agents_run": 280,
-    "records_per_s": 155.1,
+    "records_per_s": 158.0,
     "recall_latency_ms": {
-     "p50": 10.991,
-     "p95": 11.549,
+     "p50": 10.218,
+     "p95": 10.805,
      "n": 80
     },
     "cas_exact": true,
@@ -2960,14 +2960,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 80.7,
-    "rss_after_imports_mb": 34.0,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 409,
+    "peak_rss_mb": 79.5,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 79.7,
+    "records_written": 410,
     "loadavg_after": [
-     1.07,
-     1.55,
-     1.86
+     0.98,
+     1.02,
+     1.1
     ]
    },
    {
@@ -2983,7 +2983,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1280.6,
+      "context_tokens_avg": 961.4,
       "needed": 200,
       "stale_n": 30,
       "wrong_n": 27
@@ -2993,17 +2993,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1234.6,
+      "context_tokens_avg": 926.9,
       "needed": 200,
       "stale_n": 30,
       "wrong_n": 27
      },
      "engram_chain": {
-      "coverage": 0.08,
+      "coverage": 0.07,
       "stale_rate": 0.0,
-      "wrong_rate": 1.0,
-      "accuracy": 0.08,
-      "context_tokens_avg": 1386.3,
+      "wrong_rate": 0.0,
+      "accuracy": 0.07,
+      "context_tokens_avg": 1028.1,
       "needed": 200,
       "stale_n": 30,
       "wrong_n": 27
@@ -3013,17 +3013,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1287.9,
+      "context_tokens_avg": 963.7,
       "needed": 200,
       "stale_n": 30,
       "wrong_n": 27
      },
      "flat": {
-      "coverage": 0.27,
-      "stale_rate": 0.0333,
+      "coverage": 0.175,
+      "stale_rate": 0.1,
       "wrong_rate": 0.1481,
-      "accuracy": 0.27,
-      "context_tokens_avg": 1445.0,
+      "accuracy": 0.175,
+      "context_tokens_avg": 1443.0,
       "needed": 200,
       "stale_n": 30,
       "wrong_n": 27
@@ -3032,8 +3032,8 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.835,
-      "context_tokens_avg": 1442.8,
+      "accuracy": 0.775,
+      "context_tokens_avg": 1442.5,
       "needed": 200,
       "stale_n": 30,
       "wrong_n": 27
@@ -3049,13 +3049,13 @@
       "wrong_n": 27
      }
     },
-    "wall_s": 28.56,
-    "process_wall_s": 28.97,
+    "wall_s": 28.55,
+    "process_wall_s": 28.96,
     "agents_run": 725,
-    "records_per_s": 79.1,
+    "records_per_s": 78.6,
     "recall_latency_ms": {
-     "p50": 9.82,
-     "p95": 12.801,
+     "p50": 7.443,
+     "p95": 12.904,
      "n": 100
     },
     "cas_exact": true,
@@ -3067,14 +3067,14 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 149.0,
-    "rss_after_imports_mb": 34.1,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 2046,
+    "peak_rss_mb": 142.4,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 139.7,
+    "records_written": 2049,
     "loadavg_after": [
-     1.04,
-     1.5,
-     1.84
+     0.99,
+     1.02,
+     1.09
     ]
    },
    {
@@ -3090,7 +3090,7 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1295.1,
+      "context_tokens_avg": 1033.4,
       "needed": 400,
       "stale_n": 65,
       "wrong_n": 54
@@ -3100,17 +3100,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 0.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1248.5,
+      "context_tokens_avg": 1004.2,
       "needed": 400,
       "stale_n": 65,
       "wrong_n": 54
      },
      "engram_chain": {
-      "coverage": 0.03,
+      "coverage": 0.0425,
       "stale_rate": 0.0,
-      "wrong_rate": 0.3704,
-      "accuracy": 0.03,
-      "context_tokens_avg": 1397.1,
+      "wrong_rate": 0.0,
+      "accuracy": 0.0425,
+      "context_tokens_avg": 1123.0,
       "needed": 400,
       "stale_n": 65,
       "wrong_n": 54
@@ -3120,17 +3120,17 @@
       "stale_rate": 0.0,
       "wrong_rate": 1.0,
       "accuracy": 1.0,
-      "context_tokens_avg": 1301.7,
+      "context_tokens_avg": 1043.5,
       "needed": 400,
       "stale_n": 65,
       "wrong_n": 54
      },
      "flat": {
-      "coverage": 0.1,
-      "stale_rate": 0.0308,
-      "wrong_rate": 0.0,
-      "accuracy": 0.1,
-      "context_tokens_avg": 1456.0,
+      "coverage": 0.1225,
+      "stale_rate": 0.0154,
+      "wrong_rate": 0.2407,
+      "accuracy": 0.1225,
+      "context_tokens_avg": 1452.0,
       "needed": 400,
       "stale_n": 65,
       "wrong_n": 54
@@ -3139,7 +3139,7 @@
       "coverage": 1.0,
       "stale_rate": 1.0,
       "wrong_rate": 1.0,
-      "accuracy": 0.76,
+      "accuracy": 0.755,
       "context_tokens_avg": 1442.2,
       "needed": 400,
       "stale_n": 65,
@@ -3156,13 +3156,13 @@
       "wrong_n": 54
      }
     },
-    "wall_s": 57.33,
-    "process_wall_s": 57.9,
+    "wall_s": 54.62,
+    "process_wall_s": 55.17,
     "agents_run": 1450,
-    "records_per_s": 80.8,
+    "records_per_s": 84.6,
     "recall_latency_ms": {
-     "p50": 13.415,
-     "p95": 19.7,
+     "p50": 9.929,
+     "p95": 23.489,
      "n": 200
     },
     "cas_exact": true,
@@ -3174,19 +3174,19 @@
      "stale_rejected": 0,
      "respawned": 0
     },
-    "peak_rss_mb": 228.5,
-    "rss_after_imports_mb": 34.2,
-    "ru_maxrss_mb_inherited": 3878.5,
-    "records_written": 4099,
+    "peak_rss_mb": 229.2,
+    "rss_after_imports_mb": 33.8,
+    "ru_maxrss_mb_inherited": 222.6,
+    "records_written": 4096,
     "loadavg_after": [
-     1.01,
-     1.41,
-     1.78
+     0.94,
+     1.0,
+     1.08
     ]
    }
   ]
  },
- "utc": "2026-12-30T18:28:54Z",
+ "utc": "2026-12-30T20:54:30Z",
  "machine": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cpus": 4,
@@ -3197,11 +3197,13 @@
  },
  "argv": [
   "--full",
+  "--only",
+  "swarm",
   "--fresh"
  ],
  "loadavg": [
-  1.01,
-  1.41,
-  1.78
+  0.94,
+  1.0,
+  1.08
  ]
 }

@@ -12,15 +12,15 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
-    "reference_s": 7.5435872077941895,
-    "killed_after_s": 3.496792793273926,
+    "reference_s": 6.839252471923828,
+    "killed_after_s": 3.3429958820343018,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.7307279109954834,
-    "total_with_crash_s": 7.227520704269409,
+    "restart_to_finish_s": 3.425537109375,
+    "total_with_crash_s": 6.768532991409302,
     "lost": 0,
-    "done_twice": 1,
-    "max_times_done": 2,
+    "done_twice": 0,
+    "max_times_done": 1,
     "never_done": 0,
     "wrong": 0,
     "correct": true,
@@ -31,7 +31,7 @@
      "lost_lease": 0,
      "submit_rejected": 0,
      "resumed": 4,
-     "seconds": 3.563275098800659
+     "seconds": 3.304605722427368
     }
    },
    {
@@ -41,12 +41,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
-    "reference_s": 7.748517036437988,
-    "killed_after_s": 3.4946444034576416,
+    "reference_s": 6.836166143417358,
+    "killed_after_s": 3.2579398155212402,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.7297027111053467,
-    "total_with_crash_s": 7.224347114562988,
+    "restart_to_finish_s": 3.425689220428467,
+    "total_with_crash_s": 6.683629035949707,
     "lost": 0,
     "done_twice": 0,
     "max_times_done": 1,
@@ -60,7 +60,7 @@
      "lost_lease": 0,
      "submit_rejected": 0,
      "resumed": 4,
-     "seconds": 3.544842481613159
+     "seconds": 3.2854878902435303
     }
    },
    {
@@ -70,12 +70,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
-    "reference_s": 7.494811058044434,
-    "killed_after_s": 3.4845550060272217,
+    "reference_s": 6.886043310165405,
+    "killed_after_s": 3.3172590732574463,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.6277856826782227,
-    "total_with_crash_s": 7.112340688705444,
+    "restart_to_finish_s": 3.3250656127929688,
+    "total_with_crash_s": 6.642324686050415,
     "lost": 0,
     "done_twice": 0,
     "max_times_done": 1,
@@ -85,11 +85,11 @@
     "restart_info": {
      "posted": 0,
      "already_done": 96,
-     "runs": 103,
+     "runs": 102,
      "lost_lease": 0,
      "submit_rejected": 0,
      "resumed": 4,
-     "seconds": 3.4869911670684814
+     "seconds": 3.1941869258880615
     }
    }
   ],
@@ -469,5 +469,8 @@
     }
    }
   ]
+ },
+ "rerun": {
+  "polis": "2026-12-30 20:16:18 UTC"
  }
 }

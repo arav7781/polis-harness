@@ -48,6 +48,7 @@ hits a limit is not run at larger sizes.
 * Python 3.13.18 (CPython), one virtualenv for all frameworks
 * Run started 2026-12-30 17:32:59 UTC (full mode); 1-minute load average 2.7 at the start, 1.2 at the end
 * Packages: polis-harness 0.4.0, langgraph 1.3.6, langgraph-checkpoint 4.4.2, langgraph-prebuilt 1.2.0, langchain-core 1.9.8, autogen-agentchat 0.7.5, autogen-core 0.7.5, autogen-ext 0.7.5, crewai 1.15.56, openai-agents 0.20.0, openai 2.54.0, pydantic 2.14.4, matplotlib 3.11.2, psutil 7.2.2
+* Re-run of polis only, started 2026-12-30 20:13:15 UTC; 1-minute load average 0.9 at the start
 
 Other engineers' benchmarks shared the 4 vCPUs during this run (1-minute load average 2.7 at the start and 1.2 at the end, before our own worker is counted), so absolute times are noisy; compare frameworks within one table rather than across runs.
 
@@ -57,8 +58,8 @@ Other engineers' benchmarks shared the 4 vCPUs during this run (1-minute load av
 
 | framework | agent run, median (ms) | agent run, p95 (ms) | per extra step (ms) | 10-tool run, median (ms) | wrong answers |
 |---|---|---|---|---|---|
-| Polis | 5.314 | 6.963 | 1.217 | 16.27 | 0 |
-| Polis (core bundle only) | 1.276 | 1.752 | 0.815 | 8.61 | 0 |
+| Polis | 4.170 | 5.542 | 1.231 | 15.25 | 0 |
+| Polis (core bundle only) | 1.257 | 1.693 | 0.893 | 9.29 | 0 |
 | LangGraph | 4.645 | 5.337 | 2.871 | 30.48 | 0 |
 | AutoGen | 1.283 | 2.029 | 0.958 | 9.91 | 0 |
 | CrewAI | 31.304 | 38.735 | 3.879 | 66.21 | 0 |
@@ -81,7 +82,7 @@ plain-asyncio row shows how close a bare event loop gets.
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 0.16 | 0.74 | 8.81 | 50.76 | 60.45 |
+| Polis | 0.14 | 0.40 | 3.35 | 16.14 | 34.58 |
 | LangGraph | 0.14 | 0.40 | 3.76 | 27.43 | 59.98 |
 | AutoGen | 0.11 | 0.18 | 0.97 | 6.07 | 13.59 |
 | CrewAI | 0.33 | 3.18 | 43.26 | 568.92 | stopped: over 10 min |
@@ -92,7 +93,7 @@ plain-asyncio row shows how close a bare event loop gets.
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 64 | 136 | 113 | 98 | 165 |
+| Polis | 71 | 252 | 298 | 310 | 289 |
 | LangGraph | 73 | 252 | 266 | 182 | 167 |
 | AutoGen | 88 | 563 | 1,027 | 824 | 736 |
 | CrewAI | 30 | 31 | 23 | 9 | stopped: over 10 min |
@@ -103,7 +104,7 @@ plain-asyncio row shows how close a bare event loop gets.
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 52 | 57 | 113 | 367 | 673 |
+| Polis | 46 | 52 | 105 | 342 | 629 |
 | LangGraph | 82 | 88 | 144 | 402 | 710 |
 | AutoGen | 52 | 55 | 81 | 206 | 359 |
 | CrewAI | 119 | 133 | 271 | 870 | stopped: over 10 min |
@@ -114,7 +115,7 @@ plain-asyncio row shows how close a bare event loop gets.
 
 | framework | N=10 | N=100 | N=1,000 | N=5,000 | N=10,000 |
 |---|---|---|---|---|---|
-| Polis | 461.6 | 117.1 | 68.9 | 65.8 | 64.3 |
+| Polis | 78.4 | 72.2 | 61.5 | 60.8 | 59.7 |
 | LangGraph | 45.6 | 62.6 | 63.4 | 65.5 | 64.3 |
 | AutoGen | 8.8 | 28.8 | 29.6 | 31.7 | 31.4 |
 | CrewAI | 141.6 | 155.7 | 156.0 | 153.8 | stopped: over 10 min |
@@ -137,7 +138,7 @@ Correct = all K expected child answers returned, nothing else.
 
 | framework | K=10 | K=100 | K=1,000 |
 |---|---|---|---|
-| Polis | 0.29 s | 1.13 s | 9.76 s |
+| Polis | 0.26 s | 0.51 s | 3.56 s |
 | LangGraph | 0.25 s | 0.65 s | 4.87 s |
 | AutoGen | 0.22 s | 0.30 s | 1.46 s |
 | CrewAI | 0.49 s | 3.86 s | 50.43 s |
@@ -174,14 +175,14 @@ modes use the framework's best primitive for this:
 
 | framework | mode | shared state used | N | final counter | lost updates | writes refused (agent told) | wall time / note |
 |---|---|---|---|---|---|---|---|
-| Polis | naive | Engram LWW key (blind write) | 100 | 2 | 98 | 0 | 0.6 s |
-| Polis | naive | Engram LWW key (blind write) | 1,000 | 1 | 999 | 0 | 5.9 s |
-| Polis | cas_noretry | Engram CAS key, no retry | 100 | 1 | 99 | 99 | 0.5 s |
-| Polis | cas_noretry | Engram CAS key, no retry | 1,000 | 1 | 999 | 999 | 5.2 s |
-| Polis | crdt | Engram CRDT counter + set | 100 | 100 | 0 | 0 | 0.6 s |
-| Polis | crdt | Engram CRDT counter + set | 1,000 | 1,000 | 0 | 0 | 9.0 s |
-| Polis | cas_retry | Engram CAS key + retry on conflict | 100 | 100 | 0 | 4,950 | 44.7 s |
-| Polis | board_cas | board memory CAS + retry | 100 | 100 | 0 | 2,403 | 18.4 s |
+| Polis | naive | Engram LWW key (blind write) | 100 | 1 | 99 | 0 | 0.4 s |
+| Polis | naive | Engram LWW key (blind write) | 1,000 | 1 | 999 | 0 | 4.2 s |
+| Polis | cas_noretry | Engram CAS key, no retry | 100 | 1 | 99 | 99 | 0.4 s |
+| Polis | cas_noretry | Engram CAS key, no retry | 1,000 | 1 | 999 | 999 | 3.6 s |
+| Polis | crdt | Engram CRDT counter + set | 100 | 100 | 0 | 0 | 0.5 s |
+| Polis | crdt | Engram CRDT counter + set | 1,000 | 1,000 | 0 | 0 | 6.7 s |
+| Polis | cas_retry | Engram CAS key + retry on conflict | 100 | 100 | 0 | 4,950 | 37.0 s |
+| Polis | board_cas | board memory CAS + retry | 100 | 100 | 0 | 2,404 | 14.4 s |
 | LangGraph | naive | InMemoryStore get/put (no CAS) | 100 | 1 | 99 | - | 0.7 s |
 | LangGraph | naive | InMemoryStore get/put (no CAS) | 1,000 | 1 | 999 | - | 7.7 s |
 | LangGraph | lastvalue | LastValue channels (default) | 100 | - | error raised | - | InvalidUpdateError: At key 'counter': Can receive only one value per s |
@@ -238,7 +239,7 @@ agent would have, say, sent the e-mail twice). Recovery used:
 
 | framework | recovery used | no-crash run (s) | side effects at kill | tasks lost | tasks done twice | all answers right | restart to finish (s) | total with crash (s) |
 |---|---|---|---|---|---|---|---|---|
-| Polis | board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log | 7.6 (7.5-7.7) | 100 | 0 | 0.3 (0.0-1.0) | 3/3 | 3.7 (3.6-3.7) | 7.2 (7.1-7.2) |
+| Polis | board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log | 6.9 (6.8-6.9) | 100 | 0 | 0.0 | 3/3 | 3.4 (3.3-3.4) | 6.7 (6.6-6.8) |
 | LangGraph | checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py) | 7.2 (7.0-7.3) | 100 | 0 | 0.0 | 3/3 | 4.2 (4.1-4.3) | 8.0 (7.8-8.3) |
 | AutoGen | none built in for a job (save_state/load_state is per agent conversation): rerun | 5.8 (5.8-5.8) | 100 | 0 | 100.0 | 3/3 | 5.8 (5.8-5.8) | 8.8 (8.7-8.8) |
 | CrewAI | none used (crew checkpoints exist in 1.15 but were not tested here): rerun | 10.0 (9.7-10.2) | 100 | 0 | 100.0 | 3/3 | 10.2 (10.1-10.4) | 15.9 (15.3-16.6) |
@@ -266,19 +267,19 @@ Worker A is frozen (SIGSTOP) inside its tool call; the tool holds 4 s; Polis lea
 
 | Polis, full stack | first published run | old code, paired | new code, paired | change (paired) | this run (tables below) | change vs first run |
 |---|---|---|---|---|---|---|
-| agent run, median (ms) | 11.01 | 12.48 | 5.65 | 2.2x faster | 5.31 | 2.1x faster |
-| per extra step (ms) | 4.28 | 4.22 | 1.43 | 2.9x faster | 1.22 | 3.5x faster |
-| 10-tool run, median (ms) | 49.5 | 50.5 | 18.5 | 2.7x faster | 16.3 | 3.0x faster |
-| 1,000 agents at once (s) | 12.85 | 12.63 | 9.10 | 1.4x faster | 8.81 | 1.5x faster |
-| 5,000 agents at once (s) | 55.45 | 59.34 | 41.88 | 1.4x faster | 50.76 | 1.1x faster |
-| 10,000 agents at once (s) | 95.46 | 124.51 | 84.76 | 1.5x faster | 60.45 | 1.6x faster |
-| peak RSS, 10,000 agents (MB) | 564 | 618 | 672 | +9% | 673 | +19% |
-| fan-out K=100 (s) | 1.27 | 1.24 | 0.95 | 1.3x faster | 1.13 | 1.1x faster |
-| fan-out K=1,000 (s) | 18.38 | 16.77 | 8.11 | 2.1x faster | 9.76 | 1.9x faster |
-| crash: tasks done twice | 3.3 | 3.3 | 0.3 | -3.0 | 0.3 | -3.0 |
-| crash: restart to finish (s) | 3.4 | 3.5 | 3.4 | 1.0x faster | 3.7 | 1.1x slower |
+| agent run, median (ms) | 11.01 | 12.48 | 5.65 | 2.2x faster | 4.17 | 2.6x faster |
+| per extra step (ms) | 4.28 | 4.22 | 1.43 | 2.9x faster | 1.23 | 3.5x faster |
+| 10-tool run, median (ms) | 49.5 | 50.5 | 18.5 | 2.7x faster | 15.2 | 3.2x faster |
+| 1,000 agents at once (s) | 12.85 | 12.63 | 9.10 | 1.4x faster | 3.35 | 3.8x faster |
+| 5,000 agents at once (s) | 55.45 | 59.34 | 41.88 | 1.4x faster | 16.14 | 3.4x faster |
+| 10,000 agents at once (s) | 95.46 | 124.51 | 84.76 | 1.5x faster | 34.58 | 2.8x faster |
+| peak RSS, 10,000 agents (MB) | 564 | 618 | 672 | +9% | 629 | +12% |
+| fan-out K=100 (s) | 1.27 | 1.24 | 0.95 | 1.3x faster | 0.51 | 2.5x faster |
+| fan-out K=1,000 (s) | 18.38 | 16.77 | 8.11 | 2.1x faster | 3.56 | 5.2x faster |
+| crash: tasks done twice | 3.3 | 3.3 | 0.3 | -3.0 | 0.0 | -3.3 |
+| crash: restart to finish (s) | 3.4 | 3.5 | 3.4 | 1.0x faster | 3.4 | 1.0x faster |
 
-For reference, the core bundle alone (agent loop, session log, tools, no Polis bundle) takes 1.28 ms per agent run in this run.
+For reference, the core bundle alone (agent loop, session log, tools, no Polis bundle) takes 1.26 ms per agent run in this run.
 
 "Paired": the old code (commit 056dd5e, extracted with `git archive` into a scratch directory, same virtualenv) and the new code measured one after the other, measurement by measurement, at 2026-12-30 18:12:28 UTC (1-minute load average 1.2 at the start, 1.9 at the end), by `bench/harnesses/rerun_baseline.py`, each with its own benchmark worker. Other jobs share this machine and come and go, so the paired columns are the fair before/after; the first published run and this run each had their own share of that noise. "New" is the working tree, which also holds Engram engine changes made at the same time by another engineer (its group commit no longer delays a lone writer, among others); the changes listed below are the harness side.
 
@@ -372,6 +373,75 @@ We kept one durable write per session event rather than deferring writes
 past the point where listeners see the event. Everything runs in one
 Python process, so all of this CPU is serialised by the GIL; more
 processes (the board server already supports them) is the way past it.
+
+## Round 2: the Lex prompt cache, cheaper access checks
+
+The Polis rows in the tables above are from a re-run of the Polis
+benchmarks after a second improvement round (`run_all --full --frameworks
+polis`, 2026-12-30 20:13 UTC, load average 0.9; the other frameworks' rows
+are kept from the full run). That round was about the memory layer (see
+[GOAL.md](GOAL.md), "Round 2"), but two of its changes are on the harness
+path every agent takes:
+
+* **The Lex prompt section no longer searches on every agent's first turn**
+  (the "largest single cost left" above). `LexStore.search` depends only on
+  the query tokens that some definition is indexed under, and on the store.
+  The section now keeps its hits per (those tokens, `LexStore.generation()`),
+  a counter in the database moved in the same transaction as every write
+  that can change a search result (a definition, a state, feedback, a
+  verdict on a task that used a definition), in this process or another.
+  Agents whose tasks differ only in ids and numbers share one search, agents
+  that start together wait for the same in-flight search, and a task with
+  no word Lex knows costs no search and no hop to a worker thread. The text
+  is the same as a direct render (tested). Measured on the section alone,
+  300 agents started together: 5.9 ms of CPU per agent before, 0.10 ms
+  after (10.1 and 0.06 ms with a GST task text).
+* **Engram's read filter is a dictionary lookup per scope.** The automatic
+  context passes the scopes an agent may read as a search filter; the engine
+  re-checked each one with `AccessPolicy.can_read` (a capability match) on
+  every search, and the index looked each candidate's scope up in that list
+  with `list.index`. `AccessPolicy.readable` now memoises read decisions
+  per capability set, the engine filters hits by the allowed set, and the
+  filter no longer doubles as the index's scope-proximity chain
+  (`Query.chain`).
+
+**Paired before/after** (`bench/results/harnesses/polis_round2_paired.json`):
+the tree before round 2 and the current tree, each with its own benchmark
+workers, interleaved measurement by measurement (two repetitions each, in
+alternating order), 2026-12-30 20:18 to 20:25 UTC; the memory benchmarks
+ran on the same machine at the same time (load average 0.5 at the start,
+2.5 at the end), so read the ratios rather than the absolute times.
+
+| Polis, full stack | before round 2 | after round 2 | change |
+|---|---|---|---|
+| agent run, median (ms) | 5.04 | 3.77 | 1.3x faster |
+| 10-tool run, median (ms) | 15.52 | 14.35 | 1.1x faster |
+| 1,000 agents at once (s) | 7.97 | 3.24 | 2.5x faster |
+| 5,000 agents at once (s) | 37.51 | 16.12 | 2.3x faster |
+| 10,000 agents at once (s) | 77.62 | 33.09 | 2.3x faster |
+| peak RSS, 10,000 agents (MB) | 672 | 621 | -8% |
+| fan-out K=100 (s) | 0.92 | 0.53 | 1.7x faster |
+| fan-out K=1,000 (s) | 7.65 | 3.63 | 2.1x faster |
+
+Attribution: the tree before round 2 with only the two Lex files of round 2
+swapped in (`polis/plugins/lex.py`, `polis/lex/store.py`) ran 1,000 agents
+in 3.0 s (twice) and fan-out K = 1,000 in 3.5 s, so the Lex cache accounts
+for the scale and fan-out gains; the Engram changes matter for agents that
+search a large memory (see MEMORY.md). The paragraph above that says the
+Lex prompt section was not changed describes the first round. This section
+is written by hand: `bench/harnesses/report.py` regenerates this file from
+its template, which does not hold it.
+
+**Where Polis still loses.** In the tables above (Polis re-run at load 0.9,
+the other frameworks from the full run, whose machine was busier, so
+compare with care): AutoGen is faster at every scale (13.6 s against 34.6 s
+for 10,000 agents) and fan-out size (1.46 s against 3.56 s for K = 1,000)
+and uses about half the memory; AutoGen and the Agents SDK are faster per
+agent run (1.28 and 2.79 ms against 4.17 ms) and AutoGen per extra step
+(0.96 against 1.23 ms). Polis does more durable work per step than any of
+them (a session log line per event, signed identities, leases, Engram's
+episode per finished agent, the per-turn memory section), all on one event
+loop.
 
 ## Caveats
 

@@ -5,7 +5,7 @@
   "rank": {
    "engram": {
     "r@1": 0.339,
-    "r@5": 0.5314,
+    "r@5": 0.5307,
     "r@10": 0.6122,
     "r@20": 0.6714,
     "mrr": 0.4798,
@@ -118,7 +118,7 @@
   },
   "budget": {
    "1000": {
-    "engram": 0.5475,
+    "engram": 0.547,
     "engram_digests": 0.5097,
     "engram_prev": 0.5432,
     "engram_no_entities": 0.5284,
@@ -130,7 +130,7 @@
     "random": 0.0386
    },
    "2000": {
-    "engram": 0.6318,
+    "engram": 0.6322,
     "engram_digests": 0.614,
     "engram_prev": 0.6233,
     "engram_no_entities": 0.6068,
@@ -142,9 +142,9 @@
     "random": 0.0791
    },
    "4000": {
-    "engram": 0.703,
+    "engram": 0.7025,
     "engram_digests": 0.6936,
-    "engram_prev": 0.7008,
+    "engram_prev": 0.7004,
     "engram_no_entities": 0.6746,
     "bm25": 0.6538,
     "engram_lexical": 0.6979,
@@ -156,7 +156,7 @@
   },
   "budget_all": {
    "1000": {
-    "engram": 0.597,
+    "engram": 0.5964,
     "engram_digests": 0.5651,
     "engram_prev": 0.5827,
     "engram_no_entities": 0.584,
@@ -168,7 +168,7 @@
     "random": 0.0307
    },
    "2000": {
-    "engram": 0.668,
+    "engram": 0.6686,
     "engram_digests": 0.6497,
     "engram_prev": 0.6491,
     "engram_no_entities": 0.6491,
@@ -180,9 +180,9 @@
     "random": 0.0611
    },
    "4000": {
-    "engram": 0.7279,
+    "engram": 0.7272,
     "engram_digests": 0.7201,
-    "engram_prev": 0.7135,
+    "engram_prev": 0.7129,
     "engram_no_entities": 0.6966,
     "bm25": 0.6829,
     "engram_lexical": 0.7161,
@@ -533,7 +533,7 @@
     "4000": {
      "engram": 0.856,
      "engram_digests": 0.8507,
-     "engram_prev": 0.848,
+     "engram_prev": 0.8453,
      "engram_no_entities": 0.8373,
      "bm25": 0.8213,
      "engram_lexical": 0.8613,
@@ -571,7 +571,7 @@
     "4000": {
      "engram": 0.8505,
      "engram_digests": 0.8474,
-     "engram_prev": 0.838,
+     "engram_prev": 0.8349,
      "engram_no_entities": 0.8318,
      "bm25": 0.8162,
      "engram_lexical": 0.8505,
@@ -782,7 +782,7 @@
    "rank": {
     "engram": {
      "r@1": 0.4199,
-     "r@5": 0.6312,
+     "r@5": 0.63,
      "r@10": 0.7182,
      "r@20": 0.7699,
      "mrr": 0.5309,
@@ -895,7 +895,7 @@
    },
    "budget": {
     "1000": {
-     "engram": 0.7497,
+     "engram": 0.7486,
      "engram_digests": 0.714,
      "engram_prev": 0.7251,
      "engram_no_entities": 0.7385,
@@ -907,7 +907,7 @@
      "random": 0.0398
     },
     "2000": {
-     "engram": 0.7989,
+     "engram": 0.8,
      "engram_digests": 0.7877,
      "engram_prev": 0.7844,
      "engram_no_entities": 0.7911,
@@ -919,7 +919,7 @@
      "random": 0.0782
     },
     "4000": {
-     "engram": 0.8469,
+     "engram": 0.8458,
      "engram_digests": 0.8391,
      "engram_prev": 0.8413,
      "engram_no_entities": 0.8212,
@@ -933,7 +933,7 @@
    },
    "budget_all": {
     "1000": {
-     "engram": 0.7491,
+     "engram": 0.7479,
      "engram_digests": 0.7111,
      "engram_prev": 0.7229,
      "engram_no_entities": 0.7372,
@@ -945,7 +945,7 @@
      "random": 0.0378
     },
     "2000": {
-     "engram": 0.799,
+     "engram": 0.8002,
      "engram_digests": 0.7872,
      "engram_prev": 0.7848,
      "engram_no_entities": 0.7907,
@@ -957,7 +957,7 @@
      "random": 0.0759
     },
     "4000": {
-     "engram": 0.8478,
+     "engram": 0.8466,
      "engram_digests": 0.8419,
      "engram_prev": 0.8371,
      "engram_no_entities": 0.8228,
@@ -1177,7 +1177,7 @@
    "rank": {
     "engram": {
      "r@1": 0.335,
-     "r@5": 0.529,
+     "r@5": 0.5281,
      "r@10": 0.6171,
      "r@20": 0.6694,
      "mrr": 0.4803,
@@ -1302,7 +1302,7 @@
      "random": 0.0368
     },
     "2000": {
-     "engram": 0.6219,
+     "engram": 0.6225,
      "engram_digests": 0.6051,
      "engram_prev": 0.6127,
      "engram_no_entities": 0.598,
@@ -1314,9 +1314,9 @@
      "random": 0.0734
     },
     "4000": {
-     "engram": 0.6926,
+     "engram": 0.692,
      "engram_digests": 0.6828,
-     "engram_prev": 0.6898,
+     "engram_prev": 0.6893,
      "engram_no_entities": 0.6665,
      "bm25": 0.648,
      "engram_lexical": 0.6915,
@@ -1340,7 +1340,7 @@
      "random": 0.0283
     },
     "2000": {
-     "engram": 0.6661,
+     "engram": 0.667,
      "engram_digests": 0.6479,
      "engram_prev": 0.6444,
      "engram_no_entities": 0.6479,
@@ -1352,9 +1352,9 @@
      "random": 0.055
     },
     "4000": {
-     "engram": 0.7225,
+     "engram": 0.7216,
      "engram_digests": 0.7155,
-     "engram_prev": 0.7051,
+     "engram_prev": 0.7042,
      "engram_no_entities": 0.6938,
      "bm25": 0.6834,
      "engram_lexical": 0.7138,
@@ -1678,7 +1678,7 @@
    },
    "budget": {
     "1000": {
-     "engram": 0.578,
+     "engram": 0.5761,
      "engram_digests": 0.5337,
      "engram_prev": 0.578,
      "engram_no_entities": 0.5588,
@@ -1716,7 +1716,7 @@
    },
    "budget_all": {
     "1000": {
-     "engram": 0.6084,
+     "engram": 0.6057,
      "engram_digests": 0.5587,
      "engram_prev": 0.5953,
      "engram_no_entities": 0.5875,
@@ -2034,38 +2034,38 @@
   "bm25": "rank_bm25 BM25Okapi(k1=1.5, b=0.75, epsilon=0.25), one index per conversation",
   "packing": "baselines: greedy in rank order, line '[D<s>:<t>] [date] speaker: text', cost ceil((len+1)/4); Engram: polis.engram.recall (MMR, near-duplicate drop, citation per line, its own token accounting)"
  },
- "ingest_seconds": 2.14,
- "ingest_records_per_s": 2751.9,
- "consolidate_seconds": 0.439,
+ "ingest_seconds": 2.11,
+ "ingest_records_per_s": 2788.8,
+ "consolidate_seconds": 0.43,
  "turns_via_digest": {
   "1000": 16394,
   "2000": 16236,
-  "4000": 15282
+  "4000": 15281
  },
  "latency_ms": {
   "engram_search_k100": {
-   "p50": 13.93,
-   "p95": 16.63,
+   "p50": 13.43,
+   "p95": 16.01,
    "n": 1982
   },
   "bm25_rank": {
-   "p50": 1.57,
-   "p95": 2.25,
+   "p50": 1.52,
+   "p95": 2.21,
    "n": 1982
   },
   "engram_recall_1000": {
-   "p50": 18.06,
-   "p95": 20.86,
+   "p50": 17.41,
+   "p95": 20.09,
    "n": 1982
   },
   "engram_recall_2000": {
-   "p50": 26.79,
-   "p95": 29.89,
+   "p50": 25.95,
+   "p95": 28.97,
    "n": 1982
   },
   "engram_recall_4000": {
-   "p50": 53.73,
-   "p95": 58.54,
+   "p50": 52.6,
+   "p95": 56.59,
    "n": 1982
   }
  },
@@ -2099,7 +2099,7 @@
   "engram_digests@4000": 3993.4
  },
  "quick": false,
- "utc": "2026-12-30T17:50:26Z",
+ "utc": "2026-12-30T20:33:22Z",
  "machine": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cpus": 4,
@@ -2110,11 +2110,13 @@
  },
  "argv": [
   "--full",
+  "--only",
+  "locomo,swarm",
   "--fresh"
  ],
  "loadavg": [
-  2.21,
-  2.2,
-  2.48
+  1.11,
+  1.33,
+  1.37
  ]
 }

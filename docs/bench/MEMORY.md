@@ -13,10 +13,12 @@ results kept as JSON in `bench/results/memory/`:
    thread count (also on a slow disk), search/recall latency by memory
    size, crash recovery and cold-start time.
 
-The first run of these benchmarks found five weaknesses. This round fixed
-each one from first principles and measured again. **What we changed and
-why**, right below, has the before/after numbers; the numbered sections
-after it hold the full results of the new run. The first run's JSON is kept
+The first run of these benchmarks found five weaknesses. The first
+improvement round fixed each one from first principles and measured again;
+a second round ("Round 2", next) came from the cross-harness goal benchmark. **What we changed and
+why** (round 1) has its before/after numbers; the numbered sections after
+it hold the full results of the latest run (round 2 for LoCoMo and the
+swarm; round 1 for the engine micro-benchmarks). The first run's JSON is kept
 in `bench/results/memory/before/` (code at commit `056dd5e`).
 
 No model API is called anywhere. Every number below comes from the runs
@@ -47,7 +49,76 @@ across versions only through the A/B, which ran both side by side.
 
 ---
 
-## What we changed and why
+## Round 2: present values only, cheaper reads
+
+A second round, driven by the cross-harness goal benchmark
+([GOAL.md](GOAL.md), "Round 2"), where Polis showed rejected and stale
+values in context and buried needed facts at 1,000 writers. The changes
+to the memory layer, each from one invariant ("for every fact a reader
+needs, its context holds the present value and nothing the memory knows
+to be superseded or rejected"):
+
+* **One subject, one present value**: a keyed claim is shown only if it is
+  the most trusted current head of its key among every scope the reader may
+  read (`Engram.claims`, `current`, `refuted`, `key_of`; the plugin's
+  `_Judge`), and never if the verifier refuted it, even unopposed.
+* **Derived records follow their sources**: a task's result record links
+  the keyed facts it restates; it is hidden when one of them is no longer
+  the present value, and those facts' present values are shown instead.
+* **Digests are checked line by line when read**: a line shows its key's
+  present value and the trust of the record it cites (not the digest's
+  1.00); refuted claims never enter a digest; a line repeating a fact
+  already in context is skipped; when every raw hit fits, the hits go first.
+* **A query naming several entities is several lookups** (index: a
+  record's entity share is the weight of the strongest named entity it is
+  about).
+* **Reads filter scopes by dictionary lookup**: `AccessPolicy.readable`
+  memoises read decisions per capability set, the engine filters hits by
+  the allowed set, and `Query.chain` keeps the scope-proximity prior apart
+  from a filter (the plugin's filter of ~2,100 readable scopes had made each
+  search do thousands of capability matches and a `list.index` per
+  candidate; that, not the memory layer, was the swarm slowdown recorded
+  under "What did not improve").
+* `engram_swarm` reports peak memory from `VmHWM`.
+
+**Swarm, before and after** (seed 7, 1,500 tokens unless noted; before =
+round 1's run, kept in `bench/results/memory/before_round2/swarm.json`;
+after = this run, `swarm.json`; same machine, quieter now):
+
+| agents | Engram coverage / accuracy | Engram context tokens | auto-context p50 / p95 (ms) | experiment wall (s) | peak RSS (MB) |
+|---|---|---|---|---|---|
+| 100 | 1.000 / 1.000 (same) | 1,227 -> 889 | 11.8 / 14.8 -> 10.6 / 11.0 | 4.7 -> 4.0 | 80 -> 80 |
+| 500 | 1.000 / 1.000 (same) | 1,302 -> 966 | 10.8 / 14.7 -> 7.7 / 12.9 | 29.6 -> 26.3 | 144 -> 146 |
+| 1,000 | 1.000 / 1.000 (same) | 1,288 -> 1,046 | 14.1 / 20.5 -> 9.8 / 19.5 | 63.3 -> 50.7 | 229 -> 238 |
+| 2,000 | 1.000 / 1.000 (same) | 1,290 -> 1,086 | 28.9 / 39.3 -> 14.9 / 18.3 | 142.6 -> 105.4 | 405 -> 409 |
+| 5,000 | 1.000 / 1.000 (same) | 1,303 -> 1,104 | 50.8 / 75.0 -> 19.0 / 42.0 | 489.5 -> 351.6 | 1,013 -> 999 |
+| 2,000 at 500 tokens | 1.000 / 1.000 (same) | 498 -> 492 | 28.2 / 37.3 -> 15.1 / 19.7 | 128.7 -> 110.7 | 405 -> 398 |
+
+Engram already answered everything in the swarm, so quality could only
+stay; it did, with 15 to 28 % fewer context tokens (a fact is no longer
+shown twice, once raw and once in a digest). The own-chain ablation no
+longer shows wrong claims (0.41 -> 0 at 1,000 agents). Auto-context latency
+at 2,000 agents is back to the first run's (14.7 ms there, measured again
+on this machine; 26.9 ms for the tree before round 2, one run after the
+other; CPU time equals wall time, so it was work, not contention).
+
+**LoCoMo** was run again because the index's entity scoring changed (only
+for queries naming more than one entity). Every LoCoMo number moved by at
+most 0.003: answerable R@10 0.612 and MRR 0.480 (unchanged), evidence in
+context at 1,000 / 2,000 / 4,000 tokens 0.5475 / 0.6318 / 0.7030 before
+and 0.5470 / 0.6322 / 0.7025 after (`before_round2/locomo.json`,
+`locomo.json`); the tables in section 1 are this run's.
+LoCoMo questions name at most the conversation's two speakers, whose
+information content is low, so the change barely touches them.
+
+**Not re-run**: the engine micro-benchmarks (section 3). The write path now
+also records two dictionary entries per keyed record (key -> scopes,
+record -> key), and scope-filtered searches are cheaper; neither was
+measured on its own.
+
+---
+
+## Round 1: what we changed and why
 
 ### 1. Group commit now groups (the write path)
 
@@ -269,7 +340,8 @@ exec from the parent, so every point showed the driver's footprint (2.3 GB
 in the first run, 3.9 GB in this one). The sweep now runs each point
 through `bench/memory/swarm_child.py`, which reads the child's own
 high-water mark (`VmHWM` in `/proc/self/status`): 80 MB at 100 agents,
-405 MB at 2,000, 1,013 MB at 5,000 (section 2).
+405 MB at 2,000, 1,013 MB at 5,000 in that run (section 2 has round 2's).
+Since round 2 `engram_swarm` itself reports `VmHWM` too.
 
 ### What did not improve, or got worse
 
@@ -291,7 +363,7 @@ high-water mark (`VmHWM` in `/proc/self/status`): 80 MB at 100 agents,
   29 ms vs 15 ms at 2,000 agents). That is not the memory layer: on the same
   machine, today's tree with the *first run's* `polis/engram` measures
   27.8 ms and the first run's tree 14.3 ms. This round's memory changes
-  add about 1.5 ms.
+  add about 1.5 ms. *(Found and fixed in round 2: 15 ms again.)*
 * `sync` and `none` write throughput fell by up to 10 % (the apply lock).
 
 ---
@@ -426,7 +498,7 @@ Evidence inside a fixed context budget (share of evidence turns in the packed co
 |---|---|---|---|
 | **Engram** | 0.547 (0.60) | 0.632 (0.67) | 0.703 (0.73) |
 | Engram + digests | 0.510 (0.57) | 0.614 (0.65) | 0.694 (0.72) |
-| Engram, previous fusion (0.4.0) | 0.543 (0.58) | 0.623 (0.65) | 0.701 (0.71) |
+| Engram, previous fusion (0.4.0) | 0.543 (0.58) | 0.623 (0.65) | 0.700 (0.71) |
 | Engram, no speaker entities | 0.528 (0.58) | 0.607 (0.65) | 0.675 (0.70) |
 | Engram ranking, plain packing | 0.565 (0.61) | 0.650 (0.68) | 0.722 (0.74) |
 | Engram lexical only | 0.543 (0.59) | 0.625 (0.66) | 0.698 (0.72) |
@@ -439,10 +511,10 @@ Held-out split (the 7 conversations not used for tuning) vs tune split (conv-26,
 
 | split | system | answerable R@10 | MRR | adversarial R@10 | 1,000 tok | 4,000 tok |
 |---|---|---|---|---|---|---|
-| heldout (1153 q) | Engram | 0.617 | 0.480 | 0.644 | 0.539 | 0.693 |
-| heldout (1153 q) | Engram, previous fusion (0.4.0) | 0.583 | 0.458 | 0.400 | 0.533 | 0.690 |
+| heldout (1153 q) | Engram | 0.617 | 0.480 | 0.644 | 0.539 | 0.692 |
+| heldout (1153 q) | Engram, previous fusion (0.4.0) | 0.583 | 0.458 | 0.400 | 0.533 | 0.689 |
 | heldout (1153 q) | BM25 | 0.534 | 0.390 | 0.575 | 0.495 | 0.648 |
-| tune (383 q) | Engram | 0.597 | 0.478 | 0.683 | 0.578 | 0.740 |
+| tune (383 q) | Engram | 0.597 | 0.478 | 0.683 | 0.576 | 0.740 |
 | tune (383 q) | Engram, previous fusion (0.4.0) | 0.570 | 0.453 | 0.370 | 0.578 | 0.740 |
 | tune (383 q) | BM25 | 0.527 | 0.372 | 0.638 | 0.553 | 0.674 |
 
@@ -515,22 +587,22 @@ Budget 1,500 tokens, seed 7; cells: coverage / stale / wrong / accuracy:
 |---|---|---|---|---|---|
 | engram | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
 | engram_no_push | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
-| engram_chain | 0.194 / 0.000 / 1.000 / 0.194 | 0.070 / 0.000 / 1.000 / 0.070 | 0.020 / 0.000 / 0.411 / 0.020 | 0.013 / 0.000 / 0.091 / 0.013 | 0.009 / 0.000 / 0.080 / 0.009 |
+| engram_chain | 0.212 / 0.000 / 0.000 / 0.212 | 0.060 / 0.000 / 0.000 / 0.060 | 0.020 / 0.000 / 0.000 / 0.020 | 0.005 / 0.000 / 0.000 / 0.005 | 0.004 / 0.000 / 0.000 / 0.004 |
 | engram_no_trust | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 |
-| flat | 0.912 / 0.750 / 1.000 / 0.912 | 0.180 / 0.065 / 0.167 / 0.180 | 0.113 / 0.000 / 0.000 / 0.113 | 0.039 / 0.022 / 0.018 / 0.039 | 0.021 / 0.021 / 0.000 / 0.021 |
-| flat_search | 1.000 / 1.000 / 1.000 / 0.781 | 1.000 / 1.000 / 1.000 / 0.765 | 1.000 / 1.000 / 1.000 / 0.782 | 1.000 / 1.000 / 1.000 / 0.780 | 0.516 / 0.506 / 0.413 / 0.416 |
+| flat | 0.900 / 0.750 / 1.000 / 0.863 | 0.245 / 0.000 / 0.200 / 0.245 | 0.083 / 0.000 / 0.125 / 0.083 | 0.054 / 0.022 / 0.018 / 0.054 | 0.019 / 0.021 / 0.000 / 0.019 |
+| flat_search | 1.000 / 1.000 / 1.000 / 0.819 | 1.000 / 1.000 / 1.000 / 0.775 | 1.000 / 1.000 / 1.000 / 0.757 | 1.000 / 1.000 / 1.000 / 0.752 | 0.488 / 0.449 / 0.462 / 0.399 |
 | none | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 |
 
 | run | 100 | 500 | 1,000 | 2,000 | 5,000 |
 |---|---|---|---|---|---|
 | questions x K needed | 20 x 8 | 25 x 8 | 50 x 8 | 100 x 8 | 250 x 8 |
 | needed / corrected / wrongly claimed | 160 / 24 / 11 | 200 / 31 / 30 | 400 / 62 / 56 | 800 / 135 / 110 | 2000 / 330 / 286 |
-| Engram context tokens (avg) | 1,227 | 1,302 | 1,288 | 1,290 | 1,303 |
+| Engram context tokens (avg) | 889 | 966 | 1,046 | 1,086 | 1,104 |
 | agent runs | 280 | 725 | 1,450 | 2,900 | 7,250 |
-| experiment wall time (s) | 4.7 | 29.6 | 63.3 | 142.6 | 489.5 |
-| auto-context latency p50 / p95 (ms) | 11.825 / 14.824 | 10.777 / 14.654 | 14.056 / 20.459 | 28.854 / 39.331 | 50.789 / 74.975 |
+| experiment wall time (s) | 4.0 | 26.3 | 50.7 | 105.4 | 351.6 |
+| auto-context latency p50 / p95 (ms) | 10.579 / 11.002 | 7.736 / 12.909 | 9.817 / 19.541 | 14.949 / 18.32 | 19.045 / 42.017 |
 | CAS counter exact | True | True | True | True | True |
-| peak RSS (MB, VmHWM) | 80 | 144 | 229 | 405 | 1,013 |
+| peak RSS (MB, VmHWM) | 80 | 146 | 238 | 409 | 999 |
 | board done / failed / lost leases | 98 / 2 / 0 | 490 / 10 / 0 | 980 / 20 / 0 | 1960 / 40 / 0 | 4900 / 100 / 0 |
 
 ![peak memory](swarm_memory.png)
@@ -545,27 +617,27 @@ Budget sweep at 2,000 agents (coverage / stale / wrong):
 |---|---|---|---|---|
 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
 | engram_no_push | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| engram_chain | 0.013 / 0.000 / 0.091 | 0.007 / 0.000 / 0.091 | 0.013 / 0.000 / 0.091 | 0.010 / 0.000 / 0.091 |
+| engram_chain | 0.016 / 0.000 / 0.000 | 0.014 / 0.000 / 0.000 | 0.005 / 0.000 / 0.000 | 0.010 / 0.000 / 0.000 |
 | engram_no_trust | 1.000 / 0.000 / 1.000 | 1.000 / 0.000 / 1.000 | 1.000 / 0.000 / 1.000 | 1.000 / 0.000 / 1.000 |
-| flat | 0.015 / 0.000 / 0.000 | 0.031 / 0.000 / 0.154 | 0.039 / 0.022 / 0.018 | 0.101 / 0.022 / 0.136 |
+| flat | 0.024 / 0.007 / 0.000 | 0.026 / 0.000 / 0.009 | 0.054 / 0.022 / 0.018 | 0.121 / 0.067 / 0.082 |
 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 | none | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 |
-| flat_search accuracy | 0.750 | 0.765 | 0.780 | 0.762 |
+| flat_search accuracy | 0.744 | 0.764 | 0.752 | 0.775 |
 | Engram accuracy | 1.000 | 1.000 | 1.000 | 1.000 |
-| Engram context tokens | 498 | 984 | 1,290 | 1,299 |
+| Engram context tokens | 492 | 922 | 1,086 | 1,083 |
 
 Second seed (11) vs seed 7, coverage / stale / wrong:
 
 | agents | condition | seed 7 | seed 11 |
 |---|---|---|---|
 | 100 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| 100 | flat | 0.912 / 0.750 / 1.000 | 0.950 / 0.815 / 1.000 |
+| 100 | flat | 0.900 / 0.750 / 1.000 | 0.950 / 0.815 / 0.583 |
 | 100 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 | 500 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| 500 | flat | 0.180 / 0.065 / 0.167 | 0.270 / 0.033 / 0.148 |
+| 500 | flat | 0.245 / 0.000 / 0.200 | 0.175 / 0.100 / 0.148 |
 | 500 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 | 1,000 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| 1,000 | flat | 0.113 / 0.000 / 0.000 | 0.100 / 0.031 / 0.000 |
+| 1,000 | flat | 0.083 / 0.000 / 0.125 | 0.122 / 0.015 / 0.241 |
 | 1,000 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 
 ### Reading the swarm numbers
@@ -577,26 +649,30 @@ Second seed (11) vs seed 7, coverage / stale / wrong:
 * **Shared notes with search find the facts but not the truth.** Up to 2,000
   agents BM25 over a shared log puts every needed value in context, but
   always next to its superseded and its wrong versions (stale and wrong
-  rates 1.0), so a reader picking a value is right 75 to 78 % of the time.
-  At 5,000 agents the duplicates no longer fit and coverage halves (0.516,
-  accuracy 0.416).
-* **Newest-notes memory collapses with scale**: 0.91 coverage at 100
-  agents, 0.18 at 500, 0.02 at 5,000.
+  rates 1.0), so a reader picking a value is right 75 to 82 % of the time.
+  At 5,000 agents the duplicates no longer fit and coverage halves (0.488,
+  accuracy 0.399).
+* **Newest-notes memory collapses with scale**: 0.90 coverage at 100
+  agents, 0.25 at 500, 0.02 at 5,000 (the flat baselines move a few points
+  from run to run: which notes are newest depends on how the concurrent
+  writers interleave).
 * **A strictly hierarchical memory is not enough**: the agent's own chain
-  (`engram_chain`) reaches 1 to 19 % of what it needs, because every needed
-  fact was found by another team.
+  (`engram_chain`) reaches 0.4 to 21 % of what it needs, because every needed
+  fact was found by another team. Since round 2 it shows no wrong value
+  either: a claim the verifier refuted is not shown even when, in the
+  reader's own chain, nothing opposes it.
 * **Trust is what removes wrong claims**: without it (`engram_no_trust`)
   every wrong claim is back in the context (wrong rate 1.0).
 * **Interests (push) add nothing measurable here** (`engram_no_push` equals
   `engram` everywhere in this run): the pull already finds the eight facts.
 * **Memory**: the whole experiment process (harness, board, every agent of
-  seven conditions, the engine) peaks at 80 MB for 100 agents, 405 MB for
-  2,000 and 1,013 MB for 5,000.
-* **Cost.** Wall time grows faster than N (63 s at 1,000 agents, 490 s at
+  seven conditions, the engine) peaks at 80 MB for 100 agents, 409 MB for
+  2,000 and 999 MB for 5,000.
+* **Cost.** Wall time grows faster than N (51 s at 1,000 agents, 352 s at
   5,000) because the write phase runs thousands of scripted agents, the
   board and the verifier in one event loop; the automatic context costs a
-  p50 of 11 to 51 ms per agent turn in this run (see "What did not
-  improve" for why that rose against the first run).
+  p50 of 8 to 19 ms per agent turn (round 2; it was 11 to 51 ms before, see
+  "Round 2").
 
 ---
 

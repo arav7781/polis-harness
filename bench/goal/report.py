@@ -260,8 +260,59 @@ def tables(doc, g) -> str:
     parts.append(f"Machine: {m.get('cpu')}, {m.get('cpus')} vCPUs, {m.get('ram_gb')} GB RAM, {m.get('os')}, "
                  f"Python {m.get('python')}. Packages: " + ", ".join(f"{k} {v}" for k, v in pk.items() if v) +
                  f". Run {doc.get('started')} to {doc.get('finished')} ({doc.get('seconds')} s), mode {doc['mode']}, "
-                 f"seeds {doc['seeds']}.")
+                 f"seeds {doc['seeds']}." + (
+                     f" The Polis rows (and its ablations) were run again on {doc['polis_rerun'].get('started')} "
+                     f"to {doc['polis_rerun'].get('finished')} ({doc['polis_rerun'].get('seconds')} s) on the round-2 "
+                     f"code (polis/*.py sha256 {(doc['polis_rerun'].get('polis_source') or {}).get('polis_py_sha256')}); the other frameworks' code did "
+                     f"not change and their rows are from the run above." if doc.get("polis_rerun") else ""))
     return "\n\n".join(parts)
+
+
+# -- before / after (improvement rounds) -----------------------------------------------------
+
+ROUND_KEYS = (("accuracy", "accuracy"), ("goal_completion", "goal completion"), ("coverage", "coverage"),
+              ("stale_rate", "stale"), ("wrong_rate", "wrong"), ("memory_tokens_avg", "memory tokens"),
+              ("wall_with_startup_s", "wall (s)"))
+
+
+def _fmt(key: str, v) -> str:
+    if v is None:
+        return "-"
+    if key == "memory_tokens_avg":
+        return f"{v:,.0f}"
+    if key == "wall_with_startup_s":
+        return f"{v:.1f}"
+    return f"{v:.3f}"
+
+
+def rounds_table(doc) -> str:
+    """Polis before and after, same seeds: the published round-1 rows, the
+    fresh baseline of the tree before round 2, and the current rows. The
+    earlier runs are kept in the results file under ``earlier_polis_runs``
+    (a list of ``{"label", "started", "polis_source", "runs"}``)."""
+    earlier = doc.get("earlier_polis_runs") or []
+    if not earlier:
+        return ""
+    sets = [(e["label"], group({"runs": e["runs"]})) for e in earlier] + [("round 2 (now)", group(doc))]
+    rows = []
+    for crash in doc["crash_fracs"]:
+        for fw in ("polis", "polis-noresults", "polis-nodigests"):
+            for n in doc["sizes"]:
+                for label, g in sets:
+                    rs = g.get((fw, n, float(crash)))
+                    if not rs:
+                        continue
+                    rows.append([f"{n:,}", f"{crash:g}", NAMES[fw], label] +
+                                [_fmt(k, mean(rs, k)) for k, _ in ROUND_KEYS])
+    head = ["N", "crash", "variant", "code"] + [h for _, h in ROUND_KEYS]
+    def src(x) -> str:
+        x = x or {}
+        return f"git {str(x.get('git_head') or '?')[:7]}, polis/*.py sha256 {x.get('polis_py_sha256', '?')}"
+    srcs = "; ".join(f"{e['label']}: started {e.get('started')}, {src(e.get('polis_source'))}" for e in earlier)
+    now = doc.get("polis_rerun") or {}
+    return (table(head, rows) + "\n\nMeans of seeds " + str(doc["seeds"]) + ". " + srcs +
+            f"; round 2: started {now.get('started')}, {src(now.get('polis_source'))}. Wall time "
+            "includes process start-up; the fresh baseline ran while tests ran on the same machine.")
 
 
 def main(argv=None) -> int:
@@ -278,8 +329,12 @@ def main(argv=None) -> int:
         a, b = "<!-- goal-tables:start -->", "<!-- goal-tables:end -->"
         if a in text and b in text:
             text = text[:text.index(a) + len(a)] + "\n\n" + tables(doc, g) + "\n\n" + text[text.index(b):]
-            DOC.write_text(text)
-            print("tables written to", DOC)
+        a, b = "<!-- goal-rounds:start -->", "<!-- goal-rounds:end -->"
+        rt = rounds_table(doc)
+        if rt and a in text and b in text:
+            text = text[:text.index(a) + len(a)] + "\n\n" + rt + "\n\n" + text[text.index(b):]
+        DOC.write_text(text)
+        print("tables written to", DOC)
     else:
         print(tables(doc, g))
     return 0
