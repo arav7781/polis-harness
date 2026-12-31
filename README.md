@@ -124,6 +124,18 @@ BM25 (for LongMemEval, the benchmark's own BM25 baseline; for BFCL, the model
 alone). [Samples, charts, and which popular benchmarks could not run
 here](docs/bench/PUBLIC.md).
 
+**Deep research in a team.** Agents plan, search a fixed library, share what they
+find and answer from shared memory, on two public question sets:
+
+<!-- research:start -->
+
+_Not run yet._
+
+<!-- research:end -->
+
+Official answer scores. "Own findings at hand" is the memory measure: what the team
+found that the harness put in front of the agent who answers.
+
 ### Memory and tasks with a real small model
 
 Writer agents each find a fact with a tool and share it; some facts are corrected
@@ -154,12 +166,12 @@ _Not run yet._
 
 <!-- coordination:start -->
 
-|  | **Polis** | LangGraph | AutoGen | CrewAI | OpenAI Agents SDK | OpenCode | DeepSeek Harness | Keyword search, no harness |
-|---|---|---|---|---|---|---|---|---|
-| 1,000 agents add 1 to a shared counter, plain read then write: updates lost | 999 | 999 | 999 | 999 | 999 | - | - | - |
-| the same with the framework's own safe way | 0 | 0 | 0 | no such feature | no such feature | no such feature | no such feature | no such feature |
-| a frozen worker wakes after its task moved on: stale result accepted | 0 of 3 | 3 of 3 | not measured | not measured | not measured | not measured | not measured | not measured |
-| a 200-task job killed half way: tasks done twice | 0.0 | 0.0 | 100.0 | 100.0 | 100.0 | - | - | - |
+|  | **Polis** | LangGraph | AutoGen | CrewAI | OpenAI Agents SDK | OpenCode | DeepSeek Harness |
+|---|---|---|---|---|---|---|---|
+| 1,000 agents add 1 to a shared counter, plain read then write: updates lost | 999 | 999 | 999 | 999 | 999 | - | - |
+| the same with the framework's own safe way | 0 | 0 | 0 | no such feature | no such feature | no such feature | no such feature |
+| a frozen worker wakes after its task moved on: stale result accepted | 0 of 3 | 3 of 3 | not measured | not measured | not measured | not measured | not measured |
+| a 200-task job killed half way: tasks done twice | 0.0 | 0.0 | 100.0 | 100.0 | 100.0 | - | - |
 
 <!-- coordination:end -->
 
@@ -186,6 +198,8 @@ every step; LangGraph ran without a checkpointer here.
 | CrewAI | 43.3 | 568.9 | did not finish | 870 MB (N = 5,000) |
 | OpenAI Agents SDK | 2.8 | 24.0 | 51.3 | 630 MB (N = 10,000) |
 | Plain asyncio | 0.1 | 0.2 | 0.3 | 66 MB (N = 10,000) |
+
+Faster than Polis at all three sizes: AutoGen.
 
 <!-- scale:end -->
 

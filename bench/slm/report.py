@@ -5,7 +5,7 @@
 
 Small model (docs/bench/SLM.md): loadtest.json, goal.json (several worlds). Development runs are in dev/, unused here.
 Public benchmarks (docs/bench/PUBLIC.md): longmemeval.json (no model), locomo_summary.json, mab.json,
-mab_retrieval.json, bfcl.json, tau.json.
+mab_retrieval.json, bfcl.json, tau.json, research.json (bench/research).
 Charts go to docs/bench/fair_*.png and public_*.png; tables replace the marked blocks of the two pages.
 Results from the stub server (a plumbing test) are refused for docs/bench.
 """
@@ -30,11 +30,11 @@ MEMORY = REPO / "bench" / "results" / "memory"
 ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain", "search"]
 NAMES = {"polis": "Polis", "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI",
          "agents": "OpenAI Agents SDK", "opencode": "OpenCode", "dsh": "DeepSeek Harness", "plain": "Plain asyncio",
-         "search": "Keyword search, no harness"}
+         "search": "Keyword search, no harness", "alone": "One search, one answer, no team"}
 PUBLIC_NAMES = {"polis": "Polis", "langgraph": "LangGraph", "autogen": "AutoGen", "openai-agents": "OpenAI Agents SDK",
                 "crewai": "CrewAI", "search": "Keyword search, no harness", "full-context": "Full context, no harness", "no-harness": "Model alone, no harness",
                 "no-memory": "No memory"}
-GREY = {"search": "#6b6b6b", "full-context": "#8c8c8c", "no-harness": "#8c8c8c", "no-memory": "#c4c4c4"}     # baselines, not harnesses
+GREY = {"alone": "#a8a8a8", "search": "#6b6b6b", "full-context": "#8c8c8c", "no-harness": "#8c8c8c", "no-memory": "#c4c4c4"}     # baselines, not harnesses
 MODEL = "Qwen2.5-1.5B-Instruct (official GGUF, 8-bit)"
 
 
@@ -394,6 +394,68 @@ def bfcl_table(doc) -> str:
     return table(["system", "right ± 95%"] + [f"{c} ({doc['sample'][c]})" for c in cats] + ["input tokens", "errors"], rows)
 
 
+RESEARCH_SETS = {"hotpot": "HotpotQA (2 steps)", "musique": "MuSiQue (2 to 4 steps)"}
+
+
+def research_runs(doc: dict) -> dict:
+    """(question set, harness) -> its finished runs, one per question sample."""
+    out: dict = {}
+    for r in doc.get("runs", []):
+        if r.get("ok"):
+            out.setdefault((r["set"], r["fw"].split("@")[0]), []).append(r)
+    return out
+
+
+def chart_research(doc, out: Path) -> list:
+    runs = research_runs(doc)
+    sets = [s for s in RESEARCH_SETS if any(k[0] == s for k in runs)]
+    if not sets:
+        return []
+    fws = [f for f in [*ORDER, "alone"] if any((s, f) in runs for s in sets)]
+    fig, axes = _panels(len(sets), 4.2 + 3.4 * len(sets), 5.2)
+    for i, (ax, s) in enumerate(zip(axes, sets)):
+        have = [runs.get((s, f)) or [] for f in fws]
+        vals = [mean(rs, "f1") if rs else 0.0 for rs in have]
+        top = [max((r["f1"] for r in rs), default=0.0) - v for rs, v in zip(have, vals)]
+        _hbars(ax, fws, vals, NAMES, logos=i == 0, offs=top)
+        for j, rs in enumerate(have):
+            ax.plot([r["f1"] for r in rs], [j] * len(rs), "o", ms=4, color=ps.TEXT, alpha=0.55, mec=ps.SURFACE, mew=0.6)
+        ax.set_xlim(0, max(0.1, max(v + t for v, t in zip(vals, top)) * 1.25))
+        ax.set_title(RESEARCH_SETS[s], fontsize=11)
+        ax.set_xlabel("official answer F1 (0 to 1)")
+    fig.suptitle("Deep research in a team", fontsize=13, x=0.01, ha="left")
+    ps.save(fig, str(out / "public_research.png"), note(doc, f"Question samples (seeds) {doc.get('seeds')}, {doc['projects']} questions "
+                                                             "each, the same for every harness. Bar: mean. Dots: each sample."))
+    return ["public_research.png"]
+
+
+def research_tables(doc) -> str:
+    runs, parts = research_runs(doc), []
+    rng = lambda rs, k: (f"{mean(rs, k):.2f}" + (f" ({min(r[k] or 0 for r in rs):.2f}-{max(r[k] or 0 for r in rs):.2f})"  # noqa: E731
+                                                 if len(rs) > 1 else "")) if any(r[k] is not None for r in rs) else "-"
+    for s, title in RESEARCH_SETS.items():
+        rows, polis = [], runs.get((s, "polis")) or []
+        for fw in [*ORDER, "alone"]:
+            rs = runs.get((s, fw))
+            if not rs:
+                continue
+            vs = lambda k: "" if fw in ("polis", "alone") or not polis else ahead(polis, rs, k)  # noqa: E731, B023
+            team = fw != "alone"
+            rows.append([NAMES[fw], rng(rs, "f1"), rng(rs, "em"), vs("f1"), rng(rs, "support_read"),
+                         rng(rs, "findings_kept") if team else "-", rng(rs, "support_in_context") if team else "-",
+                         vs("findings_kept"), rng(rs, "unsupported"), f"{mean(rs, 'context_tokens_avg'):,.0f}"])
+        if rows:
+            some = next(rs for (x, _), rs in runs.items() if x == s)
+            parts.append(f"**{title}: {len(some)} samples of {doc['projects']} questions, {some[0]['documents']:,} documents**\n\n" + table(
+                ["harness", "answer F1", "exactly right", "Polis is", "right evidence read", "memory: own findings at hand",
+                 "right evidence at hand", "Polis is", "answers nobody read", "context tokens"], rows))
+    failed = [r for r in doc["runs"] if not r.get("ok")] + (doc.get("replaced_failures") or [])
+    errors = sum(r.get("n_errors") or 0 for r in doc["runs"])
+    parts.append(f"Mean over the samples, lowest and highest in brackets. Runs that failed: {len(failed)}. Agents that failed inside "
+                 f"a finished run: {errors}.")
+    return "\n\n".join(parts)
+
+
 def _write(doc: Path, blocks: dict) -> None:
     if not doc.exists():
         return
@@ -414,7 +476,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     rd, cd = Path(a.results_dir), Path(a.charts_dir)
     d = {k: _load(rd, f) for k, f in (("load", "loadtest.json"), ("goal", "goal.json"), ("locomo", "locomo_summary.json"),
-                                      ("mab", "mab.json"), ("mabr", "mab_retrieval.json"), ("bfcl", "bfcl.json"))}
+                                      ("mab", "mab.json"), ("mabr", "mab_retrieval.json"), ("bfcl", "bfcl.json"),
+                                      ("research", "research.json"))}
     if any(x and x.get("note") for x in d.values()) and (cd.resolve() == DOCS.resolve() or not a.no_doc):
         raise SystemExit("plumbing-test results: pass --charts-dir elsewhere and --no-doc")
     lme = _load(MEMORY, "longmemeval.json")
@@ -430,7 +493,8 @@ def main(argv=None) -> int:
     if lme:
         made += chart_longmemeval(lme, cd)
         pub["longmemeval"] = longmemeval_table(lme)
-    for k, chart, tab in (("locomo", chart_locomo, locomo_table), ("bfcl", chart_bfcl, bfcl_table)):
+    for k, chart, tab in (("locomo", chart_locomo, locomo_table), ("bfcl", chart_bfcl, bfcl_table),
+                            ("research", chart_research, research_tables)):
         if d[k]:
             made += chart(d[k], cd)
             pub[k] = tab(d[k])

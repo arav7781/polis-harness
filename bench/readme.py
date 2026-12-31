@@ -146,6 +146,22 @@ def public() -> str:
                   "MemoryAgentBench: right after facts changed (32k pool)", "BFCL v3: right function call"], rows)
 
 
+def research() -> str:
+    d = load("slm/research.json")
+    if not d:
+        return NOT_YET
+    from bench.slm.report import RESEARCH_SETS, mean, research_runs
+    runs = research_runs(d)
+    span = lambda rs, k: f"{mean(rs, k):.2f} ({min(r[k] or 0 for r in rs):.2f}-{max(r[k] or 0 for r in rs):.2f})"  # noqa: E731
+    sets = [s for s in RESEARCH_SETS if (s, "polis") in runs]
+    rows = [[label] + [c for s in sets for c in ((span(runs[s, fw], "f1"), span(runs[s, fw], "findings_kept") if fw != "alone" else "-")
+                                                 if (s, fw) in runs else ("-", "-"))]
+            for fw, label in [*NAMES.items(), ("alone", "One search, one answer, no team")]]
+    k = len(runs[sets[0], "polis"])
+    return table([f"{k} samples of {d['projects']} questions, small model"] +
+                 [c for s in sets for c in (f"{RESEARCH_SETS[s]}: answer F1", "own findings at hand")], rows)
+
+
 def core() -> str:
     from bench.memory.core import table as t
     return t() if load("memory/core.json") else NOT_YET
@@ -169,7 +185,7 @@ def memory() -> str:
             f"{runs[-1]['agents']:,}.")
 
 
-BLOCKS = {"memory": memory, "machine": machine, "goal": goal, "coordination": coordination, "scale": scale, "slm": slm, "public": public,
+BLOCKS = {"memory": memory, "machine": machine, "goal": goal, "coordination": coordination, "scale": scale, "slm": slm, "public": public, "research": research,
           "core": core}
 
 

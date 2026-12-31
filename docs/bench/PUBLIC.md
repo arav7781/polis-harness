@@ -24,6 +24,7 @@ that row. "Keyword search, no harness" is about 20 lines around BM25.
 | [LongMemEval](#longmemeval-finding-the-evidence) | does memory find the evidence among ~48 chat sessions? | all of LongMemEval_S that has evidence | none | yes, its retrieval metrics |
 | [LoCoMo](#locomo-answering-from-long-conversations) | answers from conversations that span months | 100 questions, 2 of 10 conversations | small | yes, token F1 |
 | [MemoryAgentBench](#memoryagentbench-facts-that-change) | facts that contradict each other; the newest wins | 50 of 100 questions per pool | small | yes, substring match |
+| [Deep research](#deep-research-in-a-team) | a team looks things up step by step and answers from shared memory | HotpotQA and MuSiQue, 24 questions per sample, all documents of both dev sets | small | yes, answer F1 and exact match |
 | [BFCL v3](#bfcl-calling-the-right-function) | the right function with the right arguments | 100 questions, 4 categories | small | yes, its AST checker |
 
 ## LongMemEval: finding the evidence
@@ -76,6 +77,41 @@ every memory may hand over about 1,200 tokens.
 <!-- mab:start -->
 <!-- mab:end -->
 
+## Deep research in a team
+
+![Deep research](public_research.png)
+
+Questions that no single document answers, from two public sets with official
+answers and official scoring: [HotpotQA](https://hotpotqa.github.io) (Yang et al.,
+EMNLP 2018; two documents per question) and
+[MuSiQue](https://github.com/StonyBrookNLP/musique) (Trivedi et al., TACL 2022;
+two to four steps, built so that steps can't be skipped).
+
+A department works on 24 questions at once, with one shared memory. For each
+question a lead decides what to look up first; researchers search and share what
+they found, with its source; the lead decides again from what the harness puts in
+front of it; researchers fill the gaps; the lead answers from memory. Every harness
+gets the same search tool (BM25, four paragraphs a search, over every document of
+the whole dev set: 66,635 and 21,100), model, prompts, step limits, order of phases
+and 1,500 tokens of memory. The harness decides one thing: which findings reach the
+lead.
+
+* **Answer F1, exactly right**: the two projects' own metrics.
+* **Right evidence read**: gold documents that the question's researchers got to see.
+* **Own findings at hand**: findings of the question's own team that were in the
+  lead's context at the end. This is the memory measure.
+* **Answers nobody read**: answers whose words are in no document the team saw.
+
+<!-- research:start -->
+<!-- research:end -->
+
+"One search, one answer" is the same model with one search and no team. A harness
+that does not beat it gains nothing from its team here.
+
+The adapters use the setups chosen on the goal benchmark. **No harness was tuned on
+this task, Polis included.** The authors tried it on 24 development questions per
+set, which no other sample can contain.
+
 ## BFCL: calling the right function
 
 ![BFCL](public_bfcl.png)
@@ -97,6 +133,8 @@ leaderboard's checker, and every harness hands over the same function schemas.
 | [BEAM](https://arxiv.org/abs/2510.27246) (memory over 1M to 10M tokens) | answers are scored by an LLM judge; a 1.5B model judging itself would mean nothing |
 | [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935) | milestones, planning and communication are scored by an LLM |
 | tau-bench, tau2-bench | needs a model that can hold a policy, 16 tools and a long dialogue, plus a second model playing the customer. The runner is built and works offline ([OFFICIAL.md](OFFICIAL.md)); with this model the score would only show that the model is too small |
+| [BrowseComp-Plus](https://github.com/texttron/BrowseComp-Plus) (deep research over 100,000 fixed documents) | scored by an LLM judge (Qwen3-32B), and made to be hard for the largest models. Plan for a model of 30B or more, on a GPU |
+| [FRAMES](https://huggingface.co/datasets/google/frames-benchmark) (multi-step questions over Wikipedia) | official scoring is an LLM rater; needs all the linked articles in a long context |
 | SWE-bench, Terminal-Bench | need a container per task and a strong coding model |
 | GAIA | the dataset is gated behind terms its reader must accept, and it needs open web access |
 | WebArena, OSWorld | need hosted web sites or virtual machines |

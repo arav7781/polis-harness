@@ -30,7 +30,7 @@ its worst world beats the other's best one.
 * No adapter may use the shape of the question. Every harness uses its own memory
   feature, in the best of three setups (below).
 
-**If you change anything in `polis/`, `bench/goal/`, `bench/slm/` or
+**If you change anything in `polis/`, `bench/goal/`, `bench/research/`, `bench/slm/` or
 `bench/official/` after your first look at a result, throw the results away and
 start again with new worlds.** A bug in an adapter is a reason to do that; please
 report it.
@@ -48,6 +48,7 @@ report it.
 | LongMemEval_S, retrieval | run once in full and looked at; nothing was tuned on it. There is no unseen part left, so a new run only confirms it |
 | MemoryAgentBench, single-hop conflict resolution | retrieval looked at for all systems on the 6k pool, for Polis on all pools; nothing was tuned on it. No model answers were looked at |
 | BFCL v3 | only a scripted model that knows the answers, to test the scoring |
+| deep research, seed `dev` (24 questions of each set) | writing the prompts, with the no-harness baselines, and one look at all harnesses. Other seeds can't draw these questions |
 | swarm experiment, seeds 7 and 11 | changing Polis |
 
 ## Which memory each adapter uses
@@ -78,6 +79,17 @@ Public benchmarks: `bench/official/locomo_qa.py` (LoCoMo and MemoryAgentBench) a
   changes.
 * **Ids.** Every fact has an id that the question names. This suits memories that
   match words (Polis, keyword search). Real questions are vaguer.
+* **Polis gets the entity.** Its `remember` takes the thing a fact is about, and the
+  adapter reads that from the key the writer gives (`supplier/sup00042/...`). The
+  others store the key and the text; none has a field for it.
+* **Polis can miss the second step in deep research.** Its automatic context keeps only
+  what is relevant to the question and leaves the rest of the budget empty. "X was born
+  in Y" does not mention the film the question asks about, so it can be left out. In a
+  scripted trial with 24 short findings Polis showed a third fewer of them than the harnesses that simply
+  fill the budget. CrewAI's recall does the same. We saw this before the freeze and left
+  it, because no other harness got changes for this task.
+* **Deep research, small teams.** While all findings fit 1,500 tokens, a plain list loses
+  nothing. Raise `--projects` to see what happens when they don't.
 * **One embedder.** LangGraph, CrewAI, AutoGen and Polis all get Polis's hashing
   embedder, which has no model behind it. A learned one would change the
   vector-only memories most.
@@ -122,7 +134,7 @@ Check it first: `python -m pytest -q` (all green) and
 ```bash
 export PY=$PWD/benchenv/bin/python POLIS_BENCHDATA=/somewhere/outside/the/repo
 
-# 1. the two headline measures with the real small model, then the public benchmarks (LoCoMo, MemoryAgentBench,
+# 1. the two headline measures with the real small model, then deep research and the public benchmarks (LoCoMo, MemoryAgentBench,
 #    BFCL, LongMemEval). About 40 minutes per world at 50 writers and 80 at 200; the public ones about 2 hours.
 SEEDS=<your worlds, comma separated> SAMPLE=<a number for the question samples> bench/slm/run_all.sh
 
