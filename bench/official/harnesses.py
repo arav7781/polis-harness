@@ -81,7 +81,7 @@ def _py_type(prop: dict) -> Any:
 
 
 def args_model(name: str, schema: dict) -> Any:
-    from pydantic import Field, create_model
+    from pydantic import ConfigDict, Field, create_model
     props = (schema or {}).get("properties") or {}
     required = set((schema or {}).get("required") or [])
     fields = {}
@@ -92,7 +92,14 @@ def args_model(name: str, schema: dict) -> Any:
         else:
             fields[k] = (Optional[_py_type(p)], Field(None, description=desc))
     safe = "".join(ch if ch.isalnum() else "_" for ch in name)
-    return create_model(f"{safe}_args", **fields)
+    raw = json.loads(json.dumps(schema or {"type": "object", "properties": {}}))
+
+    def exact(generated: dict) -> None:
+        """What the model sees is the benchmark's own schema (enums, nested objects), not a paraphrase of it."""
+        generated.clear()
+        generated.update(json.loads(json.dumps(raw)))
+
+    return create_model(f"{safe}_args", __config__=ConfigDict(json_schema_extra=exact), **fields)
 
 
 def _clean(args: dict) -> dict:
@@ -183,7 +190,7 @@ class LangGraphConversation(Conversation):
             async def run(_t: ToolDef = t, **kw: Any) -> str:
                 return await _t.fn(_clean(kw))
             lc_tools.append(StructuredTool.from_function(coroutine=run, name=t.name, description=t.description,
-                                                         args_schema=args_model(t.name, t.parameters),
+                                                         args_schema=json.loads(json.dumps(t.parameters)),
                                                          infer_schema=False))
         self.agent = create_react_agent(make_langchain_model(client), lc_tools, prompt=prompt or instructions,
                                         checkpointer=InMemorySaver(), store=store)
