@@ -26,17 +26,17 @@
 
 import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .base import Base
-from .world import fit_tail, tokens
+from .world import Notes, tokens
 
 NAME = "OpenAI Agents SDK"
 
 
 @dataclass
 class Shared:
-    notes: list = field(default_factory=list)        # (task, line)
+    notes: Notes
 
 
 def _model_cls(adapter):
@@ -91,7 +91,7 @@ class Adapter(Base):
         from agents import Agent, RunContextWrapper, function_tool, set_tracing_disabled
         set_tracing_disabled(True)
         self.common(world, latency)
-        self.shared = Shared()
+        self.shared = Shared(Notes(self.setup or "log"))
         self.db = os.path.join(workdir, "sessions.sqlite")
         model = _model_cls(self)()
         adapter = self
@@ -104,12 +104,12 @@ class Adapter(Base):
         @function_tool(name_override="share")
         def share(ctx: RunContextWrapper[Shared], key: str, text: str, task: str) -> str:
             """Share a finding with the team."""
-            ctx.context.notes.append((task, text))
+            ctx.context.notes.add(task, adapter.world.task(task).team, key, text)
             adapter.log_share(task, text)
             return "ok: shared"
 
         def analyst_instructions(ctx: RunContextWrapper[Shared], agent) -> str:
-            lines = fit_tail([line for _, line in ctx.context.notes])
+            lines = ctx.context.notes.lines()
             return "You are an analyst.\nShared notes from the team (newest last):\n" + "\n".join(lines)
 
         self.writer = Agent(name="field_agent", instructions="You are a field agent.", tools=[observe, share],
@@ -132,7 +132,7 @@ class Adapter(Base):
 
     async def verdict(self, task, passed: bool) -> None:
         if not passed:
-            self.shared.notes = [(t, line) for t, line in self.shared.notes if t != task.id]
+            self.shared.notes.drop(task.id)
 
     async def ask(self, q) -> dict:
         from agents import Runner

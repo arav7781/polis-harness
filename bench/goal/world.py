@@ -339,6 +339,28 @@ def fit_head(entries: list, budget: int = BUDGET, sep: int = 1) -> list:
     return out
 
 
+class Notes:
+    """The team's notes where the application keeps them itself: a log, or (``keyed``) one note per team and
+    key, so that a correction replaces the old value. ``lines()`` is what a question agent gets."""
+
+    def __init__(self, setup: str):
+        self.keyed = setup.startswith("keyed")
+        self.limit = int(setup[5:] or 0) if self.keyed else 0
+        self.items: list = []                    # (task, (team, key), line)
+
+    def add(self, task: str, team: str, key: str, line: str) -> None:
+        if self.keyed:
+            self.items = [x for x in self.items if x[1] != (team, key)]
+        self.items.append((task, (team, key), line))
+
+    def drop(self, task: str) -> None:
+        self.items = [x for x in self.items if x[0] != task]
+
+    def lines(self) -> list:
+        out = [line for _, _, line in self.items]
+        return fit_tail(out[-self.limit:] if self.limit else out)
+
+
 def fit_tail(entries: list, budget: int = BUDGET, sep: int = 1) -> list:
     """For a chronological mechanism without its own budget: the newest
     entries that fit, kept in their original order (what a token-limited

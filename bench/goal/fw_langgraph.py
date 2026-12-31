@@ -70,7 +70,6 @@ def _model_cls(adapter):
 
 class Adapter(Base):
     name = NAME
-    limit = FILL
 
     async def start(self, world, latency: float, workdir: str) -> None:
         from langchain_core.messages import SystemMessage
@@ -82,6 +81,7 @@ class Adapter(Base):
         from polis.engram.embed import HashingEmbedder
 
         self.common(world, latency)
+        self.limit = int(self.setup[3:]) if self.setup.startswith("top") else FILL
         emb = HashingEmbedder(dim=384)
         self.store = InMemoryStore(index={"embed": lambda texts: emb.embed(list(texts)), "dims": 384,
                                           "fields": ["text"]})
@@ -142,7 +142,3 @@ class Adapter(Base):
                 "verdict": "store.delete of a failed claim", "crash_recovery": "InMemorySaver checkpointer, "
                 "successor resumes the thread with ainvoke(None)"}
 
-
-class Top80Adapter(Adapter):
-    """Only the 80 best memories instead of as many as fit: less for a small model to read (small-model runs)."""
-    limit = 80

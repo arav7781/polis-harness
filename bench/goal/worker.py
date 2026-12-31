@@ -27,20 +27,24 @@ from collections import Counter
 
 from bench.harnesses.common import NET_ATTEMPTS, install_net_guard, peak_rss_mb
 
+from .setups import split
 from .world import BUDGET, Killed, make_world, score, tokens
 
 FRAMEWORKS = {"polis": "fw_polis", "polis-noresults": "fw_polis:NoResultsAdapter",
-              "polis-nodigests": "fw_polis:NoDigestsAdapter", "langgraph": "fw_langgraph", "langgraph-top80": "fw_langgraph:Top80Adapter", "autogen": "fw_autogen", "crewai": "fw_crewai",
+              "polis-nodigests": "fw_polis:NoDigestsAdapter", "langgraph": "fw_langgraph", "autogen": "fw_autogen", "crewai": "fw_crewai",
               "agents": "fw_agents", "plain": "fw_plain", "polis-http": "fw_polis:HttpAdapter",
-              "opencode": "fw_opencode", "dsh": "fw_dsh"}
+              "opencode": "fw_opencode", "dsh": "fw_dsh",
+              "search": "fw_plain:SearchAdapter"}
 CONCURRENCY = 64
 
 
 async def run(fw: str, n: int, crash: float, seed: int, latency: float, questions, model: str = "",
               base_url: str = "", model_concurrency: int = 8, agents: int = CONCURRENCY) -> dict:
     world = make_world(n, seed, questions=questions, crash_frac=crash)
-    modname, _, cls = FRAMEWORKS[fw].partition(":")
+    base, setup = split(fw)
+    modname, _, cls = FRAMEWORKS[base].partition(":")
     a = getattr(importlib.import_module(f"bench.goal.{modname}"), cls or "Adapter")()
+    a.setup = setup
     workdir = tempfile.mkdtemp(prefix=f"goal-{fw}-")
     await a.start(world, 0.0 if model else latency, workdir)
     client = None
@@ -156,7 +160,7 @@ async def run(fw: str, n: int, crash: float, seed: int, latency: float, question
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("framework", choices=sorted(FRAMEWORKS))
+    ap.add_argument("framework", help=f"{', '.join(sorted(FRAMEWORKS))}; a setup after @")
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--crash", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=7)
@@ -182,11 +186,12 @@ def main(argv=None) -> int:
     except Exception as e:  # noqa: BLE001
         res = {"error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-3000:]}
         ok = False
-    mod = importlib.import_module(f"bench.goal.{FRAMEWORKS[a.framework].partition(':')[0]}")
+    base, setup = split(a.framework)
+    mod = importlib.import_module(f"bench.goal.{FRAMEWORKS[base].partition(':')[0]}")
     name = mod.NAME + {"polis-noresults": " (no result records)", "polis-nodigests": " (no digests)",
-                       "polis-http": " (HTTP)", "langgraph-top80": " (80 best memories)"}.get(
-        a.framework, "")
-    res.update({"framework": name, "fw": a.framework, "ok": ok, "net_attempts": list(NET_ATTEMPTS),
+                       "polis-http": " (HTTP)"}.get(
+        base, "")
+    res.update({"framework": name, "fw": a.framework, "setup": setup, "ok": ok, "net_attempts": list(NET_ATTEMPTS),
                 "elapsed_s": round(time.time() - t0, 2), "pid": os.getpid()})
     sys.stdout.flush()
     print("RESULT " + json.dumps(res, default=str), flush=True)

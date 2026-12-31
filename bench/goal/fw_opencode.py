@@ -41,7 +41,7 @@ from bench.harnesses.http_stub import Stub
 
 from .base import Base
 from .http import goal_policy
-from .world import fit_tail, tokens
+from .world import Notes, tokens
 
 NAME = "OpenCode"
 NOTES_FILE = "TEAM_NOTES.md"
@@ -53,7 +53,7 @@ class Adapter(Base):
 
     async def start(self, world, latency: float, workdir: str) -> None:
         self.common(world, latency)
-        self.notes_list: list = []           # (task, line)
+        self.store = Notes(self.setup or "log")
         self.session_of: dict = {}
         obj = lambda props, req: {"type": "object", "properties": props, "required": req}  # noqa: E731
         tools = {
@@ -77,14 +77,14 @@ class Adapter(Base):
         await self.oc.start(oc.config(port, agents, {"instructions": [NOTES_FILE]}), project=self.project)
 
     def _render(self) -> None:
-        lines = fit_tail([line for _, line in self.notes_list])
+        lines = self.store.lines()
         tmp = os.path.join(self.project, NOTES_FILE + ".tmp")
         with open(tmp, "w") as f:
             f.write(HEADER + "\n" + "\n".join(lines) + "\n")
         os.replace(tmp, os.path.join(self.project, NOTES_FILE))
 
     def _share(self, key: str, text: str, task: str = "") -> str:
-        self.notes_list.append((task, text))
+        self.store.add(task, self.world.task(task).team, key, text)
         self.log_share(task, text)
         self._render()
         return "ok: shared"
@@ -108,7 +108,7 @@ class Adapter(Base):
 
     async def verdict(self, task, passed: bool) -> None:
         if not passed:
-            self.notes_list = [(t, line) for t, line in self.notes_list if t != task.id]
+            self.store.drop(task.id)
             self._render()
 
     async def ask(self, q) -> dict:

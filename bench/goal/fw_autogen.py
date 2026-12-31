@@ -13,8 +13,11 @@
   which here would drop the memory message entirely; so each question agent
   gets a ListMemory holding the newest shared entries that fit the 1,500-token
   budget (``ListMemory(memory_contents=...)``).
-* The other memories in autogen-ext (ChromaDB, Redis, Mem0) need an
-  embedding model or a server and are not installed here; not used.
+* Setup ``vector``: ``ChromaDBVectorMemory`` from autogen-ext (``k=140``, about what fits the budget; a local
+  folder, the same offline hashing embedder as LangGraph and CrewAI get). It has
+  no call to delete one entry, so corrections and verdicts go through ChromaDB's
+  own client on the same collection. autogen-ext's Redis and Mem0 memories need a
+  server or a hosted model and are not used.
 * Verdict: the failed claim's entry is removed through ``ListMemory.content``
   (documented as directly modifiable by applications).
 * Crash: AutoGen keeps an agent's conversation in memory; ``save_state()`` is
@@ -24,7 +27,10 @@
 
 # (no `from __future__ import annotations`: the SDK reads tool type hints at runtime)
 
+import asyncio
 import json
+import os
+import sys
 from typing import AsyncGenerator, Union
 
 from .base import Base
@@ -83,23 +89,54 @@ def _client_cls(adapter):
     return ScriptedClient
 
 
+def _embedding():
+    from chromadb import EmbeddingFunction
+
+    from polis.engram.embed import HashingEmbedder
+    emb = HashingEmbedder(dim=384)
+
+    class Hashing(EmbeddingFunction):
+        def __init__(self) -> None:
+            pass
+
+        def __call__(self, input):  # noqa: A002 - ChromaDB's name
+            return emb.embed(list(input))
+
+    return Hashing()
+
+
+def _vector_memory(workdir: str):
+    from autogen_ext.memory.chromadb import (ChromaDBVectorMemory, CustomEmbeddingFunctionConfig,
+                                             PersistentChromaDBVectorMemoryConfig)
+    return ChromaDBVectorMemory(PersistentChromaDBVectorMemoryConfig(
+        collection_name="team", persistence_path=os.path.join(workdir, "chroma"), k=140,
+        embedding_function_config=CustomEmbeddingFunctionConfig(function=_embedding)))
+
+
 class Adapter(Base):
     name = NAME
 
     async def start(self, world, latency: float, workdir: str) -> None:
+        if self.setup == "vector" and os.environ.get("BENCH_CHROMADB"):
+            sys.path.insert(0, os.environ["BENCH_CHROMADB"])      # chromadb in its own folder: it needs a newer protobuf
         from autogen_core.memory import ListMemory, MemoryContent, MemoryMimeType
         from autogen_core.tools import FunctionTool
         self.common(world, latency)
         self.client = _client_cls(self)()
-        self.mem = ListMemory(name="team_memory")
+        self.mem = _vector_memory(workdir) if self.setup == "vector" else ListMemory(name="team_memory")
+        self.lock = asyncio.Lock()
         adapter = self
 
         def observe(task: str) -> str:
             return adapter.observe(task)
 
         async def share(key: str, text: str, task: str) -> str:
-            await adapter.mem.add(MemoryContent(content=text, mime_type=MemoryMimeType.TEXT,
-                                                metadata={"task": task, "key": key}))
+            slot = f"{adapter.world.task(task).team}/{key}"
+            async with adapter.lock:
+                if adapter.setup != "log":                       # a correction replaces the old entry
+                    adapter._remove(slot=slot)
+                await adapter.mem.add(MemoryContent(content=text, mime_type=MemoryMimeType.TEXT,
+                                                    metadata={"task": task, "slot": slot}))
             adapter.log_share(task, text)
             return "ok: added to memory"
 
@@ -117,16 +154,27 @@ class Adapter(Base):
     async def recover(self, task) -> None:
         await self.run_worker(task)            # nothing of the dead run was saved
 
+    def _remove(self, **where) -> None:
+        (k, v), = where.items()
+        if self.setup == "vector":
+            if self.mem._collection is not None:
+                self.mem._collection.delete(where={k: v})
+        else:
+            self.mem.content = [c for c in self.mem.content if (c.metadata or {}).get(k) != v]
+
     async def verdict(self, task, passed: bool) -> None:
         if not passed:
-            self.mem.content = [c for c in self.mem.content if (c.metadata or {}).get("task") != task.id]
+            self._remove(task=task.id)
 
     async def ask(self, q) -> dict:
         from autogen_agentchat.agents import AssistantAgent
         from autogen_core.memory import ListMemory
-        entries = list(self.mem.content)
-        keep = fit_tail([str(c.content) for c in entries])
-        mine = ListMemory(name="analyst_view", memory_contents=entries[len(entries) - len(keep):])
+        if self.setup == "vector":
+            mine = self.mem
+        else:
+            entries = list(self.mem.content)
+            keep = fit_tail([str(c.content) for c in entries])
+            mine = ListMemory(name="analyst_view", memory_contents=entries[len(entries) - len(keep):])
         agent = AssistantAgent("analyst", model_client=self.client, memory=[mine])
         await agent.run(task=self.world.question_prompt(q))
         memory = self.seen.get(q.id, {}).get("input", "")

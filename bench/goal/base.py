@@ -35,6 +35,7 @@ def is_observation(text: str) -> bool:
 
 class Base:
     name = "?"
+    setup = ""                                      # bench/goal/setups.py; set by the worker before start()
     share_tool = "share"
 
     def common(self, world: World, latency: float) -> None:

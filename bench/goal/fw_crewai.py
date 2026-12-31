@@ -24,6 +24,10 @@
   limit=5)``) and appends them to the task prompt. The limit of 5 is fixed in
   CrewAI's code, so at most 5 of the 8 needed facts can be in context.
   ``read_only=True`` keeps question agents from saving their answers.
+* Setups ``recall`` and ``recall80``: the application calls ``memory.recall(question,
+  limit=...)`` itself, as CrewAI's docs show for direct use, and puts the hits
+  before the task, which lifts the limit of 5; a correction replaces the old
+  memory through ``Memory.forget``.
 * Verdict: ``Memory.forget(record_ids=[...])`` for the failed claim.
 * Crash: CrewAI's automatic checkpointing
   (``Crew(checkpoint=CheckpointConfig(on_events=["tool_usage_finished"]))``,
@@ -41,7 +45,7 @@ import uuid
 from typing import Any
 
 from .base import Base
-from .world import QUESTION_RE, TASK_RE, tokens
+from .world import QUESTION_RE, TASK_RE, fit_head, tokens
 
 NAME = "CrewAI"
 
@@ -119,13 +123,17 @@ class Adapter(Base):
         self.mem = Memory(storage=os.path.join(workdir, "lancedb"), **knobs)
         self.mem_ro = Memory(storage=self.mem._storage, read_only=True, **knobs)
         self.record_of: dict = {}
+        self.record_at: dict = {}                    # (team, key) -> the newest record
         adapter = self
 
         def share(key: str, text: str, task: str) -> str:
             t = adapter.world.task(task)
+            old = adapter.record_at.get((t.team, key))
+            if adapter.setup != "auto" and old:           # a correction replaces the old memory
+                adapter.mem.forget(record_ids=[old])
             rec = adapter.mem.remember(text, scope=f"/facts/{t.team}", categories=["fact"], importance=0.6)
             if rec is not None:
-                adapter.record_of[task] = rec.id
+                adapter.record_of[task] = adapter.record_at[(t.team, key)] = rec.id
             adapter.log_share(task, text)
             return "ok: remembered"
 
@@ -177,7 +185,13 @@ class Adapter(Base):
             self.mem.forget(record_ids=[self.record_of[task.id]])
 
     async def ask(self, q) -> dict:
-        await self._crew(self.world.question_prompt(q), [], memory=self.mem_ro).akickoff()
+        text = self.world.question_prompt(q)
+        if self.setup == "auto":
+            await self._crew(text, [], memory=self.mem_ro).akickoff()
+        else:
+            hits = self.mem_ro.recall(text, limit=80 if self.setup == "recall80" else 300)
+            lines = fit_head([f"- {h.record.content}" for h in hits])
+            await self._crew("Relevant memories:\n" + "\n".join(lines) + "\n\n" + text, []).akickoff()
         full = self.seen.get(q.id, {}).get("input", "")
         i = full.find("Relevant memories:")
         memory = full[i:] if i >= 0 else ""
