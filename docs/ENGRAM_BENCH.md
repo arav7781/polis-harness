@@ -75,40 +75,46 @@ the prompt.
 
 ## Results
 
+<!-- swarm-bench:start -->
+
 ### Context richness (budget 1,500 tokens, K = 8)
 
-| condition | 1,000 agents: coverage / stale / wrong / accuracy | 2,000 | 5,000 |
-|---|---|---|---|
-| **engram** | **1.000 / 0.000 / 0.000 / 1.000** | **1.000 / 0.000 / 0.000 / 1.000** | **1.000 / 0.000 / 0.000 / 1.000** |
-| engram_no_push | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
-| engram_chain | 0.020 / 0.000 / 0.411 / 0.020 | 0.009 / 0.000 / 0.091 / 0.009 | 0.003 / 0.000 / 0.080 / 0.003 |
-| engram_no_trust | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 |
-| flat (newest notes) | 0.098 / 0.000 / 0.036 / 0.098 | 0.039 / 0.007 / 0.000 / 0.039 | 0.019 / 0.000 / 0.032 / 0.019 |
-| flat_search (RAG) | 1.000 / 1.000 / 1.000 / 0.795 | 1.000 / 1.000 / 1.000 / 0.779 | 0.475 / 0.294 / 0.556 / 0.413 |
-| none | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+Cells: coverage / stale / wrong / accuracy.
 
-Sample sizes (needed facts / corrected / wrongly claimed): 400 / 62 / 56 at
-1,000 agents, 800 / 135 / 110 at 2,000, 2,000 / 330 / 286 at 5,000. Average
-memory context used by `engram`: 1,388, 1,379 and 1,391 tokens.
+| condition | 1,000 agents | 2,000 agents | 5,000 agents |
+|---|---|---|---|
+| **engram** | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
+| engram_no_push | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
+| engram_chain | 0.020 / 0.000 / 0.000 / 0.020 | 0.005 / 0.000 / 0.000 / 0.005 | 0.004 / 0.000 / 0.000 / 0.004 |
+| engram_no_trust | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 |
+| flat (newest notes) | 0.083 / 0.000 / 0.125 / 0.083 | 0.054 / 0.022 / 0.018 / 0.054 | 0.019 / 0.021 / 0.000 / 0.019 |
+| flat_search (BM25) | 1.000 / 1.000 / 1.000 / 0.757 | 1.000 / 1.000 / 1.000 / 0.752 | 0.488 / 0.449 / 0.462 / 0.399 |
+| none | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 |
+
+Sample sizes (needed facts / corrected / wrongly claimed): 400 / 62 / 56 at 1,000 agents, 800 / 135 / 110 at 2,000 agents, 2,000 / 330 / 286 at 5,000 agents. Average memory context used by `engram`: 1,046, 1,086, 1,104 tokens.
 
 ### Throughput and correctness
 
-| | 1,000 | 2,000 | 5,000 | 2,000, 250 ms model latency |
-|---|---|---|---|---|
-| agent runs in the harness (1) | 1,450 | 2,900 | 7,250 | 2,900 |
-| wall time, total (s) | 45.7 | 139.9 | 375.1 | 197.7 |
-| &nbsp;&nbsp;write phase / consolidation / answer (s) | 36.3 / 4.9 / 4.0 | 115.9 / 12.1 / 10.7 | 289.7 / 47.3 / 33.7 | 173.0 / 11.9 / 11.1 |
-| agent runs per second | 31.7 | 20.7 | 19.3 | 14.7 |
-| Engram records in the write phase | 4,100 | 8,190 | 20,170 | 8,198 |
-| Engram records per second (write phase) | 113 | 71 | 70 | 47 |
-| digests written by consolidation | 1,110 | 2,218 | 5,534 | 2,218 |
-| peak agents in flight: writing / answering | 42 / 256 | 79 / 256 | 121 / 256 | 133 / 256 |
-| auto-context (recall) latency p50 / p95 (ms) | 9.1 / 20.1 | 14.0 / 20.6 | 14.4 / 27.9 | 14.0 / 22.1 |
-| board: tasks done / failed (= the wrong claims) | 980 / 20 | 1,960 / 40 | 4,900 / 100 | 1,960 / 40 |
-| lost leases / stale rejections | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| CAS counter: increments = final = versions | 50 | 100 | 100 | 100 |
-| CAS conflicts retried | 269 | 1,940 | 1,759 | 3,236 |
-| peak RSS (MB) | 201 | 362 | 765 | 399 |
+| | 1,000 | 2,000 | 5,000 |
+|---|---|---|---|
+| agent runs in the harness (1) | 1,450 | 2,900 | 7,250 |
+| wall time, total (s) | 50.7 | 105.4 | 351.6 |
+| &nbsp;&nbsp;write phase / consolidation / answer (s) | 44.7 / 2.2 / 3.4 | 89.3 / 6.0 / 9.5 | 279.6 / 30.7 / 36.5 |
+| agent runs per second | 28.6 | 27.5 | 20.6 |
+| Engram records in the write phase | 4,094 | 8,188 | 20,185 |
+| Engram records per second (write phase) | 92 | 92 | 72 |
+| digests written by consolidation | 1,110 | 2,218 | 5,534 |
+| peak agents in flight: writing / answering | 128 / 256 | 71 / 256 | 52 / 256 |
+| auto-context (recall) latency p50 / p95 (ms) | 9.8 / 19.5 | 14.9 / 18.3 | 19.0 / 42.0 |
+| board: tasks done / failed (= the wrong claims) | 980 / 20 | 1,960 / 40 | 4,900 / 100 |
+| lost leases / stale rejections | 0 / 0 | 0 / 0 | 0 / 0 |
+| CAS counter: increments = final = versions | 50 | 100 | 100 |
+| CAS conflicts retried | 464 | 801 | 417 |
+| peak RSS (MB) | 238 | 409 | 999 |
+
+Run 2026-12-30T20:54:30Z on Intel(R) Xeon(R) Processor @ 2.10GHz; raw results: `bench/results/memory/swarm.json`, `swarm_latency.json`.
+
+<!-- swarm-bench:end -->
 
 (1) Every clue agent runs once; question agents run once per condition, and
 twice in the two conditions that register interests first (distinct agents:
@@ -175,8 +181,9 @@ once), and the predecessor's next write is refused as fenced.
 * **Scripted models.** Every agent is a real harness agent (session, tools,
   approvals, identity, board lease, verifier), but its policy is a scripted
   function. "In context" means "placed in the system prompt the agent
-  received"; whether a real model uses it well is not measured. Accuracy is
-  the scripted reader's.
+  received"; whether a real model uses it well is not measured here. Accuracy
+  is the scripted reader's. A small real model reads Polis's and other
+  harnesses' contexts in [bench/SLM.md](bench/SLM.md).
 * **Hashing embedder.** Vectors come from `HashingEmbedder` (word forms, not
   meaning). The facts carry rare identifiers that lexical and entity search
   find reliably; paraphrased needs ("who supplies our packaging?") would need

@@ -200,6 +200,61 @@ def micro(r: dict) -> list[str]:
     return out
 
 
+def swarm_bench(r: dict, slow: dict | None) -> str:
+    """The two tables of docs/ENGRAM_BENCH.md: context richness and throughput."""
+    runs = {x["agents"]: x for x in (r["runs"].values() if isinstance(r["runs"], dict) else r["runs"]) if x["budget"] == 1500 and x["seed"] == 7 and x["agents"] >= 1000}
+    ns = sorted(runs)
+    out = ["### Context richness (budget 1,500 tokens, K = 8)", "",
+           "Cells: coverage / stale / wrong / accuracy.", "",
+           "| condition | " + " | ".join(f"{n:,} agents" for n in ns) + " |", "|---|" + "---|" * len(ns)]
+    for c, name in (("engram", "**engram**"), ("engram_no_push",) * 2, ("engram_chain",) * 2, ("engram_no_trust",) * 2,
+                    ("flat", "flat (newest notes)"), ("flat_search", "flat_search (BM25)"), ("none",) * 2):
+        ms = [runs[n]["conditions"][c] for n in ns]
+        out.append(f"| {name} | " + " | ".join(
+            " / ".join(f(m[k]) for k in ("coverage", "stale_rate", "wrong_rate", "accuracy")) for m in ms) + " |")
+    e = [runs[n]["conditions"]["engram"] for n in ns]
+    out += ["", "Sample sizes (needed facts / corrected / wrongly claimed): " +
+            ", ".join(f"{m['needed']:,} / {m['stale_n']:,} / {m['wrong_n']:,} at {n:,} agents" for n, m in zip(ns, e)) +
+            ". Average memory context used by `engram`: " + ", ".join(f"{m['context_tokens_avg']:,.0f}" for m in e) +
+            " tokens.", "", "### Throughput and correctness", ""]
+    cols = [(f"{n:,}", runs[n]) for n in ns]
+    if slow:
+        cols.append((f"{slow['agents']:,}, {slow['latency'] * 1000:.0f} ms model latency", slow))
+    out += ["| | " + " | ".join(c for c, _ in cols) + " |", "|---|" + "---|" * len(cols)]
+    for name, fn in (
+            ("agent runs in the harness (1)", lambda x: f"{x['agents_run']:,}"),
+            ("wall time, total (s)", lambda x: f"{x['seconds']['total']:,.1f}"),
+            ("&nbsp;&nbsp;write phase / consolidation / answer (s)", lambda x: " / ".join(
+                f"{x['seconds'][k]:,.1f}" for k in ("write", "consolidate", "answer"))),
+            ("agent runs per second", lambda x: f"{x['agents_per_s']}"),
+            ("Engram records in the write phase", lambda x: f"{x['records_written']:,}"),
+            ("Engram records per second (write phase)", lambda x: f"{x['records_per_s']:,.0f}"),
+            ("digests written by consolidation", lambda x: f"{x['digests_written']:,}"),
+            ("peak agents in flight: writing / answering",
+             lambda x: f"{x['peak_by_phase']['write']} / {x['peak_by_phase']['answer']}"),
+            ("auto-context (recall) latency p50 / p95 (ms)",
+             lambda x: f"{x['recall_latency_ms']['p50']:.1f} / {x['recall_latency_ms']['p95']:.1f}"),
+            ("board: tasks done / failed (= the wrong claims)", lambda x: f"{x['board']['done']:,} / {x['board']['failed']:,}"),
+            ("lost leases / stale rejections", lambda x: f"{x['board']['lost_leases']} / {x['board']['stale_rejected']}"),
+            ("CAS counter: increments = final = versions",
+             lambda x: f"{x['cas']['increments']}" if x["cas"]["exact"] else f"NOT EXACT: {x['cas']}"),
+            ("CAS conflicts retried", lambda x: f"{x['cas']['conflicts']:,}"),
+            ("peak RSS (MB)", lambda x: f"{x.get('peak_rss_mb') or x.get('max_rss_mb'):,.0f}")):
+        out.append(f"| {name} | " + " | ".join(fn(x) for _, x in cols) + " |")
+    m = r["machine"]
+    out += ["", f"Run {r['utc']} on {m.get('cpu', m) if isinstance(m, dict) else m}; raw results: "
+            "`bench/results/memory/swarm.json`, `swarm_latency.json`."]
+    return "\n".join(out)
+
+
+def write_bench() -> None:
+    page = PAGE.parents[1] / "ENGRAM_BENCH.md"
+    s, e = "<!-- swarm-bench:start -->", "<!-- swarm-bench:end -->"
+    body = page.read_text(encoding="utf-8")
+    text = swarm_bench(read_json("swarm.json"), read_json("swarm_latency.json"))
+    page.write_text(body[:body.index(s) + len(s)] + "\n\n" + text + "\n\n" + body[body.index(e):], encoding="utf-8")
+
+
 def blocks(lines: list[str]) -> list[list[str]]:
     """The markdown tables in ``lines``, each as its own list of rows."""
     out, cur = [], []
@@ -247,6 +302,7 @@ def main() -> None:
                 print(f"\n### {name}\n")
                 print("\n".join(out))
     if "--write" in sys.argv:
+        write_bench()
         n, missing = write(tables)
         print(f"{n} tables written")
         for h in missing:
