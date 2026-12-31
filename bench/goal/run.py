@@ -1,7 +1,7 @@
 """Run the goal benchmark: every framework, every size, with and without crashes.
 
     /home/claude/benchenv/bin/python -m bench.goal.run --quick    # N = 50, 200; one seed
-    /home/claude/benchenv/bin/python -m bench.goal.run --full     # N = 50, 200, 1,000; seeds 7, 11, 13
+    /home/claude/benchenv/bin/python -m bench.goal.run --full     # N = 50, 200, 1,000; seeds 101, 102, 103
 
 One fresh process per (framework, N, crash, seed), under a watchdog (10 min,
 12 GB). A framework that hits a limit is not run at larger N for that
@@ -129,7 +129,7 @@ def main(argv=None) -> int:
         return retry_failed("quick" if a.quick else "full", a.no_report)
     mode = "quick" if a.quick else "full"
     sizes = [50, 200] if a.quick else [50, 200, 1000]
-    seeds = [7] if a.quick else [7, 11, 13]
+    seeds = [101] if a.quick else [101, 102, 103]          # 7, 11 and 13 were used while tuning Polis
     crashes = [0.0, 0.1]
     RESULTS.mkdir(parents=True, exist_ok=True)
     out_path = RESULTS / f"{mode}.json"

@@ -7,24 +7,27 @@ and whether the team's goal is completed, with the **same scripted agent
 policy in every framework** and the **same 1,500-token budget** for memory
 context. Model quality is out of scope: no model API is called (an audit hook
 refuses and records any outbound connection in every Python process, and
-OpenCode runs behind a refusing, logging proxy; what they recorded is under the
-tables).
+OpenCode and DeepSeek Harness run behind a refusing, logging proxy; what they
+recorded is under the tables). The same benchmark with a real small model as the
+reader is in [SLM.md](SLM.md).
+
+This benchmark was designed by Polis's own authors, around the problem Polis is
+built for: facts spread over many agents, corrected and disputed. Polis was
+improved in two rounds while looking at its results on seeds 7, 11 and 13
+(below). **The tables use other seeds, 101, 102 and 103, that nobody looked at
+before this run.**
 
 Systems: Polis (plus two ablations and the same harness with its model over
-HTTP), LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK, OpenCode (through its
-official SDK) and a plain-asyncio baseline. **DeepSeek Harness is not in this
-comparison**: the PyPI package of that name is not the official project, and the
-official one (npm `@deepseek-ai/dsh`) needs Node 24 or newer, which this machine
-does not have; see [HARNESSES.md](HARNESSES.md), "DeepSeek Harness: not
-benchmarked".
+HTTP), LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK, OpenCode and DeepSeek
+Harness (both through their official SDKs) and a plain-asyncio baseline.
 
 Code: `bench/goal/`. Raw results: `bench/results/goal/full.json` (every run,
 including any failure; the previous run's file is kept in
 `bench/results/goal/previous/`). Re-run (about an hour):
 
 ```bash
-/home/claude/benchenv/bin/python -m bench.goal.run --full      # N = 50, 200, 1,000; seeds 7, 11, 13
-/home/claude/benchenv/bin/python -m bench.goal.run --quick     # N = 50, 200; seed 7; about 2 minutes
+/home/claude/benchenv/bin/python -m bench.goal.run --full      # N = 50, 200, 1,000; seeds 101, 102, 103
+/home/claude/benchenv/bin/python -m bench.goal.run --quick     # N = 50, 200; one seed; about 2 minutes
 ```
 
 ## The goal, from first principles
@@ -70,8 +73,8 @@ run, which a real `kill -9` would skip, so what survives is an upper bound
 for every framework). A successor then finishes the task through the
 framework's documented recovery path. *Findings lost* = killed tasks whose
 finding never reached memory: the successor found the report gone and had
-nothing to resume from. For the two harnesses whose model is behind HTTP
-(OpenCode, Polis (HTTP); `bench/goal/http.py`) the model cannot raise into the
+nothing to resume from. For the harnesses whose model is behind HTTP
+(OpenCode, DeepSeek Harness, Polis (HTTP); `bench/goal/http.py`) the model cannot raise into the
 harness, so the killed call is answered with a non-retryable HTTP 400 instead;
 the harness ends that run with an error (neither retries a 400), and the
 successor continues through the harness's own path.
@@ -89,8 +92,8 @@ Engram does), else the line that comes last, and answers. One parser for all.
 
 **One process per run** (framework, N, crash, seed), under a watchdog (10
 minutes, 12 GB, counting every process the run started). Model latency 10 ms
-per call (`asyncio.sleep`), 64 agents at a time. OpenCode's runs start one
-OpenCode server (and its SDK driver) each; the scripted model and its tools are
+per call (`asyncio.sleep`), 64 agents at a time. OpenCode's and DeepSeek
+Harness's runs start one server (and its SDK driver) each; the scripted model and its tools are
 served to it from inside the benchmark worker over 127.0.0.1.
 
 ## What each framework uses, and why
@@ -110,6 +113,7 @@ newest entries that fit (what a token-limited context keeps).
 | **OpenAI Agents SDK** | run context (`Runner.run(..., context=shared)`) reached by the `share` tool through `RunContextWrapper`, and dynamic `instructions` for question agents with the newest notes that fit (the SDK has no shared long-term store; hosted file search needs the OpenAI API). One `SQLiteSession` per writer task (a shared session would mix every run's messages into every question agent's input). | note removed from `context.notes` | the successor continues the task's `SQLiteSession` |
 | **Plain asyncio** | a shared Python list; question agents get the newest notes that fit | note removed from the list | none (fresh run) |
 | **OpenCode** (`@opencode-ai/sdk` 1.19.6 driving `opencode serve` 1.19.6) | OpenCode has no shared store for concurrent sessions; its documented way to put shared text into every agent's context is a rules file listed in the config's `instructions`. Writers' `share` tool (MCP, served by the benchmark) appends the line to the team's notes and rewrites `TEAM_NOTES.md` with the newest notes that fit (OpenCode does no ranking or budget for instruction files), which OpenCode puts in every agent's system prompt. Writers run as an agent with only `observe` and `share` on, question agents as one with every tool off; one session per agent (`session.create` + `session.prompt`). Model: the scripted policy behind a custom OpenAI-compatible provider on 127.0.0.1. | note removed, file rewritten | OpenCode's session storage: the successor sends "Continue the task." to the same session (`session.prompt`), which holds the `observe` call and its result |
+| **DeepSeek Harness** (`@deepseek-ai/dsh-sdk-client` 0.4.0-rc.2 driving `dsh` 0.4.0-rc.2, profile `sdk-minimal`) | No shared store for concurrent sessions either; its documented place for shared text is the project's `AGENTS.md`, which its agent-instructions plugin puts into the prompt. The writers' `share` tool (MCP) rewrites that file with the newest notes that fit, exactly as for OpenCode. One session per agent, its own tools off. | note removed, file rewritten | its session files: the successor resumes the dead session (`resumeSession`) and continues |
 | Polis (HTTP) (table rows only) | as Polis, with `polis.plugins.llm_openai` against the same kind of local stub as OpenCode instead of the in-process scripted plugin | as Polis | as Polis |
 
 Ablations (tables only): **Polis, no result records** (`record_results=False`:
@@ -338,19 +342,21 @@ lines judged against every scope the reader may read, also for a chain-only
 search; a refuted claim is never a present value, even unopposed). Accuracy,
 goal completion, coverage, stale and wrong were the same in every one of the
 54 runs of both; memory tokens differed by up to 149 in one run (which facts a
-digest holds depends on the order concurrent writes commit in). "This run" is
-the full run of every framework on 2026-12-31 that the tables above come from.
+digest holds depends on the order concurrent writes commit in).
 
-Nothing in the benchmark's task changed since the first run: the task, the
-scripted policy and parser, the budget and the adapters of the first run are
-the same, and the Polis adapter is unchanged (both ablation settings are still
-documented Engram settings, and the defaults did not change). Added on
-2026-12-31: OpenCode, Polis (HTTP), the HTTP stub they use (`bench/goal/http.py`)
-and the watchdog's counting of child processes.
+A third round came from running a real small model ([SLM.md](SLM.md)): plain
+context lines for agents without memory tools, weakly related memories left out,
+versions handled by the harness. "This run" has all three rounds, on seeds 101,
+102 and 103, so compare it with the rows above it for direction, not digit by
+digit.
+
+The task, the scripted policy and parser, the budget and the other frameworks'
+adapters are the ones of the first run. Added on 2026-12-31: OpenCode, DeepSeek
+Harness, Polis (HTTP) and the HTTP stub they use (`bench/goal/http.py`).
 
 ## Findings
 
-Means of seeds 7, 11 and 13; ranges are in the tables. Every row comes from one
+Means of seeds 101, 102 and 103; ranges are in the tables. Every row comes from one
 full run of every framework (see the line under the tables). This list is
 generated from the results file by `bench/goal/report.py`.
 
@@ -361,15 +367,16 @@ generated from the results file by `bench/goal/report.py`.
 What the numbers mean:
 
 * **Newest-notes memories saturate.** AutoGen's `ListMemory`, the Agents SDK
-  context, OpenCode's instructions file and plain asyncio keep the newest notes
+  context, OpenCode's instructions file, DeepSeek Harness's `AGENTS.md` and
+  plain asyncio keep the newest notes
   that fit the budget, so they hold the same facts; their coverage falls as the
   team grows, and they keep stale values (the old and the new value of a
   corrected fact are both in the list).
 * **CrewAI's automatic memory recalls 5 items** per task, so it can never
   hold 8 needed facts; with the hashing embedder its 5 are rarely the right
   ones.
-* **OpenCode's crash recovery works the way the Agents SDK's does**: the dead
-  run's session (with the report it read) is on disk, and a new prompt in the
+* **OpenCode and DeepSeek Harness recover from a crash the way the Agents SDK
+  does**: the dead run's session (with the report it read) is on disk, and a new prompt in the
   same session finishes the task.
 
 ## Caveats
@@ -381,15 +388,15 @@ What the numbers mean:
 * **One process, in-memory stores.** Every Python framework ran in one Python
   process with in-memory or local-file storage (Engram `mem://`, LangGraph
   `InMemoryStore` + `InMemorySaver`, LanceDB on local disk, SQLite sessions on
-  local disk); OpenCode ran as one server process with its own storage on local
-  disk. A crash here is an exception (or, over HTTP, a failed model call), not
+  local disk); OpenCode and DeepSeek Harness each ran as one server process with
+  their own storage on local disk. A crash here is an exception (or, over HTTP, a failed model call), not
   a process kill; durable backends were not exercised.
-* **OpenCode is a coding-agent server, not a multi-agent framework.** It has
-  no shared memory for many sessions, so its row measures OpenCode's sessions,
-  agents, MCP tools and rules file with the team's notes kept by application
-  code, the same "newest notes" rule as the other flat mechanisms. Its system
-  prompt (environment, model) and the HTTP and MCP round trips are in its
-  context tokens and wall time.
+* **OpenCode and DeepSeek Harness are coding-agent runtimes, not multi-agent
+  frameworks.** They have no shared memory for many sessions, so their rows
+  measure their sessions, MCP tools and rules file with the team's notes kept by application
+  code, the same "newest notes" rule as the other flat mechanisms. Their system
+  prompts and the HTTP and MCP round trips are in their context tokens and wall
+  time.
 * **Same embedder for vector search.** LangGraph's and CrewAI's vector search
   use Engram's hashing embedder (no embedding model runs offline here). A
   semantic embedder could rank differently, in either direction; ids like
@@ -408,7 +415,6 @@ What the numbers mean:
   This may be specific to a custom `BaseLLM`; we could not test a stock CrewAI
   LLM offline. CrewAI is counted as losing those findings.
 * **One run.** Every row of the tables comes from the same run, in one
-  session on one machine (the previous results, whose Polis rows were
-  re-measured later than the others, are in `bench/results/goal/previous/`).
+  session on one machine (earlier results are in `bench/results/goal/previous/`).
 * **Token estimate.** 4 characters a token for every framework, not a model
   tokenizer.

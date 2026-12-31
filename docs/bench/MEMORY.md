@@ -443,9 +443,8 @@ retrieved memories through learned embeddings. These numbers are retrieval
 recall with **no LLM and no learned embeddings**: Engram's vectors come from
 its `HashingEmbedder` (feature hashing of words, bigrams and character
 3-grams, no model; the query side IDF-weighted), so we compare it like with
-like against lexical baselines. A learned embedder plugs in through `CallableEmbedder`; it was not
-used because embedding models are downloaded from a hub this machine cannot
-reach.
+like against lexical baselines. A learned embedder plugs in through `CallableEmbedder`; none was
+used.
 
 ![recall at k](locomo_recall_at_k.png)
 
@@ -809,8 +808,8 @@ index, so there is no snapshot: the worst case for `Engram.open`.
   prompts. Neither says how well a given LLM would use the context.
 * **Hashing embedder only.** Every Engram number uses its model-free
   `HashingEmbedder`. Learned embeddings might raise the vector-only and
-  fused numbers on LoCoMo; we could not measure that here (the model hub is
-  unreachable from this machine), so we make no claim about it.
+  fused numbers on LoCoMo; we did not measure that, so we make no claim about
+  it.
 * **Four retrieval weights were tuned on LoCoMo** (three conversations);
   the held-out seven are reported separately above, and the all-10 numbers
   include the tune split.

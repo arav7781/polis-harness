@@ -1,11 +1,17 @@
 """Print the markdown tables of docs/bench/MEMORY.md from bench/results/memory/*.json.
 
-    python -m bench.memory.tables
+    python -m bench.memory.tables            # print them
+    python -m bench.memory.tables --write    # put them into the page, each over the table with the same header row
 """
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 from .common import read_json
+
+PAGE = Path(__file__).resolve().parents[2] / "docs" / "bench" / "MEMORY.md"
 
 LOCOMO_ORDER = ("engram", "engram_prev", "engram_no_entities", "engram_lexical", "engram_vector", "bm25", "recency",
                 "random")
@@ -194,12 +200,57 @@ def micro(r: dict) -> list[str]:
     return out
 
 
+def blocks(lines: list[str]) -> list[list[str]]:
+    """The markdown tables in ``lines``, each as its own list of rows."""
+    out, cur = [], []
+    for ln in [*lines, ""]:
+        if ln.startswith("|"):
+            cur.append(ln)
+        elif cur:
+            out.append(cur)
+            cur = []
+    return out
+
+
+def write(tables: list[list[str]], page: Path = PAGE) -> tuple[int, list[str]]:
+    """Replace each table of the page's results sections that has the same header row; return what had no match.
+
+    Only tables after "## 1." are touched: the rounds above it are history."""
+    new = {t[0]: t for t in tables}
+    head, sep, body = page.read_text(encoding="utf-8").partition("\n## 1. ")
+    lines, out, used, i = (sep + body).split("\n"), [], set(), 0
+    while i < len(lines):
+        if lines[i].startswith("|"):
+            j = i
+            while j < len(lines) and lines[j].startswith("|"):
+                j += 1
+            t = new.get(lines[i])
+            out += t if t else lines[i:j]
+            if t:
+                used.add(lines[i])
+            i = j
+        else:
+            out.append(lines[i])
+            i += 1
+    page.write_text(head + "\n".join(out), encoding="utf-8")
+    return len(used), [h for h in new if h not in used]
+
+
 def main() -> None:
+    tables = []
     for name, fn in (("locomo.json", locomo), ("swarm.json", swarm), ("micro.json", micro)):
         r = read_json(name)
         if r is not None:
-            print(f"\n### {name}\n")
-            print("\n".join(fn(r)))
+            out = fn(r)
+            tables += blocks(out)
+            if "--write" not in sys.argv:
+                print(f"\n### {name}\n")
+                print("\n".join(out))
+    if "--write" in sys.argv:
+        n, missing = write(tables)
+        print(f"{n} tables written")
+        for h in missing:
+            print("no table with this header in the page:", h)
 
 
 if __name__ == "__main__":

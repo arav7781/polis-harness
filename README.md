@@ -1,13 +1,18 @@
-<p align="center"><img src="docs/assets/mascot-banner.png" alt="Polis, with Glaux the owl" width="560"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/polis-swarm.png">
+    <img src="docs/assets/polis-swarm.gif" alt="Pixels drift as separate groups of agents, then come together as Glaux, the Polis owl" width="640">
+  </picture>
+</p>
 
 # Polis
 
 A **plugin-first agent harness** in the spirit of
 [DeepSeek Harness (dsh)](https://github.com/deepseek-ai/deepseek-harness),
-with one thing no other harness has built in: a **crash-safe coordination
-layer**, so tens, hundreds and eventually thousands of agents can work on one
-business problem **without losing or corrupting work**, and remember across
-crashes, restarts and months of data.
+built around a **crash-safe coordination layer**: many agents work on one
+business problem, a crashed or frozen agent's task moves to another one, late
+writes from the old one are refused, and what the team learned stays available
+across crashes and restarts.
 
 * **Everything is a plugin.** The agent loop, model adapter, tool pipeline,
   session log, subagents, approvals and the coordination core are plugins on
@@ -23,9 +28,10 @@ crashes, restarts and months of data.
 * **Engram, memory for thousands of agents.** An append-only, content-addressed
   memory log (no SQLite) with scopes from agent to org, cited summaries at each
   level, budgeted recall, compare-and-set and merging keys, fencing, signed
-  provenance, trust from verified outcomes and crash-handoff capsules. In a
-  test with 5,000 scripted agents, every question agent had every fact it needed
-  in its prompt, with no stale or wrong values. See [docs/ENGRAM.md](docs/ENGRAM.md)
+  provenance, trust from verified outcomes and crash-handoff capsules. Its index has a compiled Rust core that gives the
+  same results as the Python one, faster. In a test we wrote, with 5,000
+  scripted agents, every question agent had every fact it needed in its prompt,
+  with no stale or wrong values. See [docs/ENGRAM.md](docs/ENGRAM.md)
   and [docs/ENGRAM_BENCH.md](docs/ENGRAM_BENCH.md).
 * **Polis Studio, no code needed.** A Next.js web app (`studio/`) and an HTTP
   API where people connect their own models from 22 providers, draw agent
@@ -51,7 +57,7 @@ Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the harness) and
 
 ```bash
 pip install cryptography pytest        # or: pip install -e '.[dev]'
-pytest                                 # 1,247 tests, about 3 min, no network, no paid calls
+pytest                                 # TESTS_N tests, about TESTS_MIN min, no network, no paid calls
 
 python -m polis.fanout_demo --children 25          # one agent, 25 subagents at once
 python -m polis.swarm_demo --workers 30 --suppliers 60 --months 2   # 30-agent GST swarm
@@ -75,99 +81,124 @@ python -m polis --patch llm=polis.plugins.llm_anthropic run "..."               
 
 ## Benchmarks
 
-Every number here comes from a run in this repo, with raw JSON in
-`bench/results/` and the method in `docs/bench/`. These runs measure **the
-harness**: every framework gets the same deterministic scripted model, so no
-model API is called. Results with real models are not in yet: the official
-runners for LoCoMo question answering and tau-bench are built and tested
-offline ([docs/bench/OFFICIAL.md](docs/bench/OFFICIAL.md),
-[docs/bench/CLAUDE_RUNS.md](docs/bench/CLAUDE_RUNS.md)) and need your own API
-key to run.
+Three kinds of numbers, kept apart:
 
-Machine: one 4-vCPU Xeon at 2.1 GHz, 15.7 GB RAM, Python 3.13, one process.
-Frameworks: LangGraph 1.3.6, AutoGen AgentChat 0.7.5, CrewAI 1.15.56, OpenAI
-Agents SDK 0.20.0 ([bench/harnesses/requirements.txt](bench/harnesses/requirements.txt)).
+1. **A real small model on every harness** (Qwen2.5-1.5B, on this machine's CPU).
+2. **Public benchmarks** with their official data and scoring, and the same small model.
+3. **Harness benchmarks** with a scripted model, which measure only the harness.
 
-### Can the team get its goal done?
+The harness and small-model benchmarks were designed by Polis's own authors,
+around the problem Polis is built for: facts spread over many agents, corrected
+and disputed. Read them with that in mind. The tables below are written from the
+raw results in `bench/results/` by `python -m bench.readme`, and a test fails if
+they differ.
 
-Writer agents discover facts (some later corrected, some wrong and rejected by
-a checker); question agents must answer from what the harness puts in their
-context, under a 1,500-token budget. Same scripted policy everywhere; mean of
-3 seeds. [Method and every table](docs/bench/GOAL.md).
+<!-- machine:start -->
+<!-- machine:end -->
 
-<p align="center"><img src="docs/bench/goal_accuracy.png" alt="Answer accuracy with 1,000 writer agents: Polis 1.00, LangGraph 0.49, AutoGen 0.27, OpenAI Agents SDK 0.27, plain asyncio 0.27, CrewAI 0.06" width="720"></p>
+### A real small model on every harness
 
-| 1,000 writer agents | accuracy | goal completed | stale values in context | wrong values in context |
-|---|---|---|---|---|
-| **Polis** | **1.000** | **1.000** | **0** | **0** |
-| LangGraph | 0.490 | 0.003 | 0 | 0 |
-| AutoGen | 0.274 | 0 | 0.074 | 0 |
-| OpenAI Agents SDK | 0.271 | 0 | 0.071 | 0 |
-| Plain asyncio | 0.273 | 0 | 0.071 | 0 |
-| CrewAI | 0.063 | 0 | 0.052 | 0 |
+Writer agents each find a fact with a tool and share it; question agents answer
+from what their harness puts in front of them. The model makes every tool call
+and writes every answer. [Method, all tables, what went wrong](docs/bench/SLM.md).
 
-At 50 and 200 writers LangGraph, AutoGen, the Agents SDK and plain asyncio
-also reach or come close to 1.0; the gap opens when the team's knowledge no
-longer fits one context window. Polis took two rounds of fixes to get here
-(round 1: 0.646 at 1,000 writers); both rounds are written up in GOAL.md.
-Polis's run took 39 s against LangGraph's 10.5 s and AutoGen's 3.6 s.
+<p align="center"><img src="docs/bench/slm_goal_accuracy.png" alt="Share of answers right with a real small model, per harness and team size" width="860"></p>
+
+<!-- slm:start -->
+<!-- slm:end -->
+
+**Polis's first score here was poor**: 0.39 at 20 writers, against 0.89 for
+LangGraph. Its memory lines were full of citations and its prompt full of
+instructions, which a small model reads badly. We changed how Polis presents
+memory while looking at this benchmark, so the last column repeats it in worlds
+nobody looked at while tuning, for every harness and for Polis as it was before.
+
+<!-- slm-readme-notes -->
+
+### Public benchmarks, same small model
+
+<p align="center"><img src="docs/bench/public_memoryagentbench.png" alt="MemoryAgentBench, conflict resolution, with a small model" width="860"></p>
+
+<!-- public:start -->
+<!-- public:end -->
+
+± is a 95% interval. These are samples under a 1.5B model, not comparable with
+any leaderboard or published score. [Samples, charts, and which popular
+benchmarks could not run here](docs/bench/PUBLIC.md).
+
+<!-- public-readme-notes -->
+
+### Can the team get its goal done? (scripted model)
+
+The same task with a script in the model's place, so that it scales to 1,000
+writers and only the harness counts; 1,500 tokens of memory per question, mean
+of 3 seeds. [Method and every table](docs/bench/GOAL.md).
+
+<p align="center"><img src="docs/bench/goal_accuracy.png" alt="Answer accuracy with 1,000 writer agents, per harness" width="720"></p>
+
+<!-- goal:start -->
+<!-- goal:end -->
+
+With 50 or 200 writers most harnesses reach or come close to 1.0; the gap opens
+when the team's knowledge no longer fits one context window. Polis took several
+rounds of fixes to get here (0.646 at 1,000 writers in the first), all written
+up in GOAL.md, and it is among the slower ones to run.
 
 ### Coordination under crashes and races
 
-| | Polis | LangGraph | AutoGen | CrewAI | Agents SDK |
-|---|---|---|---|---|---|
-| 1,000 agents updating one shared counter: lost updates | **0** (CRDT key) | 0 (reducer) | 0 (ListMemory) | no primitive | no primitive |
-| frozen worker wakes up after its task was reassigned: stale result accepted | **never** (fencing) | 3 of 3 | n/a | n/a | n/a |
-| 200-task job killed at 50%: tasks done twice after restart | **0.3** | 0 | 100 | 100 | 100 |
+<!-- coordination:start -->
+<!-- coordination:end -->
+
+"Own safe way" is Polis's counter key, LangGraph's reducer and AutoGen's
+append-only memory. In the others the application brings its own lock.
 
 <p align="center"><img src="docs/bench/crash_recovery.png" alt="Tasks done twice after a crash and restart" width="640"></p>
 
 ### Speed and scale
 
-Wall time for N agents running at once (2 model calls of 50 ms plus 1 tool
-call each). Polis keeps a durable session log, signed identities and shared
-memory on every step; LangGraph ran without a checkpointer here.
+Wall time for N agents running at once (2 model calls of 50 ms plus 1 tool call
+each). Polis keeps a durable session log, signed identities and shared memory on
+every step; LangGraph ran without a checkpointer here.
 
 <p align="center"><img src="docs/bench/scale_wall_time.png" alt="Wall time for N concurrent agents, log scale" width="720"></p>
 
-| seconds | N = 1,000 | N = 5,000 | N = 10,000 | peak RSS at 10,000 |
-|---|---|---|---|---|
-| Polis | 3.4 | 16.1 | 34.6 | 629 MB |
-| LangGraph | 3.8 | 27.4 | 60.0 | 710 MB |
-| AutoGen | 1.0 | 6.1 | 13.6 | 359 MB |
-| OpenAI Agents SDK | 2.8 | 24.0 | 51.3 | 630 MB |
-| CrewAI | 43.3 | 569 | over 10 min | |
+<!-- scale:start -->
+<!-- scale:end -->
 
-AutoGen is faster than Polis at every size and uses about half the memory.
-The Polis rows were re-measured after two optimisation rounds (it was 95.5 s
-at 10,000 agents before); the other rows are from an earlier, busier run of
-the same code. [Full tables, overhead per step and fan-out](docs/bench/HARNESSES.md).
+AutoGen is faster than Polis at every size and uses less memory.
+[Full tables, overhead per step and fan-out](docs/bench/HARNESSES.md).
 
-### Memory: LoCoMo and thousands of agents
+### The Rust core
 
-On LoCoMo (Maharana et al., ACL 2024), retrieval only (no model answers),
-Engram finds the evidence turn in its top 10 for 61.7% of questions on the 7
-held-out conversations, against 53.4% for BM25. Four fusion weights were
-tuned on the other 3 conversations. Published LoCoMo scores from memory
-products measure model answers with learned embeddings and are not comparable;
-Engram here uses a hashing embedder.
+Engram's search index runs in compiled Rust, called in-process from Python, much
+as PySpark hands its heavy work to the JVM (without a second process). It is
+optional: without it the Python index does the same work and returns exactly the
+same results, which the tests check.
+
+<!-- core:start -->
+<!-- core:end -->
+
+Building it takes a Rust toolchain: `pip install maturin`, then
+`maturin build --release -m rust/polis-core/Cargo.toml` and install the wheel.
+Without it everything works, slower ([docs/ENGRAM.md](docs/ENGRAM.md)).
+
+### Memory: LoCoMo retrieval and thousands of agents
+
+On LoCoMo (Maharana et al., ACL 2024), retrieval only, Engram finds LOCOMO_E% of the
+evidence in its top 10 on the 7 held-out conversations, against LOCOMO_B% for
+BM25. Four fusion weights were tuned on the other 3 conversations.
 
 <p align="center"><img src="docs/bench/locomo_recall_at_k.png" alt="LoCoMo evidence recall at k" width="640"></p>
 
-In the swarm experiment (`python -m polis.engram_swarm`), every question agent
-had every fact it needed in context, with no stale or wrong values, at 100,
-500, 1,000, 2,000 and 5,000 agents, and at 2,000 agents with budgets from 500
-to 3,000 tokens.
-Flat shared notes fell from 0.88 to 0.03 coverage as agents grew.
-[Engram benchmarks](docs/bench/MEMORY.md).
+In the swarm experiment (`python -m polis.engram_swarm`, scripted agents), every
+question agent had every fact it needed in context, with no stale or wrong
+values, from 100 to 5,000 agents. Newest-first shared notes fell from FLAT_A
+coverage at 100 agents to FLAT_B at 5,000. [Engram benchmarks](docs/bench/MEMORY.md).
 
 ### Testing
 
-1,247 tests (unit, property-based with Hypothesis, model-based state
-machines, chaos), 87% branch coverage. Chaos runs over 50 seeds: 429 kills,
-420 freezes and 531 restarts of worker processes, every task done exactly once
-and 0 stale writes accepted; 300 SIGKILLs of an Engram writer lost 0 of
-955,194 acknowledged records. The property tests found 7 real bugs, all fixed.
+TESTS_N tests (unit, property-based with Hypothesis, model-based state machines,
+chaos), COVERAGE% branch coverage. CHAOS_TEXT
 [docs/TESTING.md](docs/TESTING.md).
 
 ## Add Polis to what you already run
@@ -326,12 +357,11 @@ async with Polis(profile="headless") as p:
 
 ## Status and next steps
 
-* Real-model results: every model adapter is tested against local fake
-  servers only, and no paid call was made while building this. The official
-  benchmark runners and a Claude plan with cost estimates are ready
-  ([docs/bench/CLAUDE_RUNS.md](docs/bench/CLAUDE_RUNS.md)); a small open model
-  run is set up in [docs/bench/SLM.md](docs/bench/SLM.md) but couldn't download
-  weights in the build environment.
+* Results with large models: none yet. The runners for LoCoMo question
+  answering and tau-bench are built and tested offline, with a plan and cost
+  estimates ([docs/bench/OFFICIAL.md](docs/bench/OFFICIAL.md),
+  [docs/bench/CLAUDE_RUNS.md](docs/bench/CLAUDE_RUNS.md)); they need your own
+  API key. No paid call was made while building this.
 * Speed: AutoGen is still faster per agent and at scale. Everything runs in
   one Python process; spreading agents over processes (the board server
   already supports it) is the next step.
