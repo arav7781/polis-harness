@@ -883,7 +883,7 @@ class EngramService:
             # digests summarise what lies outside the reader's chain too, so their lines are
             # judged against every scope the reader may read, also when its search is chain-only
             judge = self.judge(self.actor(agent, ids))
-        hits = self._relevant(hits)
+        hits = self._relevant(hits, query)
         packed = self.assemble(hits, ds, budget, judge, use_trust=bool(self.opt(agent, "trust", True)),
                                plain=plain, answered=bool(ds) and self.answered(query, hits))
         self._remember_shown(agent, packed)
@@ -900,30 +900,55 @@ class EngramService:
         allow = getattr(getattr(agent, "spec", None), "tools", None)
         return allow is not None and not any(tool_allowed(t, allow) for t in CITING_TOOLS)
 
-    def _relevant(self, hits: list[Hit]) -> list[Hit]:
+    def _relevant(self, hits: list[Hit], query: str = "") -> list[Hit]:
         """The budget is a ceiling, not a target: hits far below the best one (``min_relevance``) matched
-        only common words. They cost tokens, and a small model reads them as part of the answer."""
+        only common words. They cost tokens, and a small model reads them as part of the answer.
+
+        "Far below the best" says nothing about a hit that is the only one to speak to something rare the
+        query names: a query naming eight things is eight lookups, and one whose other words happen to be
+        common scores low for that reason alone. So each rare term no strong hit covers keeps its best hit."""
         best = max((h.score for h in hits), default=0.0)
         floor = best * float(self.cfg.min_relevance or 0.0)
-        return [h for h in hits if h.score >= floor] if best > 0 else hits
+        if best <= 0 or floor <= 0:
+            return hits
+        keep = [h.score >= floor for h in hits]
+        if not all(keep):
+            open_terms = self._rare_terms(query)
+            for h, k in zip(hits, keep):
+                if k and open_terms:
+                    open_terms -= self._terms_of(h)
+            for i in sorted((i for i, k in enumerate(keep) if not k), key=lambda i: -hits[i].score):
+                if not open_terms:
+                    break
+                got = open_terms & self._terms_of(hits[i])
+                if got:
+                    keep[i] = True
+                    open_terms -= got
+        return [h for h, k in zip(hits, keep) if k]
 
-    def answered(self, query: str, hits: Sequence[Hit]) -> bool:
-        """Do the strong hits speak to every rare term of the query that memory knows at all? Then the
-        digests' general facts and events add nothing this query asked for (see :meth:`assemble`)."""
+    @staticmethod
+    def _terms_of(h: Hit) -> set:
+        return set(_tokenize(f"{h.record.key or ''} {content_text(h.record)}"))
+
+    def _rare_terms(self, query: str) -> set:
+        """The terms of ``query`` that memory knows but few records hold: what the query is specifically about."""
         index = self.engine.index
         df = getattr(index, "doc_freq", None)
-        best = max((h.score for h in hits), default=0.0)
-        if not callable(df) or best <= 0:
-            return False
+        if not callable(df) or not query:
+            return set()
         rare = max(2, len(index) // 8)
-        want = {t for t in _tokenize(self.focus(" ".join((query or "").split())[:4000]))
+        return {t for t in _tokenize(self.focus(" ".join(query.split())[:4000]))
                 if t not in _STOPWORDS and t not in _MORE_STOPWORDS and 0 < df(t) <= rare}
+
+    def answered(self, query: str, hits: Sequence[Hit]) -> bool:
+        """Does a hit speak to every rare term of the query that memory knows at all? Then the digests'
+        general facts and events add nothing this query asked for (see :meth:`assemble`)."""
+        want = self._rare_terms(query)
         if not want:
             return False
         have: set = set()
         for h in hits:
-            if h.score >= best * STRONG_SHARE * 0.5:
-                have.update(_tokenize(f"{h.record.key or ''} {content_text(h.record)}"))
+            have |= self._terms_of(h)
         return want <= have
 
     def assemble(self, hits: list[Hit], digests: Sequence[Record], budget: int,

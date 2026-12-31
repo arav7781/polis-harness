@@ -100,3 +100,22 @@ def test_prompt_sections_about_tools_only_reach_agents_that_have_them(tmp_path):
             for text in ("Workspace:", "fan_out"):
                 assert text in full and text not in bare, text
     run(go())
+
+
+def test_a_weak_hit_stays_when_it_is_the_only_one_about_something_the_query_names(tmp_path):
+    """A question naming several things is several lookups. The hit for one of them can score far below the
+    others (its other words are common); with room in the budget it must not be left out."""
+    from polis.engram.index import Hit
+
+    async def go():
+        async with harness(tmp_path) as h:
+            await _filled(h.ctx)
+            svc = h.ctx.engram
+            by = {r.key: r for r in (svc.engine.head("run:r1", f"supplier/sup{i}/status") for i in range(12))}
+            hit = lambda i, score: Hit(by[f"supplier/sup{i}/status"], score, {})  # noqa: E731
+            hits = [hit(3, 4.5), hit(4, 4.1), hit(5, 0.40), hit(6, 0.39), hit(7, 0.38)]
+            kept = svc._relevant(hits, "I need the status of sup3, sup4 and sup5")
+            assert [x.record.key for x in kept] == [f"supplier/sup{i}/status" for i in (3, 4, 5)]
+            assert svc.answered("I need the status of sup3, sup4 and sup5", kept)
+            assert len(svc._relevant(hits, "I need the status of sup3")) == 2        # the rest stay out
+    run(go())
