@@ -1,0 +1,408 @@
+{
+ "hold_s": 4.0,
+ "lease_s": 1.0,
+ "reps": 3,
+ "results": {
+  "polis": [
+   {
+    "system": "Polis",
+    "fencing": true,
+    "zombie": {
+     "agent": "wA",
+     "fence": 1,
+     "answer": "done Z: Z:0:ok:pid29147",
+     "memory_put_ok": false,
+     "memory_put_reason": "fenced",
+     "submit_ok": false,
+     "submit_reason": "fenced"
+    },
+    "fresh": {
+     "agent": "wB",
+     "fence": 2,
+     "answer": "done Z: Z:0:ok:pid29151",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "task_after_fresh": {
+     "state": "done",
+     "result_by": "wB",
+     "fence": 2
+    },
+    "task_final": {
+     "state": "done",
+     "result_by": "wB",
+     "result_fence": 2,
+     "fence": 2
+    },
+    "final_result": "done Z: Z:0:ok:pid29151",
+    "memory_final": {
+     "version": 1,
+     "writer": "wB",
+     "value": "\"done Z: Z:0:ok:pid29151\""
+    },
+    "stale_result_accepted": false,
+    "stale_memory_accepted": false,
+    "events": {
+     "stale_rejected": 6,
+     "claim": 2,
+     "reclaimed": 1,
+     "wake": 4,
+     "identity_created": 4,
+     "submit": 1
+    }
+   },
+   {
+    "system": "Polis",
+    "fencing": true,
+    "zombie": {
+     "agent": "wA",
+     "fence": 1,
+     "answer": "done Z: Z:0:ok:pid29164",
+     "memory_put_ok": false,
+     "memory_put_reason": "fenced",
+     "submit_ok": false,
+     "submit_reason": "fenced"
+    },
+    "fresh": {
+     "agent": "wB",
+     "fence": 2,
+     "answer": "done Z: Z:0:ok:pid29168",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "task_after_fresh": {
+     "state": "done",
+     "result_by": "wB",
+     "fence": 2
+    },
+    "task_final": {
+     "state": "done",
+     "result_by": "wB",
+     "result_fence": 2,
+     "fence": 2
+    },
+    "final_result": "done Z: Z:0:ok:pid29168",
+    "memory_final": {
+     "version": 1,
+     "writer": "wB",
+     "value": "\"done Z: Z:0:ok:pid29168\""
+    },
+    "stale_result_accepted": false,
+    "stale_memory_accepted": false,
+    "events": {
+     "stale_rejected": 6,
+     "claim": 2,
+     "reclaimed": 1,
+     "wake": 4,
+     "identity_created": 4,
+     "submit": 1
+    }
+   },
+   {
+    "system": "Polis",
+    "fencing": true,
+    "zombie": {
+     "agent": "wA",
+     "fence": 1,
+     "answer": "done Z: Z:0:ok:pid29181",
+     "memory_put_ok": false,
+     "memory_put_reason": "fenced",
+     "submit_ok": false,
+     "submit_reason": "fenced"
+    },
+    "fresh": {
+     "agent": "wB",
+     "fence": 2,
+     "answer": "done Z: Z:0:ok:pid29185",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "task_after_fresh": {
+     "state": "done",
+     "result_by": "wB",
+     "fence": 2
+    },
+    "task_final": {
+     "state": "done",
+     "result_by": "wB",
+     "result_fence": 2,
+     "fence": 2
+    },
+    "final_result": "done Z: Z:0:ok:pid29185",
+    "memory_final": {
+     "version": 1,
+     "writer": "wB",
+     "value": "\"done Z: Z:0:ok:pid29185\""
+    },
+    "stale_result_accepted": false,
+    "stale_memory_accepted": false,
+    "events": {
+     "stale_rejected": 6,
+     "claim": 2,
+     "reclaimed": 1,
+     "wake": 4,
+     "identity_created": 4,
+     "submit": 1
+    }
+   }
+  ],
+  "polis-nofence": [
+   {
+    "system": "Polis, fencing off (control)",
+    "fencing": false,
+    "zombie": {
+     "agent": "wA",
+     "fence": 1,
+     "answer": "done Z: Z:0:ok:pid29198",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "fresh": {
+     "agent": "wB",
+     "fence": 2,
+     "answer": "done Z: Z:0:ok:pid29202",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "task_after_fresh": {
+     "state": "done",
+     "result_by": "wB",
+     "fence": 2
+    },
+    "task_final": {
+     "state": "done",
+     "result_by": "wA",
+     "result_fence": 1,
+     "fence": 2
+    },
+    "final_result": "done Z: Z:0:ok:pid29198",
+    "memory_final": {
+     "version": 2,
+     "writer": "wA",
+     "value": "\"done Z: Z:0:ok:pid29198\""
+    },
+    "stale_result_accepted": true,
+    "stale_memory_accepted": true,
+    "events": {
+     "stale_rejected": 4,
+     "claim": 2,
+     "reclaimed": 1,
+     "stale_accepted": 1,
+     "wake": 4,
+     "identity_created": 4,
+     "submit": 2
+    }
+   },
+   {
+    "system": "Polis, fencing off (control)",
+    "fencing": false,
+    "zombie": {
+     "agent": "wA",
+     "fence": 1,
+     "answer": "done Z: Z:0:ok:pid29215",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "fresh": {
+     "agent": "wB",
+     "fence": 2,
+     "answer": "done Z: Z:0:ok:pid29219",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "task_after_fresh": {
+     "state": "done",
+     "result_by": "wB",
+     "fence": 2
+    },
+    "task_final": {
+     "state": "done",
+     "result_by": "wA",
+     "result_fence": 1,
+     "fence": 2
+    },
+    "final_result": "done Z: Z:0:ok:pid29215",
+    "memory_final": {
+     "version": 2,
+     "writer": "wA",
+     "value": "\"done Z: Z:0:ok:pid29215\""
+    },
+    "stale_result_accepted": true,
+    "stale_memory_accepted": true,
+    "events": {
+     "stale_rejected": 4,
+     "claim": 2,
+     "reclaimed": 1,
+     "stale_accepted": 1,
+     "wake": 4,
+     "identity_created": 4,
+     "submit": 2
+    }
+   },
+   {
+    "system": "Polis, fencing off (control)",
+    "fencing": false,
+    "zombie": {
+     "agent": "wA",
+     "fence": 1,
+     "answer": "done Z: Z:0:ok:pid29232",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "fresh": {
+     "agent": "wB",
+     "fence": 2,
+     "answer": "done Z: Z:0:ok:pid29236",
+     "memory_put_ok": true,
+     "memory_put_reason": null,
+     "submit_ok": true,
+     "submit_reason": null
+    },
+    "task_after_fresh": {
+     "state": "done",
+     "result_by": "wB",
+     "fence": 2
+    },
+    "task_final": {
+     "state": "done",
+     "result_by": "wA",
+     "result_fence": 1,
+     "fence": 2
+    },
+    "final_result": "done Z: Z:0:ok:pid29232",
+    "memory_final": {
+     "version": 2,
+     "writer": "wA",
+     "value": "\"done Z: Z:0:ok:pid29232\""
+    },
+    "stale_result_accepted": true,
+    "stale_memory_accepted": true,
+    "events": {
+     "stale_rejected": 4,
+     "claim": 2,
+     "reclaimed": 1,
+     "stale_accepted": 1,
+     "wake": 4,
+     "identity_created": 4,
+     "submit": 2
+    }
+   }
+  ],
+  "langgraph": [
+   {
+    "system": "LangGraph",
+    "zombie": {
+     "answer": "done Z: Z:0:ok:pid24324",
+     "how": "started",
+     "write_error": null
+    },
+    "fresh": {
+     "answer": "done Z: Z:0:ok:pid24326",
+     "how": "resumed",
+     "write_error": null
+    },
+    "final_answer": "done Z: Z:0:ok:pid24324",
+    "final_checkpoints_in_history": 2,
+    "checkpoints": 7,
+    "stale_result_accepted": true,
+    "zombie_write_refused": false
+   },
+   {
+    "system": "LangGraph",
+    "zombie": {
+     "answer": "done Z: Z:0:ok:pid24330",
+     "how": "started",
+     "write_error": null
+    },
+    "fresh": {
+     "answer": "done Z: Z:0:ok:pid24332",
+     "how": "resumed",
+     "write_error": null
+    },
+    "final_answer": "done Z: Z:0:ok:pid24330",
+    "final_checkpoints_in_history": 2,
+    "checkpoints": 7,
+    "stale_result_accepted": true,
+    "zombie_write_refused": false
+   },
+   {
+    "system": "LangGraph",
+    "zombie": {
+     "answer": "done Z: Z:0:ok:pid24336",
+     "how": "started",
+     "write_error": null
+    },
+    "fresh": {
+     "answer": "done Z: Z:0:ok:pid24338",
+     "how": "resumed",
+     "write_error": null
+    },
+    "final_answer": "done Z: Z:0:ok:pid24336",
+    "final_checkpoints_in_history": 2,
+    "checkpoints": 7,
+    "stale_result_accepted": true,
+    "zombie_write_refused": false
+   }
+  ],
+  "plain": [
+   {
+    "system": "Plain asyncio",
+    "zombie": {
+     "answer": "done Z: Z:0:ok:pid24342"
+    },
+    "fresh": {
+     "answer": "done Z: Z:0:ok:pid24343"
+    },
+    "final_answer": "done Z: Z:0:ok:pid24342",
+    "stale_result_accepted": true
+   },
+   {
+    "system": "Plain asyncio",
+    "zombie": {
+     "answer": "done Z: Z:0:ok:pid24344"
+    },
+    "fresh": {
+     "answer": "done Z: Z:0:ok:pid24345"
+    },
+    "final_answer": "done Z: Z:0:ok:pid24344",
+    "stale_result_accepted": true
+   },
+   {
+    "system": "Plain asyncio",
+    "zombie": {
+     "answer": "done Z: Z:0:ok:pid24346"
+    },
+    "fresh": {
+     "answer": "done Z: Z:0:ok:pid24347"
+    },
+    "final_answer": "done Z: Z:0:ok:pid24346",
+    "stale_result_accepted": true
+   }
+  ]
+ },
+ "not_applicable": {
+  "AutoGen": "no shared task ownership or durable task store; an app behaves like the plain baseline",
+  "CrewAI": "no shared task ownership across processes; an app behaves like the plain baseline",
+  "OpenAI Agents SDK": "no shared task ownership or durable task store; an app behaves like the plain baseline"
+ },
+ "rerun": {
+  "polis": "2026-12-30 20:16:49 UTC",
+  "polis-nofence": "2026-12-30 20:16:49 UTC"
+ }
+}

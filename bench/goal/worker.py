@@ -31,7 +31,8 @@ from .world import BUDGET, Killed, make_world, score, tokens
 
 FRAMEWORKS = {"polis": "fw_polis", "polis-noresults": "fw_polis:NoResultsAdapter",
               "polis-nodigests": "fw_polis:NoDigestsAdapter", "langgraph": "fw_langgraph", "autogen": "fw_autogen", "crewai": "fw_crewai",
-              "agents": "fw_agents", "plain": "fw_plain"}
+              "agents": "fw_agents", "plain": "fw_plain", "polis-http": "fw_polis:HttpAdapter",
+              "opencode": "fw_opencode"}
 CONCURRENCY = 64
 
 
@@ -182,7 +183,8 @@ def main(argv=None) -> int:
         res = {"error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-3000:]}
         ok = False
     mod = importlib.import_module(f"bench.goal.{FRAMEWORKS[a.framework].partition(':')[0]}")
-    name = mod.NAME + {"polis-noresults": " (no result records)", "polis-nodigests": " (no digests)"}.get(
+    name = mod.NAME + {"polis-noresults": " (no result records)", "polis-nodigests": " (no digests)",
+                       "polis-http": " (HTTP)"}.get(
         a.framework, "")
     res.update({"framework": name, "fw": a.framework, "ok": ok, "net_attempts": list(NET_ATTEMPTS),
                 "elapsed_s": round(time.time() - t0, 2), "pid": os.getpid()})

@@ -320,7 +320,9 @@ def run(quick: bool, frameworks=None) -> dict:
     out["not_applicable"] = {
         "AutoGen": "no shared task ownership or durable task store; an app behaves like the plain baseline",
         "CrewAI": "no shared task ownership across processes; an app behaves like the plain baseline",
-        "OpenAI Agents SDK": "no shared task ownership or durable task store; an app behaves like the plain baseline"}
+        "OpenAI Agents SDK": "no shared task ownership or durable task store; an app behaves like the plain baseline",
+        "OpenCode": "no task ownership across workers (one server owns its sessions; two clients prompting the "
+                    "same session are not fenced); an app behaves like the plain baseline"}
     save_merged("zombie", out, frameworks)
     return out
 

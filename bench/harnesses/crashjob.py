@@ -23,6 +23,10 @@ framework offers:
   (lg_filesaver.FileLogSaver), one thread per task. On start each thread is
   inspected: finished -> skipped, interrupted -> resumed with
   ``ainvoke(None, config)``, never started -> started.
+* opencode: OpenCode's own session storage (on disk under D/opencode); on start
+  the application inspects each task's session (see ``opencode_job``): finished
+  -> skipped, tool result logged but no answer -> continued in the same session,
+  otherwise started again.
 * autogen, agents, crewai, plain: no built-in durable task execution, so a
   restart runs the whole job again.
 """
@@ -180,6 +184,61 @@ async def langgraph_job(d: str, tasks: list[str], conc: int, latency: float) -> 
     return {"results": results, "info": counts}
 
 
+# -- OpenCode --------------------------------------------------------------------------------
+
+async def opencode_job(d: str, tasks: list[str], conc: int, latency: float) -> dict:
+    """OpenCode keeps every session (messages, tool calls and results) in its own
+    storage on disk (here under D/opencode). It has no notion of a job, so, as for
+    LangGraph, the application decides what to do with each task's session on
+    start: a session whose last assistant message finished with text -> done,
+    skipped; one whose ``work`` call completed but has no final answer ->
+    continued in the same session with a new prompt (the model sees the logged
+    tool result and does not call the tool again); anything else (no session, or a
+    tool call that never completed) -> the task starts again in a new session."""
+    from .fw_opencode import Adapter
+    a = Adapter()
+    await a.start(latency, root=os.path.join(d, "opencode"))
+    by_title: dict = {}
+    for s in await a.oc.request("list"):
+        by_title.setdefault(s["title"], []).append(s["id"])
+    counts = {"skipped_done": 0, "continued": 0, "started": 0, "restarted_incomplete_tool": 0}
+    sem = asyncio.Semaphore(conc)
+    final: dict = {}
+
+    def finished(msgs) -> str | None:
+        last = msgs[-1] if msgs else None
+        if last and last["role"] == "assistant" and last.get("finish") == "stop" and not last.get("error") \
+                and last.get("text"):
+            return last["text"]
+        return None
+
+    async def one(t: str):
+        title = f"task {t}"
+        async with sem:
+            for sid in by_title.get(title, []):
+                msgs = await a.oc.request("messages", sessionID=sid)
+                txt = finished(msgs)
+                if txt is not None:
+                    counts["skipped_done"] += 1
+                    final[t] = txt
+                    return
+                tool_done = any(x.get("status") == "completed" for m in msgs for x in m.get("tools") or [])
+                if tool_done:
+                    counts["continued"] += 1
+                    r = await a.oc.request("continue", sessionID=sid, agent="bench", text="Continue the task.")
+                    final[t] = r["text"]
+                    return
+                counts["restarted_incomplete_tool"] += 1
+            counts["started"] += 1
+            r = await a.oc.request("run", title=title, agent="bench", text=prompt_for(t))
+            final[t] = r["text"]
+
+    _log(d, ev="start", fw="opencode", sessions_found=sum(len(v) for v in by_title.values()))
+    await asyncio.gather(*(one(t) for t in tasks))
+    await a.stop()
+    return {"results": final, "info": {**counts, "network": a.network}}
+
+
 # -- no built-in recovery ----------------------------------------------------------------
 
 async def rerun_job(fw: str, d: str, tasks: list[str], conc: int, latency: float) -> dict:
@@ -217,6 +276,8 @@ def main(argv=None) -> int:
         out = asyncio.run(polis_job(a.dir, tasks, a.conc, a.latency))
     elif a.framework == "langgraph":
         out = asyncio.run(langgraph_job(a.dir, tasks, a.conc, a.latency))
+    elif a.framework == "opencode":
+        out = asyncio.run(opencode_job(a.dir, tasks, a.conc, a.latency))
     else:
         out = asyncio.run(rerun_job(a.framework, a.dir, tasks, a.conc, a.latency))
     out["info"]["seconds"] = time.time() - t0

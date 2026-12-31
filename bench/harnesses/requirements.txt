@@ -17,3 +17,14 @@ openai-agents==0.20.0
 openai==2.54.0
 matplotlib==3.11.2
 psutil==7.2.2
+# The local scripted model + MCP stub (http_stub.py) for harnesses that reach their
+# model over HTTP; already in this virtualenv as dependencies of the packages above.
+starlette==1.11.2
+uvicorn==0.58.0
+httpx==0.28.1
+# OpenCode is not a Python package: @opencode-ai/sdk 1.19.6 and opencode-ai 1.19.6
+# (npm) are pinned in bench/harnesses/opencode/package.json and its lockfile, and
+# installed with `npm ci` in /home/claude/opencodeenv (Node 22).
+# DeepSeek Harness: not installed. The PyPI package `deepseek-harness` is not the
+# official project (see docs/bench/HARNESSES.md); the official one is the npm package
+# @deepseek-ai/dsh, which needs Node >= 24.22.3.

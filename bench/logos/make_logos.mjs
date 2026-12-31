@@ -1,7 +1,9 @@
 // Rasterize the framework logos used in the benchmark charts to 128 px PNGs
 // with a transparent background.
 //
-//   cd /tmp/shot && node /home/claude/polis-harness/bench/logos/make_logos.mjs
+//   cd /tmp/shot && node /home/claude/polis-harness/bench/logos/make_logos.mjs [name ...]
+//
+// With names (e.g. `opencode`), only those logos are written.
 //
 // Needs a Node folder with puppeteer-core and @sparticuz/chromium installed
 // (run it from that folder so the imports resolve). Sources: the MIT-licensed
@@ -14,7 +16,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+// LOGO_DIR: this folder, when the script runs as a copy inside the Node folder (ES
+// modules resolve imports from the script's own location, not the working directory):
+//   cp make_logos.mjs /tmp/shot/ && cd /tmp/shot && LOGO_DIR=<repo>/bench/logos node make_logos.mjs opencode
+const here = process.env.LOGO_DIR || path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
 const icons = path.join(repo, "studio", "node_modules", "@lobehub", "icons-static-svg", "icons");
 const SIZE = 128;
@@ -23,13 +28,16 @@ const LOGOS = {
   autogen: "microsoft-color.svg",   // AutoGen is a Microsoft project
   crewai: "crewai-color.svg",
   agents: "openai.svg",             // OpenAI Agents SDK
+  opencode: "opencode.svg",         // OpenCode
 };
+const only = process.argv.slice(2);
 
 const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args,
                                          headless: true });
 const page = await browser.newPage();
 await page.setViewport({ width: SIZE, height: SIZE, deviceScaleFactor: 1 });
 for (const [name, file] of Object.entries(LOGOS)) {
+  if (only.length && !only.includes(name)) continue;
   let svg = readFileSync(path.join(icons, file), "utf8");
   svg = svg.replace(/height="1em"/, `height="${SIZE}"`).replace(/width="1em"/, `width="${SIZE}"`);
   // monochrome icons use currentColor: draw them in near-black

@@ -20,10 +20,18 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 RESULTS = REPO / "bench" / "results" / "harnesses"
 OUT = REPO / "docs" / "bench"
-NAMES = {"polis": "Polis", "polis-core": "Polis (core bundle)", "langgraph": "LangGraph", "autogen": "AutoGen",
-         "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio"}
-COLOR_OF = {"polis-core": "polis"}            # the core-only row shares Polis's colour
-ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]
+NAMES = {"polis": "Polis", "polis-core": "Polis (core bundle)", "polis-http": "Polis (HTTP)", "langgraph": "LangGraph",
+         "autogen": "AutoGen", "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio",
+         "opencode": "OpenCode"}
+#: Polis's variants share Polis's colour (bars) and are dashed (lines)
+COLOR_OF = {"polis-core": "polis", "polis-http": "polis"}
+ORDER = ["polis", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]
+ps.check_distinct([NAMES[COLOR_OF.get(f, f)] for f in ORDER])
+
+
+def _line(ax, fw, xs, ys):
+    ps.line(ax, xs, ys, NAMES[fw], label_end=False, color_of=NAMES[COLOR_OF.get(fw, fw)],
+            **({"linestyle": "--"} if fw in COLOR_OF else {}))
 #: each system's logo next to its name (bench/logos, see its NOTICE.md); set False for plain labels
 LOGOS = True
 
@@ -65,7 +73,7 @@ def scale_charts() -> list[str]:
                 continue
             xs = [r["n"] for r in rows]
             ys = [r[metric] for r in rows]
-            ps.line(ax, xs, ys, NAMES[fw], label_end=False)
+            _line(ax, fw, xs, ys)
             stop = next((r for r in d["results"].get(fw, []) if not r.get("ok") and r.get("stopped")), None)
             if stop:   # say where a framework hit the 10 min / 12 GB limit
                 ax.annotate(f"N={stop['n']:,}: {stop['stopped']}", (xs[-1], ys[-1]), xytext=(6, 0),
@@ -76,8 +84,11 @@ def scale_charts() -> list[str]:
         ax.set_ylabel(ylab)
         ax.set_title(title)
         (ps.logo_legend(ax, loc="upper left") if LOGOS else ax.legend(loc="upper left"))
-        ps.save(fig, str(OUT / fname), note(f"Each agent: 2 model calls (50 ms each) + 1 tool call; all N "
-                                            f"started at once in one process."))
+        ps.save(fig, str(OUT / fname), note("Each agent: 2 model calls (50 ms each) + 1 tool call; all N "
+                                            "started at once. Solid: model in process. Dashed Polis (HTTP) and "
+                                            "OpenCode: the same scripted model behind a local HTTP stub. "
+                                            + ("OpenCode's memory is its server process plus the SDK driver."
+                                               if metric == "peak_rss_mb" else "")))
         made.append(fname)
     return made
 
@@ -86,8 +97,8 @@ def overhead_chart() -> list[str]:
     d = load("overhead")
     if not d:
         return []
-    fws = [fw for fw in ["polis", "polis-core", "langgraph", "autogen", "crewai", "agents", "plain"]
-           if d["results"].get(fw, {}).get("ok")]
+    fws = [fw for fw in ["polis", "polis-core", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode",
+                         "plain"] if d["results"].get(fw, {}).get("ok")]
     fig, (a1, a2) = _multi(2, 11.0, 4.6)
     labels = [NAMES[f] for f in fws]
     systems = [NAMES[COLOR_OF.get(f, f)] for f in fws]
@@ -103,7 +114,9 @@ def overhead_chart() -> list[str]:
     a2.set_xlabel("ms per extra model call + tool call")
     a2.set_yticklabels([])
     ps.save(fig, str(OUT / "overhead.png"), note(f"0 ms model latency, {d['runs']} sequential runs after 10 "
-                                                 "warm-up runs; extra step = (10-tool run - 1-tool run) / 9."))
+                                                 "warm-up runs; extra step = (10-tool run - 1-tool run) / 9. "
+                                                 "Polis (HTTP) and OpenCode: every model call over HTTP to a local "
+                                                 "stub (OpenCode's tool calls too, over MCP)."))
     return ["overhead.png"]
 
 
@@ -115,7 +128,7 @@ def fanout_chart() -> list[str]:
     for fw in ORDER:
         rows = [r for r in d["results"].get(fw, []) if r.get("ok")]
         if rows:
-            ps.line(ax, [r["k"] for r in rows], [r["wall_s"] for r in rows], NAMES[fw], label_end=False)
+            _line(ax, fw, [r["k"] for r in rows], [r["wall_s"] for r in rows])
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("sub-agents K (log scale)")
@@ -133,12 +146,14 @@ def lost_updates_chart() -> list[str]:
         return []
     n = max(d["sizes"])
     best_mode = {"polis": "crdt", "langgraph": "reducer", "autogen": "memory", "crewai": "lock", "agents": "lock",
-                 "plain": "lock"}
+                 "plain": "lock", "opencode": "lock"}
     fig, (a1, a2) = _multi(2, 11.0, 4.6)
     for ax, kind, title in ((a1, "naive", f"Naive read-modify-write, N = {n:,}"),
                             (a2, "best", f"Best primitive, N = {n:,}")):
         labels, vals, systems, notes = [], [], [], []
         for fw in ORDER:
+            if fw not in best_mode:
+                continue
             mode = "naive" if kind == "naive" else best_mode[fw]
             row = next((r for r in d["results"].get(fw, []) if r.get("mode") == mode and r.get("n") == n), None)
             if row is None or not row.get("ok"):
@@ -157,7 +172,8 @@ def lost_updates_chart() -> list[str]:
             ax.set_yticklabels([])
     ps.save(fig, str(OUT / "lost_updates.png"),
             note("10 ms model latency, all N agents start at once. Naive: read tool, model turn, write tool. "
-                 "Best: Polis Engram CRDT, LangGraph reducers, AutoGen ListMemory, others an app lock."))
+                 "Best: Polis Engram CRDT, LangGraph reducers, AutoGen ListMemory, others (CrewAI, Agents SDK, "
+                 "OpenCode, plain) a lock in application code."))
     return ["lost_updates.png"]
 
 

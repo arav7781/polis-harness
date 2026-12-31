@@ -52,6 +52,9 @@ class Adapter(Base):
     #: ``spec.meta["engram.digests"]=False`` for question agents: no context-pyramid digests in their budget
     no_results = False
     no_digests = False
+    #: "Polis (HTTP)": the same harness with its OpenAI-compatible model adapter
+    #: (``polis.plugins.llm_openai``) against the scripted stub in this worker, as OpenCode
+    http = False
 
     async def start(self, world, latency: float, workdir: str) -> None:
         from polis.kernel import Tool
@@ -67,6 +70,15 @@ class Adapter(Base):
                     {"id": "lex", "disable": True}, {"id": "gst", "disable": True},
                     {"id": "telemetry", "disable": True}]]
         settings = {"guard": {"max_concurrent_requests": 512}}
+        if self.http:
+            from bench.harnesses.http_stub import Stub
+
+            from .http import goal_policy
+            self.stub = Stub(goal_policy(self))
+            port = await self.stub.start()
+            patches.append([{"id": "llm", "use": "polis.plugins.llm_openai",
+                             "config": {"base_url": f"http://127.0.0.1:{port}/v1", "model": "scripted",
+                                        "require_key": False, "max_concurrency": 512, "timeout": 600}}])
         self.p = Polis(profile="test", workspace=self.ws, settings=settings, patches=patches, yes=True)
         await self.p.start()
         ctx = self.ctx = self.p.ctx
@@ -86,8 +98,9 @@ class Adapter(Base):
             return {"tool": name, "args": args}
 
         self._systems: dict = {}
-        ctx.llm.register("goal-writer", policy)
-        ctx.llm.register("goal-analyst", policy)
+        if not self.http:
+            ctx.llm.register("goal-writer", policy)
+            ctx.llm.register("goal-analyst", policy)
         ctx.tools.register(Tool("observe", "Read the field report of a task (it can be read once).",
                                 {"type": "object", "properties": {"task": {"type": "string"}}, "required": ["task"]},
                                 lambda a, inv: adapter.observe(a["task"])))
@@ -166,6 +179,8 @@ class Adapter(Base):
         if res.status != "completed":
             raise RuntimeError(f"analyst ended {res.status}: {res.error}")
         system = self._systems.pop(agent.id, "")
+        if self.http:                       # the stub saw the system prompt as the first message
+            system = self.seen.get(q.id, {}).get("input", "")
         i = system.find(HEADER)
         memory = ""
         if i >= 0:
@@ -175,6 +190,8 @@ class Adapter(Base):
 
     async def stop(self) -> None:
         await self.p.close()
+        if self.http:
+            await self.stub.stop()
 
     def notes(self) -> dict:
         return {"ablation": {"record_results": not self.no_results, "digests": not self.no_digests},
@@ -182,6 +199,8 @@ class Adapter(Base):
                           "remember tool (keyed, compare-and-set)",
                 "verdict": "engram.on_verdict (what the board's verifier triggers): trust + dispute collapse",
                 "crash_recovery": "ctx.agents.resume(session_id) + run(None)",
+                "model": ("llm_openai over HTTP to the scripted stub (killed call answered with HTTP 400)"
+                          if self.http else "llm_scripted policy in process"),
                 "settle": getattr(self, "settled", None), "engram_report": _brief(self.eng)}
 
 
@@ -199,3 +218,7 @@ class NoResultsAdapter(Adapter):
 
 class NoDigestsAdapter(Adapter):
     no_digests = True
+
+
+class HttpAdapter(Adapter):
+    http = True

@@ -1,0 +1,74 @@
+{
+ "checked": "2026-12-31 (UTC), before anything was installed",
+ "deepseek_harness": {
+  "cited_in_readme": "https://github.com/deepseek-ai/deepseek-harness (dsh)",
+  "pypi_deepseek_harness": {
+   "source": "https://pypi.org/pypi/deepseek-harness/json",
+   "version": "0.3.1",
+   "author": "Henry Zhang",
+   "maintainer": null,
+   "project_urls": {
+    "Homepage": "https://github.com/HenryZ838978/deepseek-harness"
+   },
+   "summary": "Protocol-aware client for DeepSeek V4-Pro / V4-Flash / Vision. Survives the 16 documented quirks; ships the cache discount; multimodal contract per spec/07.",
+   "requires_dist": [
+    "openai>=1.50.0",
+    "httpx>=0.27.0",
+    "tiktoken>=0.7.0"
+   ],
+   "verdict": "not the official project: its URLs point to a personal GitHub account, not the deepseek-ai organisation, and it is a DeepSeek API client, not an agent harness. Not installed."
+  },
+  "pypi_dsh": "not looked at further and not installed (the brief said it is probably unrelated)",
+  "official_project": {
+   "github": "deepseek-ai/deepseek-harness (GitHub search API: owner deepseek-ai, an Organization; language TypeScript; licence MIT; homepage https://deepseek.com/harness)",
+   "cli_package_json": "apps/cli/package.json at commit c66d0951: name @deepseek-ai/dsh, version 0.4.1-alpha.1, repository git+https://github.com/deepseek-ai/deepseek-harness.git (directory apps/cli)",
+   "npm": {
+    "package": "@deepseek-ai/dsh",
+    "latest": "0.4.0-rc.2",
+    "next": "0.4.0-rc.2",
+    "alpha": "0.4.1-alpha.1",
+    "repository": "git+https://github.com/deepseek-ai/deepseek-harness.git (apps/cli)",
+    "maintainers": [
+     "imccyu <imccyu@gmail.com>",
+     "deepseek-ai-harness-bot <harness@deepseek.com>",
+     "tianyicui-deepseek <tianyi@deepseek.com>"
+    ],
+    "engines": {
+     "node": "^24.22.3 || >=26.13.1"
+    }
+   }
+  },
+  "local_node": "v22.24.0 (/opt/node22); no Node 24 or newer on this machine",
+  "verdict": "not benchmarked: the official DeepSeek Harness is the npm package @deepseek-ai/dsh (TypeScript), not a Python package, and it requires Node >= 24.22.3; installing it means installing another Node runtime and a package outside this round's install list, which needs the owner's decision. Nothing was installed for it."
+ },
+ "opencode": {
+  "npm": {
+   "@opencode-ai/sdk": {
+    "version": "1.19.6",
+    "maintainers": [
+     "adamelmore <adam@terminal.shop>",
+     "thdxr <d@ironbay.co>"
+    ],
+    "repository": null,
+    "homepage": null
+   },
+   "opencode-ai": {
+    "version": "1.19.6",
+    "maintainers": [
+     "thdxr <d@ironbay.co>"
+    ],
+    "repository": null,
+    "homepage": null,
+    "publisher": "GitHub Actions (npm trusted publishing, OIDC)",
+    "bin": "opencode (native binary from opencode-linux-x64 1.19.6, copied by its postinstall)"
+   }
+  },
+  "cross_check": [
+   "GitHub: anomalyco/opencode, 'The open source coding agent', homepage https://opencode.ai, MIT (the project's current organisation; the brief's github.com/sst/opencode could not be fetched through this machine's proxy)",
+   "anomalyco/opencode tag v1.19.6: packages/sdk/js/package.json is @opencode-ai/sdk 1.19.6 and packages/opencode/package.json is opencode 1.19.6 (bin opencode)",
+   "the same npm account thdxr <d@ironbay.co> maintains @opencode/sdk and @opencode/cli 2.7.0, whose repository field is git+https://github.com/anomalyco/opencode.git"
+  ],
+  "note": "The project's dev branch now publishes @opencode/sdk and @opencode/cli (2.7.0); the brief named @opencode-ai/sdk and opencode-ai, whose latest is 1.19.6 (2026-11-17), so those were used.",
+  "installed": "/home/claude/opencodeenv, pinned in bench/harnesses/opencode/package.json + package-lock.json"
+ }
+}

@@ -28,9 +28,27 @@ SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4
 SYSTEM_ORDER = ["Polis", "LangGraph", "AutoGen", "CrewAI", "OpenAI Agents SDK",
                 "Plain asyncio", "BM25", "No memory"]
 
+#: the palette has 8 slots and all 8 are taken, so a system added later shares the
+#: slot of one that never appears in the same chart: BM25 is drawn only in the
+#: memory-benchmark charts (MEMORY.md), OpenCode only in the harness and goal charts
+#: (HARNESSES.md, GOAL.md). ``check_distinct`` guards a chart against a clash.
+SHARED_SLOTS = {"OpenCode": "BM25"}
+
+
+def check_distinct(systems) -> None:
+    """Raise if two different systems of one chart would get the same colour."""
+    seen: dict = {}
+    for s in systems:
+        c = color(s)
+        if c in seen and seen[c] != s:
+            raise ValueError(f"{s} and {seen[c]} share a colour in one chart")
+        seen[c] = s
+
 
 def color(system: str) -> str:
     """The colour of a system. Unknown names take the next free slot."""
+    if system in SHARED_SLOTS:
+        return color(SHARED_SLOTS[system])
     if system not in SYSTEM_ORDER:
         SYSTEM_ORDER.append(system)
     i = SYSTEM_ORDER.index(system)
@@ -54,9 +72,11 @@ def setup(width: float = 7.2, height: float = 4.2):
     return fig, ax
 
 
-def line(ax, x, y, system: str, label_end: bool = True, **kw):
-    """A 2px line with 8px markers; optional direct label at its end (text colour)."""
-    c = color(system)
+def line(ax, x, y, system: str, label_end: bool = True, color_of: str = "", **kw):
+    """A 2px line with 8px markers; optional direct label at its end (text colour).
+    ``color_of``: draw in another system's colour (a variant of it, e.g. "Polis
+    (HTTP)" in Polis's colour, told apart by ``linestyle``)."""
+    c = color(color_of or system)
     ax.plot(x, y, color=c, marker="o", markersize=8, markeredgecolor=SURFACE, markeredgewidth=2,
             label=system, **kw)
     if label_end and len(x):
@@ -109,7 +129,7 @@ import os as _os  # noqa: E402
 
 LOGO_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "logos")
 _LOGO_FILES = {"Polis": "polis.png", "LangGraph": "langgraph.png", "AutoGen": "autogen.png",
-               "CrewAI": "crewai.png", "OpenAI Agents SDK": "agents.png"}
+               "CrewAI": "crewai.png", "OpenAI Agents SDK": "agents.png", "OpenCode": "opencode.png"}
 _logo_cache: dict = {}
 
 

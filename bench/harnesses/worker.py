@@ -40,6 +40,8 @@ FRAMEWORKS = {
     "crewai": ("fw_crewai", {}),
     "agents": ("fw_agents", {}),
     "plain": ("fw_plain", {}),
+    "polis-http": ("fw_polis_http", {}),
+    "opencode": ("fw_opencode", {}),
 }
 
 
@@ -71,7 +73,7 @@ async def bench_scale(a, n: int, latency: float) -> dict:
     await a.start(latency)
     await a.run_agent("warmup")
     gc.collect()
-    rss0 = current_rss_mb()
+    rss0 = a.current_rss_mb() if hasattr(a, "current_rss_mb") else current_rss_mb()
     failures, wrong = 0, 0
     errors: list[str] = []
 
@@ -88,7 +90,7 @@ async def bench_scale(a, n: int, latency: float) -> dict:
 
     with Timer() as tm:
         await asyncio.gather(*(one(i) for i in range(n)))
-    peak = peak_rss_mb()
+    peak = a.peak_rss_mb() if hasattr(a, "peak_rss_mb") else peak_rss_mb()
     await a.stop()
     return {"n": n, "latency": latency, "wall_s": tm.seconds, "runs_per_s": n / tm.seconds,
             "failures": failures, "wrong": wrong, "errors": errors, "rss_before_mb": rss0, "peak_rss_mb": peak,
@@ -102,10 +104,11 @@ async def bench_fanout(a, k: int, latency: float) -> dict:
         outs = await a.fanout(k)
     want = {expected_output(f"P-c{j}") for j in range(k)}
     got = list(outs)
+    peak = a.peak_rss_mb() if hasattr(a, "peak_rss_mb") else peak_rss_mb()
     await a.stop()
     return {"k": k, "latency": latency, "wall_s": tm.seconds, "children_returned": len(got),
             "correct": sorted(got) == sorted(want), "missing": len(want - set(got)),
-            "extra_or_wrong": len([g for g in got if g not in want]), "peak_rss_mb": peak_rss_mb()}
+            "extra_or_wrong": len([g for g in got if g not in want]), "peak_rss_mb": peak}
 
 
 async def bench_contention(a, n: int, mode: str, latency: float) -> dict:
@@ -151,6 +154,11 @@ def main(argv=None) -> int:
     except Exception as e:
         res = {"error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-2000:]}
         ok = False
+    if hasattr(adapter, "extra"):
+        try:
+            res.update(adapter.extra())
+        except Exception as e:  # noqa: BLE001
+            res["extra_error"] = f"{type(e).__name__}: {e}"
     res.update({"framework": adapter.name, "fw": a.framework, "bench": a.bench, "ok": ok,
                 "net_attempts": list(NET_ATTEMPTS), "elapsed_s": time.time() - t0, "pid": os.getpid()})
     sys.stdout.flush()

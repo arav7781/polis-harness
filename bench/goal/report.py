@@ -24,11 +24,13 @@ import plotstyle as ps  # noqa: E402
 RESULTS = REPO / "bench" / "results" / "goal"
 OUT = REPO / "docs" / "bench"
 DOC = OUT / "GOAL.md"
-ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]        # the charts
-TABLE_ORDER = ["polis", "polis-noresults", "polis-nodigests", "langgraph", "autogen", "crewai", "agents", "plain"]
+ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]        # the charts
+TABLE_ORDER = ["polis", "polis-noresults", "polis-nodigests", "polis-http", "langgraph", "autogen", "crewai", "agents",
+               "opencode", "plain"]
 NAMES = {"polis": "Polis", "polis-noresults": "Polis, ablation: no result records",
-         "polis-nodigests": "Polis, ablation: no digests", "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI",
-         "agents": "OpenAI Agents SDK", "plain": "Plain asyncio"}
+         "polis-nodigests": "Polis, ablation: no digests", "polis-http": "Polis (HTTP)", "langgraph": "LangGraph",
+         "autogen": "AutoGen", "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio",
+         "opencode": "OpenCode"}
 MEMORY = {"polis": "Engram (automatic context + `remember`)",
           "polis-noresults": "Engram with `record_results=False`",
           "polis-nodigests": "Engram, question agents without digests (`engram.digests=False`)",
@@ -36,7 +38,10 @@ MEMORY = {"polis": "Engram (automatic context + `remember`)",
           "autogen": "`ListMemory` (newest entries that fit)",
           "crewai": "`Memory` (LanceDB, hashing embedder; recall limit 5) + checkpoints",
           "agents": "run context + dynamic instructions; `SQLiteSession` per task",
-          "plain": "shared list, newest notes that fit"}
+          "plain": "shared list, newest notes that fit",
+          "polis-http": "Engram, as Polis; model over HTTP (`llm_openai`)",
+          "opencode": "`instructions` file with the newest notes that fit; session storage"}
+ps.check_distinct([NAMES[f] for f in ORDER])
 
 
 def load(mode: str) -> dict:
@@ -254,7 +259,21 @@ def tables(doc, g) -> str:
         parts.append("**Runs with task errors**: " + "; ".join(f"{NAMES[a]} N={b} crash={c} seed={d}: {e[:2]}"
                                                                for a, b, c, d, e in errs))
     net = sorted({x for r in doc["runs"] for x in (r.get("net_attempts") or [])})
-    parts.append("Outbound network attempts recorded by the guard: " + (", ".join(net) if net else "none") + ".")
+    parts.append("Outbound network attempts recorded by the guard in the Python processes: " +
+                 (", ".join(net) if net else "none") + ".")
+    oc_runs = [r for r in doc["runs"] if (r.get("notes") or {}).get("network") is not None]
+    if oc_runs:
+        att: dict = {}
+        socks = set()
+        for r in oc_runs:
+            for x in r["notes"]["network"].get("proxy_attempts") or []:
+                att[x] = att.get(x, 0) + 1
+            socks.update(r["notes"]["network"].get("foreign_sockets") or [])
+        parts.append(f"OpenCode ({len(oc_runs)} runs, one server each): requests its refusing proxy received: " +
+                     ("; ".join(f"`{k}` ({v} of {len(oc_runs)} runs)" for k, v in sorted(att.items())) or "none") +
+                     "; non-loopback sockets seen: " + (", ".join(sorted(socks)) or "none") +
+                     ". The registry request is OpenCode installing `@opencode-ai/plugin` into its config directory "
+                     "at start-up (no setting turns it off); it was refused and OpenCode carried on.")
     m = doc["machine"]
     pk = doc["packages"]
     parts.append(f"Machine: {m.get('cpu')}, {m.get('cpus')} vCPUs, {m.get('ram_gb')} GB RAM, {m.get('os')}, "
@@ -286,14 +305,20 @@ def _fmt(key: str, v) -> str:
 
 
 def rounds_table(doc) -> str:
-    """Polis before and after, same seeds: the published round-1 rows, the
-    fresh baseline of the tree before round 2, and the current rows. The
-    earlier runs are kept in the results file under ``earlier_polis_runs``
-    (a list of ``{"label", "started", "polis_source", "runs"}``)."""
-    earlier = doc.get("earlier_polis_runs") or []
+    """Polis before and after, same seeds: the published round-1 rows, the fresh
+    baseline of the tree before round 2 and the published round-2 rows (all three
+    from ``bench/results/goal/previous/full.json``), and this run."""
+    prev_p = RESULTS / "previous" / "full.json"
+    prev = json.load(open(prev_p)) if prev_p.exists() else {}
+    earlier = list(prev.get("earlier_polis_runs") or [])
+    if prev.get("polis_rerun"):
+        pr = prev["polis_rerun"]
+        earlier.append({"label": "round 2 (published 2026-12-30)", "started": pr.get("started"),
+                        "polis_source": pr.get("polis_source"),
+                        "runs": [r for r in prev.get("runs", []) if str(r.get("fw", "")).startswith("polis")]})
     if not earlier:
         return ""
-    sets = [(e["label"], group({"runs": e["runs"]})) for e in earlier] + [("round 2 (now)", group(doc))]
+    sets = [(e["label"], group({"runs": e["runs"]})) for e in earlier] + [("this run", group(doc))]
     rows = []
     for crash in doc["crash_fracs"]:
         for fw in ("polis", "polis-noresults", "polis-nodigests"):
@@ -305,14 +330,91 @@ def rounds_table(doc) -> str:
                     rows.append([f"{n:,}", f"{crash:g}", NAMES[fw], label] +
                                 [_fmt(k, mean(rs, k)) for k, _ in ROUND_KEYS])
     head = ["N", "crash", "variant", "code"] + [h for _, h in ROUND_KEYS]
+
     def src(x) -> str:
         x = x or {}
         return f"git {str(x.get('git_head') or '?')[:7]}, polis/*.py sha256 {x.get('polis_py_sha256', '?')}"
     srcs = "; ".join(f"{e['label']}: started {e.get('started')}, {src(e.get('polis_source'))}" for e in earlier)
-    now = doc.get("polis_rerun") or {}
     return (table(head, rows) + "\n\nMeans of seeds " + str(doc["seeds"]) + ". " + srcs +
-            f"; round 2: started {now.get('started')}, {src(now.get('polis_source'))}. Wall time "
-            "includes process start-up; the fresh baseline ran while tests ran on the same machine.")
+            f"; this run: started {doc.get('started')}, {src(doc.get('polis_source'))}. Wall time "
+            "includes process start-up; the fresh baseline ran while tests ran on the same machine, and the "
+            "published runs shared the machine with other benchmarks.")
+
+
+def findings(doc, g) -> str:
+    """The findings paragraph's numbers, from this run (so they cannot go stale)."""
+    n = max(doc["sizes"])
+    lo = min(doc["sizes"])
+
+    def m(fw, nn, key, crash=0.0):
+        return mean(g.get((fw, nn, crash)) or [], key)
+
+    out = []
+    pol = [(nn, c, m("polis", nn, "accuracy", c), m("polis", nn, "goal_completion", c),
+            m("polis", nn, "stale_rate", c), m("polis", nn, "wrong_rate", c))
+           for nn in doc["sizes"] for c in doc["crash_fracs"]]
+    if pol and all(a == 1.0 and gc == 1.0 for _, _, a, gc, _, _ in pol if a is not None):
+        stale_wrong = all((st or 0) == 0 and (wr or 0) == 0 for *_, st, wr in pol)
+        out.append(f"* **Polis completes the goal at every size, with and without crashes**: accuracy 1.000 and "
+                   f"goal completion 1.000 at " + ", ".join(f"{x:,}" for x in doc["sizes"]) +
+                   " writers in every seed" + (", with no stale and no wrong value in any question agent's context"
+                                                if stale_wrong else "") + ".")
+    else:
+        out.append("* **Polis**: " + "; ".join(f"N={nn:,} crash={c:g}: accuracy {a:.3f}, goal {gc:.3f}"
+                                               for nn, c, a, gc, _, _ in pol if a is not None) + ".")
+    rest = [(NAMES[fw], m(fw, n, "accuracy"), m(fw, n, "goal_completion")) for fw in ORDER if fw != "polis"
+            and m(fw, n, "accuracy") is not None]
+    rest.sort(key=lambda x: -x[1])
+    if rest:
+        out.append(f"* **At {n:,} writers** the others answer: " +
+                   "; ".join(f"{nm} {a:.3f} / {gc:.3f}" for nm, a, gc in rest) + " (accuracy / goal completion).")
+    full = [NAMES[fw] for fw in ORDER if fw != "polis" and m(fw, lo, "accuracy") == 1.0]
+    if full:
+        out.append(f"* **At {lo:,} writers** {', '.join(full)} also answer everything.")
+    ab = [(NAMES[fw], m(fw, n, "accuracy"), m(fw, n, "memory_tokens_avg")) for fw in ("polis-noresults",
+                                                                                         "polis-nodigests")]
+    if all(a is not None for _, a, _ in ab):
+        out.append(f"* **Ablations at {n:,} writers**: " + "; ".join(f"{nm}: accuracy {a:.3f}, {t:,.0f} memory tokens"
+                                                                     for nm, a, t in ab) +
+                   f" (Polis with both: {m('polis', n, 'memory_tokens_avg'):,.0f}).")
+    if m("polis-http", n, "accuracy") is not None:
+        out.append(f"* **Polis (HTTP)** (the same harness with its OpenAI-compatible adapter on the local stub) "
+                   f"answers {m('polis-http', n, 'accuracy'):.3f} / {m('polis-http', n, 'goal_completion'):.3f} at "
+                   f"{n:,} writers in {m('polis-http', n, 'wall_with_startup_s'):.1f} s (in process: "
+                   f"{m('polis', n, 'wall_with_startup_s'):.1f} s).")
+    if doc["crash_fracs"] and max(doc["crash_fracs"]) > 0:
+        c = max(doc["crash_fracs"])
+        kept = [NAMES[fw] for fw in ORDER + ["polis-http"] if g.get((fw, n, c)) and m(fw, n, "facts_lost", c) == 0]
+        lost = [(NAMES[fw], m(fw, n, "facts_lost", c), m(fw, n, "killed", c)) for fw in ORDER
+                if g.get((fw, n, c)) and (m(fw, n, "facts_lost", c) or 0) > 0]
+        out.append(f"* **Crashes ({c:.0%} of tasks killed after reading their one-time report), {n:,} writers**: "
+                   f"no finding lost by {', '.join(kept) or 'none'}; lost by " +
+                   (", ".join(f"{nm} ({l:.0f} of {k:.0f})" for nm, l, k in lost) if lost else "none") + ".")
+    # where Polis loses: wall time and tokens
+    pw = m("polis", n, "wall_with_startup_s")
+    faster = [(NAMES[fw], m(fw, n, "wall_with_startup_s")) for fw in ORDER if fw != "polis"
+              and m(fw, n, "wall_with_startup_s") is not None and m(fw, n, "wall_with_startup_s") < pw]
+    lines = []
+    if faster:
+        lines.append(f"* **Wall time at {n:,} writers.** Polis {pw:.1f} s; faster: " +
+                     ", ".join(f"{nm} {v:.1f} s" for nm, v in sorted(faster, key=lambda x: x[1])) + ". Most of "
+                     "Polis's time is the writers' phase: every writer turn rebuilds its automatic memory context, "
+                     "and because some agent writes to shared memory between almost any two turns, the context "
+                     "cache rarely hits; the other harnesses do no retrieval for writers at all.")
+    pt, pc = m("polis", lo, "memory_tokens_avg"), m("polis", lo, "context_tokens_avg")
+    fewer = [(NAMES[fw], m(fw, lo, "context_tokens_avg")) for fw in ORDER if fw != "polis"
+             and m(fw, lo, "accuracy") == 1.0 and (m(fw, lo, "context_tokens_avg") or 1e9) < pc]
+    if fewer and pc:
+        lines.append(f"* **Tokens at {lo:,} writers.** Polis sends {pc:,.0f} tokens of context per question agent "
+                     f"({pt:,.0f} of them memory) for the same answers as " +
+                     ", ".join(f"{nm} ({v:,.0f})" for nm, v in fewer) + ". Causes: the harness's own system "
+                     "prompt (environment, tool and subagent rules) and digests filling the budget left over once "
+                     "every raw hit is in (the no-digests ablation needs "
+                     f"{m('polis-nodigests', lo, 'memory_tokens_avg') or 0:,.0f} memory tokens). For a model that "
+                     "is cost and latency, not accuracy.")
+    if lines:
+        out.append("\n**Where Polis loses.**\n\n" + "\n".join(lines))
+    return "\n".join(out)
 
 
 def main(argv=None) -> int:
@@ -333,6 +435,9 @@ def main(argv=None) -> int:
         rt = rounds_table(doc)
         if rt and a in text and b in text:
             text = text[:text.index(a) + len(a)] + "\n\n" + rt + "\n\n" + text[text.index(b):]
+        a, b = "<!-- goal-findings:start -->", "<!-- goal-findings:end -->"
+        if a in text and b in text:
+            text = text[:text.index(a) + len(a)] + "\n\n" + findings(doc, g) + "\n\n" + text[text.index(b):]
         DOC.write_text(text)
         print("tables written to", DOC)
     else:

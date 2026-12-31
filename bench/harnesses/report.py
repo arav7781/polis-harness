@@ -16,9 +16,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "bench" / "results" / "harnesses"
 DOC = REPO / "docs" / "bench" / "HARNESSES.md"
-NAMES = {"polis": "Polis", "polis-core": "Polis (core bundle only)", "langgraph": "LangGraph", "autogen": "AutoGen",
-         "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio"}
-ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]
+NAMES = {"polis": "Polis", "polis-core": "Polis (core bundle only)", "polis-http": "Polis (HTTP)",
+         "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI", "agents": "OpenAI Agents SDK",
+         "plain": "Plain asyncio", "opencode": "OpenCode"}
+ORDER = ["polis", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]
+OVERHEAD_ORDER = ["polis", "polis-core", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]
 
 
 def load(name: str):
@@ -75,9 +77,11 @@ def overhead_section() -> str:
     if not d:
         return "_not run_"
     rows = []
-    for fw in ["polis", "polis-core", "langgraph", "autogen", "crewai", "agents", "plain"]:
+    for fw in OVERHEAD_ORDER:
         r = d["results"].get(fw)
-        if not r or not r.get("ok"):
+        if r is None:
+            continue
+        if not r.get("ok"):
             rows.append([NAMES[fw], "failed: " + str((r or {}).get("error"))[:80], "", "", "", ""])
             continue
         s1, s10 = r["tools_1"]["summary"], r["tools_10"]["summary"]
@@ -113,6 +117,8 @@ def scale_section() -> str:
                            ("rss_per_agent_kb", "Peak RSS growth per agent (KB)", 1)):
         rows = []
         for fw in ORDER:
+            if fw not in d["results"]:
+                continue
             rs = {r["n"]: r for r in d["results"].get(fw, [])}
             rows.append([NAMES[fw]] + [cell(rs[n], key, nd) if n in rs else "-" for n in sizes])
         out.append(f"**{title}**\n\n" + table(head, rows))
@@ -129,6 +135,8 @@ def fanout_section() -> str:
     ks = d["ks"]
     rows = []
     for fw in ORDER:
+        if fw not in d["results"]:
+            continue
         rs = {r["k"]: r for r in d["results"].get(fw, [])}
         cells = []
         for k in ks:
@@ -255,7 +263,7 @@ def changes_table() -> str:
     head = ["Polis, full stack", "first published run"]
     if paired:
         head += ["old code, paired", "new code, paired", "change (paired)"]
-    head += ["this run (tables below)", "change vs first run"]
+    head += ["this run (tables above)", "change vs first run"]
     rows = []
     for label, path, nd, is_list in rows_spec:
         b = val(before, path, is_list)
@@ -320,35 +328,251 @@ def zombie_section() -> str:
           f"leases are {d['lease_s']:.0f} s. Not measured, and why:\n\n" + na
 
 
+
+def _mean(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.fmean(xs) if xs else None
+
+
+def http_section() -> str:
+    """Polis in process, Polis through the HTTP stub, OpenCode through the same stub."""
+    ov, sc, fo = load("overhead") or {}, load("scale") or {}, load("fanout") or {}
+    rows = []
+    for fw in ("polis", "polis-http", "opencode"):
+        o = (ov.get("results") or {}).get(fw) or {}
+        srs = {r["n"]: r for r in (sc.get("results") or {}).get(fw, [])}
+        frs = {r["k"]: r for r in (fo.get("results") or {}).get(fw, [])}
+
+        def sw(n):
+            r = srs.get(n)
+            if not r:
+                return "-"
+            return f(r["wall_s"], 2) if r.get("ok") else ("not run" if r.get("skipped") else
+                                                            "stopped: " + str(r.get("stopped") or r.get("error"))[:30])
+
+        def rss(n):
+            r = srs.get(n)
+            return f(r["peak_rss_mb"], 0) if r and r.get("ok") else "-"
+
+        fk = frs.get(1000) or {}
+        rows.append([NAMES[fw],
+                     f(o["tools_1"]["summary"]["median"] * 1000, 2) if o.get("ok") else "-",
+                     f(o["per_step_s"] * 1000, 2) if o.get("ok") else "-",
+                     sw(1000), sw(10000), rss(1000),
+                     f(fk["wall_s"], 2) if fk.get("ok") else "-"])
+    calls = []
+    for fw in ("polis-http", "opencode"):
+        r = (sc.get("results") or {}).get(fw, [])
+        r = next((x for x in r if x.get("ok") and x.get("n") == 1000), None)
+        st = (r or {}).get("stub_stats") or {}
+        if st:
+            calls.append(f"{NAMES[fw]}: {st.get('model_agent', 0):,} model requests"
+                         + (f", {st.get('mcp_tools/call', 0):,} MCP tool calls" if st.get("mcp_tools/call") else "")
+                         + " for 1,000 agents (one warm-up agent included)")
+    return table(["system", "agent run, median (ms)", "per extra step (ms)", "1,000 agents (s)",
+                  "10,000 agents (s)", "peak RSS at 1,000 (MB)", "fan-out K=1,000 (s)"], rows) + \
+        ("\n\nRequests the stub answered in the 1,000-agent run: " + "; ".join(calls) + "." if calls else "")
+
+
+def network_section() -> str:
+    """What the outbound-network checks recorded, over every results file."""
+    py, proxy, sockets, starts = set(), {}, set(), 0
+    for name in ("overhead", "scale", "fanout", "contention"):
+        d = load(name) or {}
+        for fw, rs in (d.get("results") or {}).items():
+            for r in (rs if isinstance(rs, list) else [rs]):
+                py.update(r.get("net_attempts") or [])
+                nw = r.get("network")
+                if nw:
+                    starts += 1
+                    for a in nw.get("proxy_attempts") or []:
+                        proxy[a] = proxy.get(a, 0) + 1
+                    sockets.update(nw.get("foreign_sockets") or [])
+    cr = load("crash") or {}
+    for r in (cr.get("results") or {}).get("opencode", []):
+        nw = (r.get("restart_info") or {}).get("network")
+        if nw:
+            starts += 1
+            for a in nw.get("proxy_attempts") or []:
+                proxy[a] = proxy.get(a, 0) + 1
+            sockets.update(nw.get("foreign_sockets") or [])
+    out = [f"* Python processes (every framework, the stub): outbound connections refused by the audit hook: "
+           f"{', '.join(sorted(py)) if py else 'none attempted'}."]
+    if starts:
+        att = "; ".join(f"`{k}` ({v} of {starts} server starts)" for k, v in sorted(proxy.items())) or "none"
+        out.append(f"* OpenCode (server and SDK driver, {starts} server starts recorded): requests the refusing proxy "
+                   f"received: {att}. Non-loopback sockets seen by the sampler: "
+                   f"{', '.join(sorted(sockets)) if sockets else 'none'}.")
+        if any("registry.npmjs.org" in k for k in proxy):
+            out.append("  The registry request is OpenCode installing `@opencode-ai/plugin` into its config "
+                       "directory when it loads its config (\"background dependency install\" in its log); "
+                       "no setting turns it off in 1.19.6. It was refused, OpenCode logged the failure and carried on; "
+                       "nothing else was attempted, and no model or telemetry request left the machine.")
+    return "\n".join(out)
+
+
+def deepseek_section() -> str:
+    pv = (load("provenance") or {}).get("deepseek_harness") or {}
+    if not pv:
+        return "_not checked_"
+    py = pv.get("pypi_deepseek_harness") or {}
+    off = pv.get("official_project") or {}
+    npm = off.get("npm") or {}
+    return "\n".join([
+        f"The README cites DeepSeek Harness at {pv.get('cited_in_readme')}. Before installing anything we checked "
+        f"what the package names point to ({(load('provenance') or {}).get('checked')}):",
+        "",
+        f"* **PyPI `deepseek-harness` {py.get('version')}** is not that project: author {py.get('author')}, project "
+        f"URLs at `{(py.get('project_urls') or {}).get('Homepage')}` (a personal account, not the `deepseek-ai` "
+        f"organisation), and it describes itself as \"{py.get('summary')}\", a client for the DeepSeek API, not an "
+        "agent harness. Not installed. (PyPI `dsh` was not installed either.)",
+        f"* **The official DeepSeek Harness** is TypeScript: {off.get('github')}. Its CLI is the npm package "
+        f"`{npm.get('package')}` (latest {npm.get('latest')}; repository {npm.get('repository')}; maintainers "
+        f"{', '.join(npm.get('maintainers') or [])}), which requires Node `{(npm.get('engines') or {}).get('node')}`. "
+        f"This machine has Node {pv.get('local_node', '?').split(' ')[0]}.",
+        "",
+        "So DeepSeek Harness has **no rows** in this report: running it would mean installing a second Node "
+        "runtime and a package that was not on this round's install list, which is the owner's call. "
+        "Nothing here measures it or claims anything about its performance.",
+    ])
+
+
+def opencode_provenance() -> str:
+    pv = (load("provenance") or {}).get("opencode") or {}
+    if not pv:
+        return ""
+    npm = pv.get("npm") or {}
+    sdk, cli = npm.get("@opencode-ai/sdk") or {}, npm.get("opencode-ai") or {}
+    return (f"Packages: `@opencode-ai/sdk` {sdk.get('version')} (maintainers {', '.join(sdk.get('maintainers') or [])}) "
+            f"and `opencode-ai` {cli.get('version')} (maintainer {', '.join(cli.get('maintainers') or [])}; published "
+            f"by {cli.get('publisher')}). Neither declares a repository on npm, so we checked the source: "
+            + "; ".join(pv.get("cross_check") or []) + ". " + (pv.get("note") or ""))
+
+
+def round2_table() -> str:
+    d = load("polis_round2_paired")
+    if not d:
+        return "_not recorded_"
+    rows = []
+    spec = [("agent run, median (ms)", "overhead", "run_ms", 2), ("10-tool run, median (ms)", "overhead", "run10_ms", 2),
+            ("1,000 agents at once (s)", "scale1000", "wall_s", 2), ("5,000 agents at once (s)", "scale5000", "wall_s", 2),
+            ("10,000 agents at once (s)", "scale10000", "wall_s", 2),
+            ("peak RSS, 10,000 agents (MB)", "scale10000", "peak_rss_mb", 0),
+            ("fan-out K=100 (s)", "fanout100", "wall_s", 2), ("fan-out K=1,000 (s)", "fanout1000", "wall_s", 2)]
+    for label, k, key, nd in spec:
+        b = _mean([x.get(key) for x in d.get(k, {}).get("before", [])])
+        a = _mean([x.get(key) for x in d.get(k, {}).get("after", [])])
+        if b is None or a is None:
+            continue
+        ch = (f"{(a - b) / b * 100:+.0f}%" if "RSS" in label else
+              (f"{b / a:.1f}x faster" if a < b else f"{a / b:.1f}x slower"))
+        rows.append([label, f(b, nd), f(a, nd), ch])
+    la, lb = d.get("loadavg_start"), d.get("loadavg_end")
+    return table(["Polis, full stack", "before round 2", "after round 2", "change"], rows) + \
+        (f"\n\nMeasured {d.get('started')} to {d.get('finished')}; 1-minute load average {la[0]:.1f} at the start "
+         f"and {lb[0]:.1f} at the end (the memory benchmarks shared the machine), so read the ratios rather than "
+         "the absolute times." if la and lb else "")
+
+
+def losses_section() -> str:
+    """Where another harness beats Polis in this run (generated, so it cannot go stale)."""
+    ov, sc, fo = load("overhead") or {}, load("scale") or {}, load("fanout") or {}
+    others = [fw for fw in ORDER if fw not in ("polis", "polis-http", "plain")]
+    out = []
+    o = ov.get("results") or {}
+    p = o.get("polis") or {}
+    if p.get("ok"):
+        for label, get, unit in (("agent run, median", lambda r: r["tools_1"]["summary"]["median"] * 1000, "ms"),
+                                 ("per extra step", lambda r: r["per_step_s"] * 1000, "ms")):
+            pv = get(p)
+            better = [(NAMES[fw], get(o[fw])) for fw in others if (o.get(fw) or {}).get("ok") and get(o[fw]) < pv]
+            if better:
+                out.append(f"* **{label}**: Polis {pv:.2f} {unit}; faster: " +
+                           ", ".join(f"{n} {v:.2f} {unit}" for n, v in better) + ".")
+    s = sc.get("results") or {}
+    for n in sc.get("sizes") or []:
+        pr = next((r for r in s.get("polis", []) if r.get("n") == n and r.get("ok")), None)
+        if not pr:
+            continue
+        better = [(NAMES[fw], r) for fw in others for r in s.get(fw, [])
+                  if r.get("n") == n and r.get("ok") and r["wall_s"] < pr["wall_s"]]
+        if better and n >= 1000:
+            out.append(f"* **{n:,} agents at once**: Polis {pr['wall_s']:.2f} s; faster: " +
+                       ", ".join(f"{nm} {r['wall_s']:.2f} s" for nm, r in better) + ".")
+    pr = next((r for r in s.get("polis", []) if r.get("n") == 10000 and r.get("ok")), None)
+    if pr:
+        smaller = [(NAMES[fw], r) for fw in others for r in s.get(fw, [])
+                   if r.get("n") == 10000 and r.get("ok") and r["peak_rss_mb"] < pr["peak_rss_mb"]]
+        if smaller:
+            out.append(f"* **peak memory, 10,000 agents**: Polis {pr['peak_rss_mb']:.0f} MB; less: " +
+                       ", ".join(f"{nm} {r['peak_rss_mb']:.0f} MB" for nm, r in smaller) + ".")
+    fr = fo.get("results") or {}
+    for k in fo.get("ks") or []:
+        pr = next((r for r in fr.get("polis", []) if r.get("k") == k and r.get("ok")), None)
+        if not pr or k < 100:
+            continue
+        better = [(NAMES[fw], r) for fw in others for r in fr.get(fw, [])
+                  if r.get("k") == k and r.get("ok") and r.get("correct") and r["wall_s"] < pr["wall_s"]]
+        if better:
+            out.append(f"* **fan-out K={k:,}**: Polis {pr['wall_s']:.2f} s; faster: " +
+                       ", ".join(f"{nm} {r['wall_s']:.2f} s" for nm, r in better) + ".")
+    if not out:
+        return "In this run no other harness (the plain-asyncio floor aside) was faster or smaller than Polis on these measures."
+    return "\n".join(out) + ("\n\nThe plain-asyncio baseline (no framework) is faster than every harness on every "
+                             "timing and is left out of this list. Polis does more durable work per step than any "
+                             "of the others (a session log line per event, signed identities, leases, Engram's "
+                             "episode per finished agent, the per-turn memory section), all on one event loop.")
+
 TEXT_TOP = """# Polis compared with other agent harnesses
 
 This compares what a harness itself controls: how much time and memory it
-adds per agent and per step, how far it scales in one process, how it fans
-out to sub-agents, whether shared state survives many agents writing at
-once, what a crash costs, and whether a frozen worker that wakes up late can
-overwrite newer work. Model quality is out of scope: every framework is
-driven by the same deterministic scripted model, and no model API was
-called (an audit hook in every benchmark process refuses and records any
-outbound connection; none was attempted in any run).
+adds per agent and per step, how far it scales, how it fans out to
+sub-agents, whether shared state survives many agents writing at once, what a
+crash costs, and whether a frozen worker that wakes up late can overwrite
+newer work. Model quality is out of scope: every framework is driven by the
+same deterministic scripted model, and no model API was called (an audit hook
+in every Python benchmark process refuses and records any outbound
+connection, and OpenCode's processes run behind a refusing, logging proxy;
+see "Network" below).
 
-Code: `bench/harnesses/`. Raw results: `bench/results/harnesses/*.json`.
+Systems: Polis, LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK and OpenCode
+(driven through its official SDK), with a plain-asyncio loop as the floor.
+**DeepSeek Harness is not in this comparison**; the last section says why.
+
+Code: `bench/harnesses/`. Raw results: `bench/results/harnesses/*.json` (the
+previous run's files are kept in `bench/results/harnesses/previous/`).
 Re-run: `/home/claude/benchenv/bin/python -m bench.harnesses.run_all --full`
-(about 35 minutes) or `--quick` (a few minutes); add `--frameworks polis` to
+(about an hour) or `--quick` (a few minutes); add `--frameworks opencode` to
 re-run one framework and keep the others' results.
 
 ## Method
 
 **Same model behaviour everywhere.** The user message names a task. The
 model answers with one tool call `work(task, i)`, then, after the tool
-result, with the final text `done <task>: <tool result>`. Each framework
-gets this through its own documented model extension point: a LangChain
-`BaseChatModel` subclass for LangGraph, a `ChatCompletionClient` for
-AutoGen, a `BaseLLM` subclass for CrewAI, an `agents.Model` for the OpenAI
-Agents SDK, a policy on `polis.plugins.llm_scripted` for Polis, and a
+result, with the final text `done <task>: <tool result>`. Each Python
+framework gets this through its own documented model extension point: a
+LangChain `BaseChatModel` subclass for LangGraph, a `ChatCompletionClient`
+for AutoGen, a `BaseLLM` subclass for CrewAI, an `agents.Model` for the
+OpenAI Agents SDK, a policy on `polis.plugins.llm_scripted` for Polis, and a
 function in the plain-asyncio baseline. Model latency is
 `await asyncio.sleep(latency)` inside the model call (0 ms for overhead,
 50 ms for scale and fan-out, 10 ms for contention, 50 ms for crash
 recovery). Every answer is checked against the expected text.
+
+**Two harnesses through HTTP.** OpenCode can only reach a model over HTTP
+and outside tools over MCP. It gets the same behaviour from a scripted
+OpenAI-compatible server on 127.0.0.1 (`http_stub.py`: the same `decide`
+function, the same latency per call, plain JSON or server-sent events) and
+the `work` tool from an MCP server on the same stub. So that this is not
+compared only with in-process models, **Polis is also run through the same
+stub** ("Polis (HTTP)": the same `Polis(profile="test")` with its
+OpenAI-compatible adapter `polis.plugins.llm_openai` instead of the scripted
+plugin; its tools stay in process) for overhead, scale and fan-out. The stub
+is a separate process; neither its CPU nor its memory is counted for either.
+One fix was needed on the way: the stub's listening socket at first lacked
+`TCP_NODELAY` on accepted connections, which added about 40 ms to every
+response whose headers and body went out separately (Nagle plus delayed
+ACK); every number here is from the fixed stub.
 
 **Each framework used the way its docs show.** Polis: `Polis(profile="test")`
 (the full harness as shipped, with the scripted model instead of a network
@@ -356,15 +580,22 @@ model; agents via `ctx.agents.create(...).run()`). LangGraph:
 `create_react_agent` (one compiled graph, many `ainvoke` calls). AutoGen:
 `AssistantAgent` with `reflect_on_tool_use=True`, one per agent. CrewAI:
 `Agent` + `Task` + `Crew`, `Crew.akickoff()`. Agents SDK: `Agent` +
-`Runner.run`, tracing disabled. Concurrency is `asyncio.gather` in one
-process for all of them.
+`Runner.run`, tracing disabled. OpenCode: `createOpencodeServer` +
+`createOpencodeClient` of `@opencode-ai/sdk` (Node, `opencode/driver.mjs`),
+agents defined in the config with every built-in tool off and only the
+benchmark tools on, one `session.create` + `session.prompt` per agent run.
+Concurrency is `asyncio.gather` in one Python process for the Python
+frameworks; for OpenCode the Python worker sends the runs to the SDK driver,
+and the sessions run concurrently in the one OpenCode server process.
 
 **One process per measurement.** Each (framework, benchmark, size) runs in a
-fresh Python process, so imports, caches and peak memory never carry over.
-A watchdog stops a measurement after 10 minutes or 12 GB; a framework that
-hits a limit is not run at larger sizes.
+fresh process (with its own OpenCode server and stub where used), so
+imports, caches and peak memory never carry over. A watchdog stops a
+measurement after 10 minutes or 12 GB (counting every process the
+measurement started); a framework that hits a limit is not run at larger
+sizes.
 
-## Machine
+## Machine and run
 
 {machine}
 
@@ -384,7 +615,9 @@ hits a limit is not run at larger sizes.
 
 Each agent: 2 model calls of 50 ms and 1 tool call; all N start at once.
 With no overhead at all, N agents would take 0.1 s whatever N is; the
-plain-asyncio row shows how close a bare event loop gets.
+plain-asyncio row shows how close a bare event loop gets. Peak RSS is the
+Python process for the Python frameworks, and the OpenCode server plus its
+SDK driver for OpenCode.
 
 {scale}
 
@@ -397,8 +630,10 @@ plus a tool call), then a merge turn. Idioms: Polis `fan_out` tool
 (subagents service, concurrency set to K); LangGraph `Send` map-reduce with
 an `operator.add` reducer; AutoGen parallel tool calls, each running a
 child `AssistantAgent`; Agents SDK agents-as-tools (`Agent.as_tool`), K
-calls in one turn; CrewAI `Crew.akickoff_for_each`; plain `asyncio.gather`.
-Correct = all K expected child answers returned, nothing else.
+calls in one turn; CrewAI `Crew.akickoff_for_each`; OpenCode's `task` tool
+(K calls in one turn, each a child session of a `mode: subagent` agent);
+plain `asyncio.gather`. Correct = all K expected child answers returned,
+nothing else.
 
 {fanout}
 
@@ -425,10 +660,11 @@ modes use the framework's best primitive for this:
   reducers.
 * AutoGen: `naive` = a shared Python object; `memory` = `ListMemory.add`
   (append-only), counter = number of entries.
-* CrewAI, Agents SDK, plain asyncio: no shared-state primitive for
+* CrewAI, Agents SDK, OpenCode, plain asyncio: no shared-state primitive for
   concurrent agents, so the best is an application lock inside one tool
-  (`threading.Lock` for CrewAI, `asyncio.Lock` for the others). That row
-  measures the application's lock, not the framework.
+  (`threading.Lock` for CrewAI, `asyncio.Lock` for the others; OpenCode's
+  tools are the MCP tools of the stub, which hold the value and the lock).
+  That row measures the application's lock, not the framework.
 
 {contention}
 
@@ -437,10 +673,11 @@ modes use the framework's best primitive for this:
 ![crash recovery](crash_recovery.png)
 
 A 200-task job (each task one agent run whose tool writes one fsynced line
-to a side-effect log) runs in its own process; it is killed with SIGKILL
-when 100 side effects are logged, then the same command is started again.
-"Done twice" counts tasks whose side effect ran more than once (a real
-agent would have, say, sent the e-mail twice). Recovery used:
+to a side-effect log) runs in its own process group; the whole group (the
+job and anything it started) is killed with SIGKILL when 100 side effects
+are logged, then the same command is started again. "Done twice" counts
+tasks whose side effect ran more than once (a real agent would have, say,
+sent the e-mail twice). Recovery used:
 
 * Polis: the board (SQLite in the job's workspace) with leases (2 s TTL
   here; the default is 30 s, sized for real model calls), fencing and the
@@ -458,6 +695,12 @@ agent would have, say, sent the e-mail twice). Recovery used:
   list; we used a small file-backed `InMemorySaver` (`lg_filesaver.py`,
   every checkpoint fsynced before LangGraph continues). Resume semantics are
   LangGraph's own; the storage is ours.
+* OpenCode: its own session storage on disk (every message, tool call and
+  tool result). It has no notion of a job, so, as for LangGraph, the job
+  decides per task on restart (`crashjob.opencode_job`): a session whose
+  last assistant message finished with text is done; one whose tool call
+  completed but has no answer is continued with a new prompt in the same
+  session; anything else is started again in a new session.
 * AutoGen, CrewAI, Agents SDK, plain: no built-in durable execution for a
   job of many tasks (AutoGen's `save_state` and the Agents SDK's Sessions
   persist one conversation; CrewAI 1.15 has crew checkpoints, which we did
@@ -468,6 +711,17 @@ agent would have, say, sent the e-mail twice). Recovery used:
 ## 6. Zombie worker
 
 {zombie}
+
+## 7. Model over HTTP: Polis and OpenCode on the same stub
+
+The rows that matter for comparing OpenCode, side by side (all from the
+tables above):
+
+{http}
+
+## Network
+
+{network}
 
 ## What we changed in Polis, and why
 
@@ -545,24 +799,71 @@ produce the same output as before. Each change has a test in
   holder's transcript into a new session and continues it, instead of
   starting again. Work the verifier rejected is never resumed.
 
-Costs: peak memory at 10,000 agents is about 9% higher in the paired run.
-The session handle cache now keeps one open file per live session (about
-1 KB of Python objects each, plus the kernel's file entry) instead of
-reopening files, and agents progress faster, so more of them are in
-flight at once; the memory each finished agent leaves behind is the same
-as before (measured with `tracemalloc` at 2,000 agents: 30 KB per agent
-old, 31 KB new).
+Costs of round 1: peak memory at 10,000 agents was about 9% higher in its
+paired run. The session handle cache keeps one open file per live session
+(about 1 KB of Python objects each, plus the kernel's file entry) instead of
+reopening files, and agents progress faster, so more of them are in flight
+at once; the memory each finished agent leaves behind is the same as before
+(measured with `tracemalloc` at 2,000 agents: 30 KB per agent old, 31 KB
+new).
 
-What we did not change, and why: the Lex prompt section (another
-engineer's area) searches the GST definitions pack on a worker thread on
-every agent's first turn, about 2.4 ms of CPU per agent here, the largest
-single cost left; caching it per query and Lex version would remove most
-of it. Engram's engine (also another engineer's area) spends about 1 ms of
-CPU per finished agent on its episode record (hashing, signing, indexing).
-We kept one durable write per session event rather than deferring writes
-past the point where listeners see the event. Everything runs in one
-Python process, so all of this CPU is serialised by the GIL; more
-processes (the board server already supports them) is the way past it.
+What round 1 did not change: the Lex prompt section, then the largest
+single cost left (round 2 below), and Engram's engine, which spends about
+1 ms of CPU per finished agent on its episode record (hashing, signing,
+indexing). We kept one durable write per session event rather than
+deferring writes past the point where listeners see the event. Everything
+runs in one Python process, so all of this CPU is serialised by the GIL;
+more processes (the board server already supports them) is the way past it.
+
+## Round 2: the Lex prompt cache, cheaper access checks
+
+Round 2 was about the memory layer (see [GOAL.md](GOAL.md), "Round 2"), but
+two of its changes are on the harness path every agent takes:
+
+* **The Lex prompt section no longer searches on every agent's first turn.**
+  `LexStore.search` depends only on the query tokens that some definition is
+  indexed under, and on the store. The section now keeps its hits per
+  (those tokens, `LexStore.generation()`), a counter in the database moved
+  in the same transaction as every write that can change a search result (a
+  definition, a state, feedback, a verdict on a task that used a
+  definition), in this process or another. Agents whose tasks differ only in
+  ids and numbers share one search, agents that start together wait for the
+  same in-flight search, and a task with no word Lex knows costs no search
+  and no hop to a worker thread. The text is the same as a direct render
+  (tested). Measured on the section alone, 300 agents started together:
+  5.9 ms of CPU per agent before, 0.10 ms after (10.1 and 0.06 ms with a GST
+  task text).
+* **Engram's read filter is a dictionary lookup per scope.** The automatic
+  context passes the scopes an agent may read as a search filter; the engine
+  re-checked each one with `AccessPolicy.can_read` (a capability match) on
+  every search, and the index looked each candidate's scope up in that list
+  with `list.index`. `AccessPolicy.readable` now memoises read decisions
+  per capability set, the engine filters hits by the allowed set, and the
+  filter no longer doubles as the index's scope-proximity chain
+  (`Query.chain`).
+
+**Paired before/after** (`bench/results/harnesses/polis_round2_paired.json`:
+the tree before round 2 and the tree after it, each with its own benchmark
+workers, interleaved measurement by measurement, two repetitions each in
+alternating order):
+
+{round2}
+
+Attribution: the tree before round 2 with only the two Lex files of round 2
+swapped in (`polis/plugins/lex.py`, `polis/lex/store.py`) ran 1,000 agents
+in 3.0 s (twice) and fan-out K = 1,000 in 3.5 s, so the Lex cache accounts
+for the scale and fan-out gains; the Engram changes matter for agents that
+search a large memory (see MEMORY.md).
+
+## Where Polis loses in this run
+
+Generated from the results files of this run:
+
+{losses}
+
+## DeepSeek Harness: not benchmarked
+
+{deepseek}
 
 ## Caveats
 
@@ -570,22 +871,39 @@ processes (the board server already supports them) is the way past it.
   framework adds around model calls. With real models (hundreds of ms to
   seconds per call) these overheads matter less for one agent and more for
   thousands of agents sharing one machine.
-* **One process, one event loop.** The other frameworks are not designed
+* **One process, one event loop.** The Python frameworks are not designed
   for 5,000 or 10,000 agents in one Python process; they scale out with
   more processes or a server (for example LangGraph Platform or AutoGen's
-  distributed runtime), which we did not test. The scale numbers say what
-  one process does, nothing more.
+  distributed runtime), which we did not test. OpenCode ran as one server
+  process. The scale numbers say what one process does, nothing more.
+* **OpenCode is a coding-agent server, not a multi-agent framework.** It is
+  built for a person (or a program) working in a repository through a few
+  sessions: its system prompt, its session storage (every message part
+  persisted), its file watcher and its tools are for coding. We measured
+  what it can do here (sessions, prompts, tool calls through MCP, many
+  concurrent sessions, sub-agents through `task`, its session storage for
+  crash recovery) through its official SDK; it has no shared-state primitive
+  and no task ownership, and it was not built for thousands of concurrent
+  sessions in one server. Its rows include the HTTP and MCP round trips
+  (every tool call is an MCP request) that the in-process rows do not pay;
+  "Polis (HTTP)" shows what the model hop alone costs Polis. The run time
+  also includes the hop from the Python worker to the SDK driver (one line
+  on a pipe each way).
+  {oc_provenance}
 * **Polis is measured with its full default stack** (`profile="test"`: a
   durable JSONL session log per agent, Engram memory and its per-turn
   context section, approvals, guard, compaction, telemetry). LangGraph runs
   without a checkpointer in benchmarks 1-4 (its default), so Polis does
   durable work per step that LangGraph skips. The "Polis (core bundle
   only)" row in benchmark 1 shows the agent loop without the Polis bundle.
-* **CrewAI's throughput stayed near 20 agent runs per second at every N**
-  (its agents barely overlap under `asyncio.gather` with `Crew.akickoff`),
-  and its time grew faster than N: N = 5,000 did not finish in 10 minutes,
-  so N = 10,000 was not run. We did not profile why. CrewAI also logs a
-  token-count notice per call, which we silenced.
+* **Polis (HTTP) raises one setting**: `llm_openai`'s `max_concurrency`
+  (the size of its request thread pool, default 64) is 512, so 10,000
+  agents are not held to 64 requests in flight; OpenCode's HTTP client has
+  no such limit.
+* **CrewAI's throughput stays low at every N** (its agents barely overlap
+  under `asyncio.gather` with `Crew.akickoff`), and its time grows faster
+  than N. We did not profile why. CrewAI also logs a token-count notice per
+  call, which we silenced.
 * **Polis fan-out needed explicit identity budgets.** With the default
   (each child gets half of the parent's remaining budget), our first try
   ended `budget_exceeded`; the adapter gives each child a fixed budget.
@@ -606,8 +924,8 @@ processes (the board server already supports them) is the way past it.
   it an `interrupted` result, the scripted model answers with that, the
   verifier rejects it and the task is redone. Only a tool that is
   idempotent (or reports what it already did) can close that window; no
-  harness can from the outside. The first published run did not resume
-  transcripts at all and redid every in-flight task (3.3 per crash).
+  harness can from the outside. OpenCode has the same window (the job
+  starts such a task again, since its tool call never completed).
 * **The contention test starts all agents at the same instant**, the worst
   case for naive read-modify-write. With staggered arrivals fewer updates
   would be lost, but any overlap loses some.
@@ -642,7 +960,9 @@ def main() -> int:
         noise = m["noise_note"]
     text = TEXT_TOP.format(machine=machine_section(), noise=noise, overhead=overhead_section(),
                            scale=scale_section(), fanout=fanout_section(), contention=contention_section(),
-                           crash=crash_section(), zombie=zombie_section(), changes=changes_table())
+                           crash=crash_section(), zombie=zombie_section(), changes=changes_table(),
+                           http=http_section(), network=network_section(), round2=round2_table(),
+                           losses=losses_section(), deepseek=deepseek_section(), oc_provenance=opencode_provenance())
     DOC.parent.mkdir(parents=True, exist_ok=True)
     DOC.write_text(text)
     print(f"wrote {DOC}")

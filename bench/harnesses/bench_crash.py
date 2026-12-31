@@ -28,7 +28,7 @@ import time
 from .common import expected_output, offline_env
 from .proc import REPO, log, save_merged, selected
 
-FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "plain"]
+FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "plain", "opencode"]
 RECOVERY = {
     "polis": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
     "langgraph": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
@@ -36,6 +36,7 @@ RECOVERY = {
     "crewai": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
     "agents": "none built in for a job (Sessions keep conversation history): rerun",
     "plain": "none: rerun",
+    "opencode": "OpenCode's session storage (on disk); app resumes each task's session (continue, or start again)",
 }
 
 
@@ -47,11 +48,34 @@ def _lines(path: str) -> list[str]:
         return []
 
 
+def _reap_group(pgid: int) -> None:
+    """Wait until no process of the killed job's group is left (by pgid)."""
+    import psutil
+    for _ in range(100):
+        left = []
+        for q in psutil.process_iter(["pid"]):
+            try:
+                if os.getpgid(q.pid) == pgid:
+                    left.append(q.pid)
+            except (ProcessLookupError, PermissionError, psutil.Error):
+                pass
+        if not left:
+            return
+        for pid in left:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        time.sleep(0.05)
+
+
 def _job(fw: str, d: str, tasks: int, conc: int, latency: float) -> subprocess.Popen:
     cmd = [sys.executable, "-m", "bench.harnesses.crashjob", fw, "--dir", d, "--tasks", str(tasks),
            "--conc", str(conc), "--latency", str(latency)]
+    # its own process group, so the SIGKILL below also kills any process the job
+    # started (OpenCode's server, its SDK driver and the model stub)
     return subprocess.Popen(cmd, cwd=str(REPO), env=offline_env(), stdout=subprocess.DEVNULL,
-                            stderr=open(os.path.join(d, "stderr.log"), "a"))
+                            stderr=open(os.path.join(d, "stderr.log"), "a"), start_new_session=True)
 
 
 def one(fw: str, root: str, tasks: int, conc: int, latency: float, rep: int) -> dict:
@@ -71,8 +95,9 @@ def one(fw: str, root: str, tasks: int, conc: int, latency: float, rep: int) -> 
         time.sleep(0.005)
     killed_after = time.time() - t0
     if p.poll() is None:
-        os.kill(p.pid, signal.SIGKILL)
+        os.killpg(p.pid, signal.SIGKILL)
     p.wait()
+    _reap_group(p.pid)
     at_kill = len(_lines(eff))
 
     # 3. restart and time it to the end

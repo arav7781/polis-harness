@@ -195,11 +195,17 @@ def package_versions() -> dict:
     out = {}
     for name in ("polis-harness", "langgraph", "langgraph-checkpoint", "langgraph-prebuilt", "langchain-core",
                  "autogen-agentchat", "autogen-core", "autogen-ext", "crewai", "openai-agents", "openai",
-                 "pydantic", "matplotlib", "psutil"):
+                 "pydantic", "matplotlib", "psutil", "starlette", "uvicorn", "httpx"):
         try:
             out[name] = metadata.version(name)
         except metadata.PackageNotFoundError:
             out[name] = None
+    # OpenCode (npm, in /home/claude/opencodeenv) and the Node that runs its SDK
+    try:
+        from .oc import versions
+        out.update(versions())
+    except Exception:  # noqa: BLE001
+        pass
     return out
 
 

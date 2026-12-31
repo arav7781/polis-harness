@@ -21,10 +21,12 @@ from pathlib import Path
 import psutil
 
 from bench.harnesses.common import machine_info, offline_env, package_versions
+from bench.harnesses.proc import kill_group, tree_rss_mb
 
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "bench" / "results" / "goal"
-ORDER = ["polis", "polis-noresults", "polis-nodigests", "langgraph", "autogen", "crewai", "agents", "plain"]
+ORDER = ["polis", "polis-noresults", "polis-nodigests", "polis-http", "langgraph", "autogen", "crewai", "agents",
+         "plain", "opencode"]
 TIME_LIMIT_S = 600
 MEM_LIMIT_MB = 12 * 1024
 
@@ -51,24 +53,24 @@ def source_fingerprint() -> dict:
 def run_one(fw: str, n: int, crash: float, seed: int) -> dict:
     cmd = [sys.executable, "-m", "bench.goal.worker", fw, "--n", str(n), "--crash", str(crash), "--seed", str(seed)]
     t0 = time.time()
+    # own process group: OpenCode's server and SDK driver are counted by the watchdog
+    # and stopped with the worker
     proc = subprocess.Popen(cmd, cwd=str(REPO), env=offline_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True)
+                            text=True, start_new_session=True)
     ps = psutil.Process(proc.pid)
     peak, stopped = 0.0, None
     while proc.poll() is None:
-        try:
-            peak = max(peak, ps.memory_info().rss / (1024 * 1024))
-        except psutil.Error:
-            pass
+        peak = max(peak, tree_rss_mb(ps))
         if peak > MEM_LIMIT_MB:
             stopped = f"memory over {MEM_LIMIT_MB // 1024} GB"
         elif time.time() - t0 > TIME_LIMIT_S:
             stopped = f"over {TIME_LIMIT_S // 60} min"
         if stopped:
-            proc.kill()
+            kill_group(proc.pid)
             break
         time.sleep(0.2)
     out, err = proc.communicate()
+    kill_group(proc.pid)
     line = next((x for x in reversed(out.splitlines()) if x.startswith("RESULT ")), None)
     if line is None:
         res = {"ok": False, "fw": fw, "n": n, "crash": crash, "seed": seed, "stopped": stopped,

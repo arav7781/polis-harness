@@ -6,10 +6,21 @@ what ends up in each agent's context window, whether it is fresh and right,
 and whether the team's goal is completed, with the **same scripted agent
 policy in every framework** and the **same 1,500-token budget** for memory
 context. Model quality is out of scope: no model API is called (an audit hook
-refuses and records any outbound connection; none happened).
+refuses and records any outbound connection in every Python process, and
+OpenCode runs behind a refusing, logging proxy; what they recorded is under the
+tables).
+
+Systems: Polis (plus two ablations and the same harness with its model over
+HTTP), LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK, OpenCode (through its
+official SDK) and a plain-asyncio baseline. **DeepSeek Harness is not in this
+comparison**: the PyPI package of that name is not the official project, and the
+official one (npm `@deepseek-ai/dsh`) needs Node 24 or newer, which this machine
+does not have; see [HARNESSES.md](HARNESSES.md), "DeepSeek Harness: not
+benchmarked".
 
 Code: `bench/goal/`. Raw results: `bench/results/goal/full.json` (every run,
-including any failure). Re-run (about 40 minutes):
+including any failure; the previous run's file is kept in
+`bench/results/goal/previous/`). Re-run (about an hour):
 
 ```bash
 /home/claude/benchenv/bin/python -m bench.goal.run --full      # N = 50, 200, 1,000; seeds 7, 11, 13
@@ -59,7 +70,11 @@ run, which a real `kill -9` would skip, so what survives is an upper bound
 for every framework). A successor then finishes the task through the
 framework's documented recovery path. *Findings lost* = killed tasks whose
 finding never reached memory: the successor found the report gone and had
-nothing to resume from.
+nothing to resume from. For the two harnesses whose model is behind HTTP
+(OpenCode, Polis (HTTP); `bench/goal/http.py`) the model cannot raise into the
+harness, so the killed call is answered with a non-retryable HTTP 400 instead;
+the harness ends that run with an error (neither retries a 400), and the
+successor continues through the harness's own path.
 
 **The scripted policy** (`bench/goal/world.py`, `bench/goal/base.py`), the
 same function in every framework, translated into each framework's own model
@@ -73,8 +88,10 @@ the line with the highest `trust` tag when the context shows trust (only
 Engram does), else the line that comes last, and answers. One parser for all.
 
 **One process per run** (framework, N, crash, seed), under a watchdog (10
-minutes, 12 GB). Model latency 10 ms per call (`asyncio.sleep`), 64 agents at
-a time.
+minutes, 12 GB, counting every process the run started). Model latency 10 ms
+per call (`asyncio.sleep`), 64 agents at a time. OpenCode's runs start one
+OpenCode server (and its SDK driver) each; the scripted model and its tools are
+served to it from inside the benchmark worker over 127.0.0.1.
 
 ## What each framework uses, and why
 
@@ -92,6 +109,8 @@ newest entries that fit (what a token-limited context keeps).
 | **CrewAI** | `crewai.Memory` (unified memory) offline: LanceDB on local disk, the same hashing embedder as a callable, the scripted model as its LLM with its LLM steps switched off by its own settings (`consolidation_threshold=1.0`, `query_analysis_threshold` above any query, `exploration_budget=0`); writes pass scope, categories and importance (no inference). Question crews get `memory=` a read-only view; CrewAI's agent then recalls `memory.recall(task.description, limit=5)` and appends it to the task prompt. The limit of 5 is in CrewAI's code, so at most 5 of 8 needed facts can be in context. The model counted 0 memory-analysis calls. | `Memory.forget(record_ids=[...])` | `CheckpointConfig(on_events=["tool_usage_finished"])` and `Crew.from_checkpoint(...)` + `akickoff()`; see caveats |
 | **OpenAI Agents SDK** | run context (`Runner.run(..., context=shared)`) reached by the `share` tool through `RunContextWrapper`, and dynamic `instructions` for question agents with the newest notes that fit (the SDK has no shared long-term store; hosted file search needs the OpenAI API). One `SQLiteSession` per writer task (a shared session would mix every run's messages into every question agent's input). | note removed from `context.notes` | the successor continues the task's `SQLiteSession` |
 | **Plain asyncio** | a shared Python list; question agents get the newest notes that fit | note removed from the list | none (fresh run) |
+| **OpenCode** (`@opencode-ai/sdk` 1.19.6 driving `opencode serve` 1.19.6) | OpenCode has no shared store for concurrent sessions; its documented way to put shared text into every agent's context is a rules file listed in the config's `instructions`. Writers' `share` tool (MCP, served by the benchmark) appends the line to the team's notes and rewrites `TEAM_NOTES.md` with the newest notes that fit (OpenCode does no ranking or budget for instruction files), which OpenCode puts in every agent's system prompt. Writers run as an agent with only `observe` and `share` on, question agents as one with every tool off; one session per agent (`session.create` + `session.prompt`). Model: the scripted policy behind a custom OpenAI-compatible provider on 127.0.0.1. | note removed, file rewritten | OpenCode's session storage: the successor sends "Continue the task." to the same session (`session.prompt`), which holds the `observe` call and its result |
+| Polis (HTTP) (table rows only) | as Polis, with `polis.plugins.llm_openai` against the same kind of local stub as OpenCode instead of the in-process scripted plugin | as Polis | as Polis |
 
 Ablations (tables only): **Polis, no result records** (`record_results=False`:
 the plugin does not write an episodic "<agent> finished: <output>" record per
@@ -248,7 +267,7 @@ lines checked against memory now), `test_engine.py`, `test_consolidate.py`,
 stale and wrong values in context to 0 but left accuracy at 0.750 (needed
 facts still ranked below the cut); fix 4 took it to 1.000.
 
-**Before and after, same seeds** (generated from the results file):
+**Before and after, same seeds** (generated from `bench/results/goal/previous/full.json`, which holds the earlier runs, and this run's results):
 
 <!-- goal-rounds:start -->
 
@@ -313,73 +332,45 @@ Means of seeds [7, 11, 13]. round 1 (published): started 2026-12-30 16:54:35 UTC
 
 <!-- goal-rounds:end -->
 
-The Polis rows were measured twice after the changes; the table and the
-results file hold the second run, made after the last code change (digest
-lines judged against every scope the reader may read, also for a
-chain-only search; a refuted claim is never a present value, even
-unopposed). Accuracy, goal completion, coverage, stale and wrong were the
-same in every one of the 54 runs of both; memory tokens differed by up to
-149 in one run (which facts a digest holds depends on the order concurrent
-writes commit in).
+The published round-2 Polis rows were measured twice after the changes (the
+table holds the second of those runs, made after the last code change: digest
+lines judged against every scope the reader may read, also for a chain-only
+search; a refuted claim is never a present value, even unopposed). Accuracy,
+goal completion, coverage, stale and wrong were the same in every one of the
+54 runs of both; memory tokens differed by up to 149 in one run (which facts a
+digest holds depends on the order concurrent writes commit in). "This run" is
+the full run of every framework on 2026-12-31 that the tables above come from.
 
-Nothing in the benchmark changed: the task, the scripted policy and parser,
-the budget and the other adapters are as in the first run, and the Polis
-adapter is unchanged (both ablation settings are still documented Engram
-settings, and the defaults did not change).
+Nothing in the benchmark's task changed since the first run: the task, the
+scripted policy and parser, the budget and the adapters of the first run are
+the same, and the Polis adapter is unchanged (both ablation settings are still
+documented Engram settings, and the defaults did not change). Added on
+2026-12-31: OpenCode, Polis (HTTP), the HTTP stub they use (`bench/goal/http.py`)
+and the watchdog's counting of child processes.
 
 ## Findings
 
-Means of seeds 7, 11 and 13; ranges are in the tables. The Polis rows are
-from round 2 (below); the other frameworks' code did not change, so their
-rows are from the first run.
+Means of seeds 7, 11 and 13; ranges are in the tables. Every row comes from one
+full run of every framework (see the line under the tables). This list is
+generated from the results file by `bench/goal/report.py`.
 
-* **Polis completes the goal at every size, with and without crashes**:
-  accuracy 1.000 and goal completion 1.000 at 50, 200 and 1,000 writers in
-  every seed, with no stale and no wrong value anywhere in any question
-  agent's context. At 1,000 writers the next best is LangGraph at 0.490 /
-  0.003; AutoGen, the Agents SDK and plain asyncio answer 0.27 / 0.00, CrewAI
-  0.063 / 0.00. At 50 writers LangGraph, AutoGen, the Agents SDK and plain
-  asyncio also answer everything (every fact fits in under 500 tokens there).
-* **Both ablations now reach the same answers.** Without the plugin's
-  result records, or without digests, Polis is still 1.000 / 1.000
-  everywhere. Result records no longer carry values past their facts'
-  versions and verdicts, and digests no longer crowd out or contradict raw
-  facts, so neither is needed for, or harmful to, this goal. The
-  digest-free ablation does it with fewer tokens (744 instead of 1,172 at
-  1,000 writers, 451 instead of 809 at 50).
-* **Crashes: three harnesses keep a dead agent's work.** With 10 % of tasks
-  killed right after their one-time report was read, Polis
-  (`agents.resume`), LangGraph (checkpointer) and the Agents SDK
-  (`SQLiteSession`) lost no finding; AutoGen and plain asyncio lost every one
-  (95 of 95 at 1,000), and so did CrewAI, whose checkpoint resume failed with
-  our custom model class (see caveats). Polis answers 1.000 with crashes at
-  every size.
+<!-- goal-findings:start -->
+
+<!-- goal-findings:end -->
+
+What the numbers mean:
+
 * **Newest-notes memories saturate.** AutoGen's `ListMemory`, the Agents SDK
-  context and plain asyncio give the same answers (they keep the same newest
-  ~130 notes), and their coverage falls from 1.0 to 0.85 to 0.27 as the team
-  grows; they also keep stale values (75-80 % at 200 writers).
+  context, OpenCode's instructions file and plain asyncio keep the newest notes
+  that fit the budget, so they hold the same facts; their coverage falls as the
+  team grows, and they keep stale values (the old and the new value of a
+  corrected fact are both in the list).
 * **CrewAI's automatic memory recalls 5 items** per task, so it can never
   hold 8 needed facts; with the hashing embedder its 5 are rarely the right
-  ones (6-30 %).
-
-**Where Polis still loses.**
-
-* **Wall time.** Polis is the slowest harness after CrewAI: 39 s at 1,000
-  writers against LangGraph 10.5 s, the Agents SDK 13.0 s, AutoGen 3.6 s and
-  plain asyncio 1.0 s (CrewAI 94 s). Round 2 took it from 48 s (fresh
-  baseline) to 39 s, but most of the time is still the writers' phase:
-  every writer turn rebuilds its automatic memory context, and because some
-  agent writes to shared memory between almost any two turns, the context
-  cache rarely hits, so 950 writers cost about 2,900 hybrid searches (about
-  12 ms of CPU each at this size, mostly the hashing-vector channel), all on
-  one event loop. The other harnesses do no retrieval for writers at all.
-* **Tokens.** Polis sends more context for the same answers: at 50 writers
-  1,103 tokens per question agent in all (809 of them memory) against
-  LangGraph's 381. Two causes: the harness's system prompt (about 300
-  tokens: environment, tool and subagent rules) and digests filling the
-  budget left over once every raw hit is in (the digest-free ablation
-  needs 451 memory tokens). For a model that is cost and latency, not
-  accuracy.
+  ones.
+* **OpenCode's crash recovery works the way the Agents SDK's does**: the dead
+  run's session (with the report it read) is on disk, and a new prompt in the
+  same session finishes the task.
 
 ## Caveats
 
@@ -387,11 +378,18 @@ rows are from the first run.
   reads its whole input and parses it. A real model can miss a fact that is in
   its context or infer one that is not. The measurement is what a model
   *would* see.
-* **One process, in-memory stores.** Every framework ran in one Python
+* **One process, in-memory stores.** Every Python framework ran in one Python
   process with in-memory or local-file storage (Engram `mem://`, LangGraph
   `InMemoryStore` + `InMemorySaver`, LanceDB on local disk, SQLite sessions on
-  local disk). A crash here is an exception, not a process kill; durable
-  backends were not exercised.
+  local disk); OpenCode ran as one server process with its own storage on local
+  disk. A crash here is an exception (or, over HTTP, a failed model call), not
+  a process kill; durable backends were not exercised.
+* **OpenCode is a coding-agent server, not a multi-agent framework.** It has
+  no shared memory for many sessions, so its row measures OpenCode's sessions,
+  agents, MCP tools and rules file with the team's notes kept by application
+  code, the same "newest notes" rule as the other flat mechanisms. Its system
+  prompt (environment, model) and the HTTP and MCP round trips are in its
+  context tokens and wall time.
 * **Same embedder for vector search.** LangGraph's and CrewAI's vector search
   use Engram's hashing embedder (no embedding model runs offline here). A
   semantic embedder could rank differently, in either direction; ids like
@@ -409,10 +407,8 @@ rows are from the first run.
   output), so the successor started the task again and found the report gone.
   This may be specific to a custom `BaseLLM`; we could not test a stock CrewAI
   LLM offline. CrewAI is counted as losing those findings.
-* **Polis rows re-run.** The Polis rows were measured again after round 2
-  (`polis_rerun` in `bench/results/goal/full.json`); the first run's Polis
-  records and the fresh baseline's are kept there under
-  `earlier_polis_runs`. The other frameworks were not re-run: their code and
-  the benchmark did not change.
+* **One run.** Every row of the tables comes from the same run, in one
+  session on one machine (the previous results, whose Polis rows were
+  re-measured later than the others, are in `bench/results/goal/previous/`).
 * **Token estimate.** 4 characters a token for every framework, not a model
   tokenizer.

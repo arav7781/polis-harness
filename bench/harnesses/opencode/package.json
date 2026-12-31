@@ -1,0 +1,10 @@
+{
+  "name": "polis-bench-opencode",
+  "private": true,
+  "description": "Pinned OpenCode packages for the Polis harness benchmarks (bench/harnesses/opencode).",
+  "type": "module",
+  "dependencies": {
+    "@opencode-ai/sdk": "1.19.6",
+    "opencode-ai": "1.19.6"
+  }
+}

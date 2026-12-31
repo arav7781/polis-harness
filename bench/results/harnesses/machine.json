@@ -5,7 +5,7 @@
   "ram_gb": 15.7,
   "python": "3.13.18",
   "os": "Linux 6.18.44-fc-v5796",
-  "hostname_hash": 5680
+  "hostname_hash": 8587
  },
  "packages": {
   "polis-harness": "0.4.0",
@@ -21,64 +21,20 @@
   "openai": "2.54.0",
   "pydantic": "2.14.4",
   "matplotlib": "3.11.2",
-  "psutil": "7.2.2"
+  "psutil": "7.2.2",
+  "starlette": "1.11.2",
+  "uvicorn": "0.58.0",
+  "httpx": "0.28.1",
+  "@opencode-ai/sdk": "1.19.6",
+  "opencode-ai": "1.19.6",
+  "node": "v22.24.0"
  },
  "mode": "full",
- "started": "2026-12-30 17:32:59 UTC",
+ "started": "2026-12-31 11:07:20 UTC",
  "loadavg_at_start": [
-  2.6748046875,
-  3.00146484375,
-  3.009765625
+  0.6513671875,
+  0.3955078125,
+  0.2626953125
  ],
- "frameworks": "all",
- "loadavg_at_end": [
-  1.240234375,
-  1.58740234375,
-  1.91064453125
- ],
- "seconds": 2337,
- "partial_reruns": [
-  {
-   "machine": {
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-    "cpus": 4,
-    "ram_gb": 15.7,
-    "python": "3.13.18",
-    "os": "Linux 6.18.44-fc-v5796",
-    "hostname_hash": 2363
-   },
-   "packages": {
-    "polis-harness": "0.4.0",
-    "langgraph": "1.3.6",
-    "langgraph-checkpoint": "4.4.2",
-    "langgraph-prebuilt": "1.2.0",
-    "langchain-core": "1.9.8",
-    "autogen-agentchat": "0.7.5",
-    "autogen-core": "0.7.5",
-    "autogen-ext": "0.7.5",
-    "crewai": "1.15.56",
-    "openai-agents": "0.20.0",
-    "openai": "2.54.0",
-    "pydantic": "2.14.4",
-    "matplotlib": "3.11.2",
-    "psutil": "7.2.2"
-   },
-   "mode": "full",
-   "started": "2026-12-30 20:13:15 UTC",
-   "loadavg_at_start": [
-    0.9091796875,
-    0.92431640625,
-    0.97607421875
-   ],
-   "frameworks": [
-    "polis"
-   ],
-   "loadavg_at_end": [
-    0.484375,
-    0.8271484375,
-    0.9443359375
-   ],
-   "seconds": 216
-  }
- ]
+ "frameworks": "all"
 }

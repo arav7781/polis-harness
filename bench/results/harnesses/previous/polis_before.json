@@ -1,0 +1,82 @@
+{
+ "what": "Polis rows of the harness benchmarks before the performance pass (commit 056dd5e), copied from bench/results/harnesses/*.json as they were; the report's 'What we changed and why' table reads them",
+ "commit": "056dd5e",
+ "started": "2026-12-30 15:37:32 UTC (benchmarks 1-4); crash and zombie re-run at 16:08 and 16:13 after a fix to the LangGraph crash job",
+ "overhead": {
+  "polis": {
+   "run_ms": 11.009765000380867,
+   "p95_ms": 15.91251275049217,
+   "step_ms": 4.276149555658372,
+   "run10_ms": 49.49511100130621
+  },
+  "polis-core": {
+   "run_ms": 1.3280779994602199,
+   "p95_ms": 2.091134550119023,
+   "step_ms": 0.9115423332938614,
+   "run10_ms": 9.531958999104972
+  }
+ },
+ "scale": {
+  "10": {
+   "wall_s": 0.18309900699932768,
+   "peak_rss_mb": 49.296875,
+   "rss_per_agent_kb": 481.2
+  },
+  "100": {
+   "wall_s": 1.2900239470000088,
+   "peak_rss_mb": 55.4140625,
+   "rss_per_agent_kb": 110.64
+  },
+  "1000": {
+   "wall_s": 12.851301709000836,
+   "peak_rss_mb": 111.64453125,
+   "rss_per_agent_kb": 68.56
+  },
+  "5000": {
+   "wall_s": 55.45337997899878,
+   "peak_rss_mb": 316.41796875,
+   "rss_per_agent_kb": 55.624
+  },
+  "10000": {
+   "wall_s": 95.45795353999893,
+   "peak_rss_mb": 563.53515625,
+   "rss_per_agent_kb": 53.12
+  }
+ },
+ "fanout": {
+  "10": {
+   "wall_s": 0.27893185800166975,
+   "correct": true
+  },
+  "100": {
+   "wall_s": 1.269600397999966,
+   "correct": true
+  },
+  "1000": {
+   "wall_s": 18.37753728000098,
+   "correct": true
+  }
+ },
+ "crash": {
+  "done_twice": [
+   3,
+   4,
+   3
+  ],
+  "restart_to_finish_s": [
+   3.4233932495117188,
+   3.424164056777954,
+   3.373789072036743
+  ],
+  "total_with_crash_s": [
+   6.666662693023682,
+   6.599461078643799,
+   6.571269750595093
+  ],
+  "reference_s": [
+   6.331993341445923,
+   6.379921913146973,
+   6.3826494216918945
+  ]
+ }
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -23,25 +24,25 @@ MEM_LIMIT_MB = 12 * 1024    # 12 GB
 def run_worker(args: list[str], time_limit: float = TIME_LIMIT_S, mem_limit_mb: float = MEM_LIMIT_MB) -> dict:
     cmd = [sys.executable, "-m", "bench.harnesses.worker", *args]
     t0 = time.time()
+    # its own process group: a worker may start other processes (OpenCode's server,
+    # its SDK driver, the model stub); the watchdog counts their memory and kills
+    # them all with the worker
     proc = subprocess.Popen(cmd, cwd=str(REPO), env=offline_env(), stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True)
+                            stderr=subprocess.PIPE, text=True, start_new_session=True)
     ps = psutil.Process(proc.pid)
     peak, stopped = 0.0, None
     while proc.poll() is None:
-        try:
-            rss = ps.memory_info().rss / (1024 * 1024)
-            peak = max(peak, rss)
-        except psutil.Error:
-            pass
+        peak = max(peak, tree_rss_mb(ps))
         if peak > mem_limit_mb:
             stopped = f"memory over {mem_limit_mb / 1024:.0f} GB"
         elif time.time() - t0 > time_limit:
             stopped = f"over {time_limit / 60:.0f} min"
         if stopped:
-            proc.kill()
+            kill_group(proc.pid)
             break
         time.sleep(0.2)
     out, err = proc.communicate()
+    kill_group(proc.pid)                  # nothing the worker started outlives it
     line = next((l for l in reversed(out.splitlines()) if l.startswith("RESULT ")), None)
     if line is None:
         res = {"ok": False, "error": stopped or f"exit {proc.returncode}", "stopped": stopped,
@@ -52,6 +53,29 @@ def run_worker(args: list[str], time_limit: float = TIME_LIMIT_S, mem_limit_mb: 
     res["wall_with_startup_s"] = time.time() - t0
     res["args"] = args
     return res
+
+
+def tree_rss_mb(ps) -> float:
+    """RSS of a process and all its descendants, in MiB."""
+    total = 0.0
+    try:
+        procs = [ps] + ps.children(recursive=True)
+    except psutil.Error:
+        return 0.0
+    for q in procs:
+        try:
+            total += q.memory_info().rss / (1024 * 1024)
+        except psutil.Error:
+            pass
+    return total
+
+
+def kill_group(pgid: int) -> None:
+    """SIGKILL every process of a process group (by its id), if any is left."""
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 def save(name: str, data: dict) -> Path:
