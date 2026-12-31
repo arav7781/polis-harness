@@ -40,9 +40,9 @@ a plain `pytest` never starts worker processes. `POLIS_CHAOS_SEEDS` sets the
 seeds per test (default 10) and `POLIS_CHAOS_STALL` how many seconds a month
 of work may take before the board test calls it stuck (default 120).
 
-Timings on a 4-core Linux VM, Python 3.13: the default suite (1,098 tests)
-takes 2 min 40 s, or 4 min 20 s with branch coverage; the property suite
-with the `ci` profile 2 min; 50 chaos seeds per test with `-n 2` 4 min 40 s.
+Timings on a 4-core Linux VM, Python 3.13: the default suite (1,296 tests,
+52 more skipped) takes 1 min 55 s, or 1 min 11 s with branch coverage and `-n 3`; the property suite
+with the `ci` profile 2 min; 50 chaos seeds per test with `-n 2` 4 min 20 s.
 
 ## Property and model-based tests
 
@@ -161,14 +161,16 @@ or invented); every batch all-or-nothing; seqs per shard strictly
 increasing and gap-free; every segment's CRCs valid. Then it restarts the
 writer on the same store, three kill rounds per seed.
 
-### Results (2026-12-30, 50 seeds per test, after the fixes below)
+### Results (2026-12-31, 50 seeds per test, after the fixes below)
 
 | test | seeds | faults injected | outcome |
 |---|---|---|---|
-| board, Polis (fencing + CAS) | 50 | 429 SIGKILL, 420 SIGSTOP, 531 restarts or second copies | 1,600 / 1,600 tasks done exactly once; 468 reclaims; 360 stale commits or memory writes rejected; **0 accepted**; 0 suppliers with corrupted memory; 0 broken journals |
-| board, plain locks (control) | 1 (stops at the first violation) | 10 SIGKILL, 11 SIGSTOP, 11 restarts | **7 stale commits accepted**: the invariants break, as they should |
-| Engram kill -9, `sync` | 50 | 150 SIGKILL | 545,062 acknowledged records, all present; 0 torn; 0 partial batches |
-| Engram kill -9, `group` | 50 | 150 SIGKILL | 410,132 acknowledged records, all present; 0 torn; 0 partial batches |
+| board, Polis (fencing + CAS) | 50 | 426 SIGKILL, 428 SIGSTOP, 528 restarts or second copies | 1,600 / 1,600 tasks done exactly once; 481 reclaims; 362 stale commits or memory writes rejected; **0 accepted**; 0 suppliers with corrupted memory; 0 broken journals |
+| board, plain locks (control) | 1 (stops at the first violation) | 7 SIGKILL, 9 SIGSTOP, 8 restarts | **7 stale commits accepted, 2 suppliers with corrupted memory**: the invariants break, as they should |
+| Engram kill -9, `sync` | 50 | 150 SIGKILL | 729,330 acknowledged records, all present; 0 torn; 0 partial batches |
+| Engram kill -9, `group` | 50 | 150 SIGKILL | 652,248 acknowledged records, all present; 0 torn; 0 partial batches |
+
+Raw report: `bench/results/tests/chaos_50_seeds.jsonl`.
 
 Before the routing fix, 5 of 50 board seeds stalled (see bug 4 below).
 The deep hypothesis soak (`HYPOTHESIS_PROFILE=deep`, 2,000 examples) of the
@@ -226,23 +228,21 @@ Each is fixed with the smallest change and kept as a regression test.
 ## Coverage
 
 Branch coverage of the default suite (`pytest --cov=polis --cov-branch`),
-2026-12-30. "Before" is the same suite before the property tests were added.
+2026-12-31.
 
-| package | statements | branches | lines | branches | lines + branches (before) |
+| package | statements | branches | lines | branches | lines + branches |
 |---|---:|---:|---:|---:|---:|
-| `polis` (top-level modules) | 4,977 | 1,520 | 89.0% | 82.0% | 87.4% (86.8%) |
-| `polis.engram` | 3,138 | 1,272 | 94.9% | 88.4% | 93.0% (92.5%) |
-| `polis.engram.storage` | 1,253 | 332 | 89.5% | 81.3% | 87.8% (87.4%) |
-| `polis.kernel` | 522 | 94 | 96.2% | 83.0% | 94.2% (94.2%) |
-| `polis.lex` | 1,913 | 784 | 90.6% | 86.2% | 89.4% (88.3%) |
-| `polis.lex.packs` | 187 | 50 | 96.3% | 94.0% | 95.8% (95.8%) |
-| `polis.plugins` | 12,512 | 4,254 | 87.5% | 77.6% | 84.9% (85.0%) |
-| `polis.studio` | 3,785 | 1,238 | 89.6% | 79.5% | 87.1% (87.0%) |
-| **total** | **28,287** | **9,544** | **89.4%** | **80.9%** | **87.2% (87.0%)** |
+| `polis` (top-level modules) | 5,039 | 1,542 | 88.9% | 81.9% | 87.3% |
+| `polis.engram` | 4,134 | 1,660 | 94.8% | 89.4% | 93.3% |
+| `polis.engram.storage` | 1,282 | 336 | 90.2% | 82.1% | 88.6% |
+| `polis.kernel` | 537 | 98 | 96.1% | 83.7% | 94.2% |
+| `polis.lex` | 1,929 | 788 | 90.7% | 86.3% | 89.4% |
+| `polis.lex.packs` | 187 | 50 | 96.3% | 94.0% | 95.8% |
+| `polis.plugins` | 13,440 | 4,682 | 87.4% | 77.6% | 84.9% |
+| `polis.studio` | 3,791 | 1,242 | 89.7% | 79.8% | 87.2% |
+| **total** | **30,339** | **10,398** | **89.5%** | **81.3%** | **87.4%** |
 
-Modules that moved most: `polis/server.py` 65% -> 89%, `polis/lex/expr.py`
-90% -> 92%, `polis/engram/engine.py` 90% -> 91%, `polis/engram/recall.py`
-92% -> 94%. `polis/worker.py` shows 0% because it only runs as a separate
+`polis/worker.py` shows 0% because it only runs as a separate
 process: the chaos tests exercise it (hundreds of worker processes per run),
 but coverage of subprocesses is not collected.
 

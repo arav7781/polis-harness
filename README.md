@@ -57,7 +57,7 @@ Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the harness) and
 
 ```bash
 pip install cryptography pytest        # or: pip install -e '.[dev]'
-pytest                                 # TESTS_N tests, about TESTS_MIN min, no network, no paid calls
+pytest                                 # 1,296 tests, about 2 min, no network, no paid calls
 
 python -m polis.fanout_demo --children 25          # one agent, 25 subagents at once
 python -m polis.swarm_demo --workers 30 --suppliers 60 --months 2   # 30-agent GST swarm
@@ -239,8 +239,10 @@ is from the other 7. The swarm experiment is ours, with scripted agents.
 
 ### Testing
 
-TESTS_N tests (unit, property-based with Hypothesis, model-based state machines,
-chaos), COVERAGE% branch coverage. CHAOS_TEXT
+1,296 tests (unit, property-based with Hypothesis, model-based state machines), with
+87% of lines and branches covered. A separate crash suite kills and freezes real
+worker processes: over 50 seeds, 426 kills and 428 freezes, all 1,600 tasks were done
+exactly once and no stale write was accepted.
 [docs/TESTING.md](docs/TESTING.md).
 
 ## Add Polis to what you already run

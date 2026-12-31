@@ -5,6 +5,9 @@ keep their hands off the result, they froze the code, and somebody else runs it
 and reports what comes out. This page is all that person needs. Nothing here says
 which worlds (seeds) to use: pick your own, and write them down before you start.
 
+The frozen version is the tag `frozen-for-testing`. `git diff frozen-for-testing -- polis rust bench`
+must show only files under `bench/results/` when you are done.
+
 ## What is asked
 
 Two headline measures, for every harness, on exactly the same tasks:
