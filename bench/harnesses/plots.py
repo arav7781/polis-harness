@@ -22,10 +22,10 @@ RESULTS = REPO / "bench" / "results" / "harnesses"
 OUT = REPO / "docs" / "bench"
 NAMES = {"polis": "Polis", "polis-core": "Polis (core bundle)", "polis-http": "Polis (HTTP)", "langgraph": "LangGraph",
          "autogen": "AutoGen", "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio",
-         "opencode": "OpenCode"}
+         "opencode": "OpenCode", "dsh": "DeepSeek Harness"}
 #: Polis's variants share Polis's colour (bars) and are dashed (lines)
 COLOR_OF = {"polis-core": "polis", "polis-http": "polis"}
-ORDER = ["polis", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]
+ORDER = ["polis", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]
 ps.check_distinct([NAMES[COLOR_OF.get(f, f)] for f in ORDER])
 
 
@@ -85,9 +85,9 @@ def scale_charts() -> list[str]:
         ax.set_title(title)
         (ps.logo_legend(ax, loc="upper left") if LOGOS else ax.legend(loc="upper left"))
         ps.save(fig, str(OUT / fname), note("Each agent: 2 model calls (50 ms each) + 1 tool call; all N "
-                                            "started at once. Solid: model in process. Dashed Polis (HTTP) and "
-                                            "OpenCode: the same scripted model behind a local HTTP stub. "
-                                            + ("OpenCode's memory is its server process plus the SDK driver."
+                                            "started at once. Solid: model in process. Dashed Polis (HTTP), "
+                                            "OpenCode and DeepSeek Harness: the same scripted model behind a local HTTP stub. "
+                                            + ("OpenCode's and DeepSeek Harness's memory is their server process plus the SDK driver."
                                                if metric == "peak_rss_mb" else "")))
         made.append(fname)
     return made
@@ -98,7 +98,7 @@ def overhead_chart() -> list[str]:
     if not d:
         return []
     fws = [fw for fw in ["polis", "polis-core", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode",
-                         "plain"] if d["results"].get(fw, {}).get("ok")]
+                         "dsh", "plain"] if d["results"].get(fw, {}).get("ok")]
     fig, (a1, a2) = _multi(2, 11.0, 4.6)
     labels = [NAMES[f] for f in fws]
     systems = [NAMES[COLOR_OF.get(f, f)] for f in fws]
@@ -115,8 +115,8 @@ def overhead_chart() -> list[str]:
     a2.set_yticklabels([])
     ps.save(fig, str(OUT / "overhead.png"), note(f"0 ms model latency, {d['runs']} sequential runs after 10 "
                                                  "warm-up runs; extra step = (10-tool run - 1-tool run) / 9. "
-                                                 "Polis (HTTP) and OpenCode: every model call over HTTP to a local "
-                                                 "stub (OpenCode's tool calls too, over MCP)."))
+                                                 "Polis (HTTP), OpenCode and DeepSeek Harness: every model call over HTTP to "
+                                                 "a local stub (the last two's tool calls too, over MCP)."))
     return ["overhead.png"]
 
 
@@ -146,7 +146,7 @@ def lost_updates_chart() -> list[str]:
         return []
     n = max(d["sizes"])
     best_mode = {"polis": "crdt", "langgraph": "reducer", "autogen": "memory", "crewai": "lock", "agents": "lock",
-                 "plain": "lock", "opencode": "lock"}
+                 "plain": "lock", "opencode": "lock", "dsh": "lock"}
     fig, (a1, a2) = _multi(2, 11.0, 4.6)
     for ax, kind, title in ((a1, "naive", f"Naive read-modify-write, N = {n:,}"),
                             (a2, "best", f"Best primitive, N = {n:,}")):
@@ -173,7 +173,7 @@ def lost_updates_chart() -> list[str]:
     ps.save(fig, str(OUT / "lost_updates.png"),
             note("10 ms model latency, all N agents start at once. Naive: read tool, model turn, write tool. "
                  "Best: Polis Engram CRDT, LangGraph reducers, AutoGen ListMemory, others (CrewAI, Agents SDK, "
-                 "OpenCode, plain) a lock in application code."))
+                 "OpenCode, DeepSeek Harness, plain) a lock in application code."))
     return ["lost_updates.png"]
 
 

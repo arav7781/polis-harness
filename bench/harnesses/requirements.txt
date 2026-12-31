@@ -25,6 +25,7 @@ httpx==0.28.1
 # OpenCode is not a Python package: @opencode-ai/sdk 1.19.6 and opencode-ai 1.19.6
 # (npm) are pinned in bench/harnesses/opencode/package.json and its lockfile, and
 # installed with `npm ci` in /home/claude/opencodeenv (Node 22).
-# DeepSeek Harness: not installed. The PyPI package `deepseek-harness` is not the
-# official project (see docs/bench/HARNESSES.md); the official one is the npm package
-# @deepseek-ai/dsh, which needs Node >= 24.22.3.
+# DeepSeek Harness is not a Python package either: the official @deepseek-ai/dsh and
+# @deepseek-ai/dsh-sdk-client 0.4.0-rc.2 (npm) are pinned in bench/harnesses/dsh/package.json
+# and its lockfile, installed with `npm ci`, and need Node >= 24.22.3 (we used 24.24.0). The
+# PyPI package `deepseek-harness` is an unrelated project (see docs/bench/HARNESSES.md).

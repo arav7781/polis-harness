@@ -1,20 +1,18 @@
 """LoCoMo QA (official prompts and F1) with a small language model on this machine.
 
-    python -m bench.slm.run_locomo --model ollama/qwen2.5:1.5b               # 2 conversations, every question
-    python -m bench.slm.run_locomo --model ollama/qwen2.5:1.5b --conversations 1 --tasks 100
+    python -m bench.slm.run_locomo --model ollama/<served name> --base-url http://127.0.0.1:11435/v1
 
-Uses the official-benchmark code unchanged (``bench.official.locomo_qa``: protocol, prompts, the
-Polis/Engram, LangGraph-store, full-context and no-memory systems, official F1), with the local
-model behind the same metered client (price 0, loopback only, every non-loopback connection
-refused by an audit hook). Differences from the paid-model protocol, all forced by a small model
-on 4 CPU cores and recorded in the result files:
+Uses the official-benchmark code unchanged (``bench.official.locomo_qa``: protocol, prompts, one adapter per
+harness, official F1), with the local model behind the same metered client (price 0, loopback only, every
+non-loopback connection refused by an audit hook). Differences from the paid-model protocol, all forced by a
+small model on 4 CPU cores and recorded in the result files:
 
-* a subset: the first ``--conversations`` conversations of locomo10 (default 2), at most
-  ``--tasks`` questions (default all of them, about 350 for two conversations);
-* full-context is cut to ``--context-tokens`` (default 6,000; the server's context window is
-  ``SLM_CTX``, default 8,192) because a whole LoCoMo conversation (about 20,000 tokens) neither
-  fits the window the server is given nor runs in reasonable time on CPU; the official
-  ``get_input_context`` keeps what fits;
+* a subset: ``--tasks`` seeded questions (default 100) over two conversations, the two shortest of the seven
+  that Engram's retrieval settings were not tuned on, so no system has seen them;
+* the server needs a 32k context window per request (Qwen2.5's own limit): full context, the OpenAI Agents
+  SDK's session and AutoGen's ListMemory send the whole conversation, about 20,000 tokens;
+* AutoGen is not in the default list: it puts the conversation after the question, so the server can reuse
+  nothing between questions and 100 of them take hours on this CPU. ``--systems autogen`` runs it;
 * no LLM judge (it would be the same small model judging itself).
 
 Rows: bench/results/slm/locomo/<model>/<system>.jsonl (resumable: answered questions are skipped);
@@ -43,7 +41,9 @@ from .common import (
     slug,
 )
 
-SYSTEMS = ["polis", "langgraph", "full-context", "no-memory"]
+SYSTEMS = ["polis", "langgraph", "crewai", "openai-agents", "full-context", "no-memory"]      # + "autogen", see above
+#: the two shortest conversations that Engram's settings were NOT tuned on (bench/memory/locomo.py, TUNE_CONVS)
+CONVERSATIONS = "conv-49,conv-42"
 
 
 def summarize(rows: list) -> dict:
@@ -68,7 +68,9 @@ async def main_async(a) -> dict:
     from bench.official.store import ResultFile
     info = require_server(a.model, a.base_url)
     raw_all = json.loads(Path(L.data_path(a.locomo_file)).read_text(encoding="utf-8"))
-    raw = raw_all[: a.conversations]
+    want = [c for c in a.conversations.split(",") if c]
+    by_id = {s["sample_id"]: s for s in raw_all}
+    raw = [by_id[c] for c in want]
     cats = {int(x) for x in a.categories.split(",") if x.strip()}
     items = L.select(L.questions(raw, cats), None if a.tasks == "all" else int(a.tasks), a.seed)
     print(f"locomo-qa (small model): {len(items)} questions from {len(raw)} conversations", flush=True)
@@ -104,10 +106,10 @@ def main(argv=None) -> int:
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--base-url", default=DEFAULT_URL)
     ap.add_argument("--systems", default=",".join(SYSTEMS))
-    ap.add_argument("--conversations", type=int, default=2)
-    ap.add_argument("--tasks", default="all")
+    ap.add_argument("--conversations", default=CONVERSATIONS, help="comma list of LoCoMo sample ids")
+    ap.add_argument("--tasks", default="100", help="questions sampled over them (seeded), or 'all'")
     ap.add_argument("--categories", default="1,2,3,4,5")
-    ap.add_argument("--context-tokens", type=int, default=6000)
+    ap.add_argument("--context-tokens", type=int, default=30000)
     ap.add_argument("--memory-k", type=int, default=20)
     ap.add_argument("--memory-budget", type=int, default=1200)
     ap.add_argument("--concurrency", type=int, default=8)

@@ -29,6 +29,7 @@ const LOGOS = {
   crewai: "crewai-color.svg",
   agents: "openai.svg",             // OpenAI Agents SDK
   opencode: "opencode.svg",         // OpenCode
+  deepseek: "deepseek-color.svg",   // DeepSeek Harness
 };
 const only = process.argv.slice(2);
 

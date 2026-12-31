@@ -18,9 +18,9 @@ RESULTS = REPO / "bench" / "results" / "harnesses"
 DOC = REPO / "docs" / "bench" / "HARNESSES.md"
 NAMES = {"polis": "Polis", "polis-core": "Polis (core bundle only)", "polis-http": "Polis (HTTP)",
          "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI", "agents": "OpenAI Agents SDK",
-         "plain": "Plain asyncio", "opencode": "OpenCode"}
-ORDER = ["polis", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]
-OVERHEAD_ORDER = ["polis", "polis-core", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]
+         "plain": "Plain asyncio", "opencode": "OpenCode", "dsh": "DeepSeek Harness"}
+ORDER = ["polis", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]
+OVERHEAD_ORDER = ["polis", "polis-core", "polis-http", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]
 
 
 def load(name: str):
@@ -335,10 +335,10 @@ def _mean(xs):
 
 
 def http_section() -> str:
-    """Polis in process, Polis through the HTTP stub, OpenCode through the same stub."""
+    """Polis in process, then every harness that reaches the model through the HTTP stub."""
     ov, sc, fo = load("overhead") or {}, load("scale") or {}, load("fanout") or {}
     rows = []
-    for fw in ("polis", "polis-http", "opencode"):
+    for fw in ("polis", "polis-http", "opencode", "dsh"):
         o = (ov.get("results") or {}).get(fw) or {}
         srs = {r["n"]: r for r in (sc.get("results") or {}).get(fw, [])}
         frs = {r["k"]: r for r in (fo.get("results") or {}).get(fw, [])}
@@ -361,7 +361,7 @@ def http_section() -> str:
                      sw(1000), sw(10000), rss(1000),
                      f(fk["wall_s"], 2) if fk.get("ok") else "-"])
     calls = []
-    for fw in ("polis-http", "opencode"):
+    for fw in ("polis-http", "opencode", "dsh"):
         r = (sc.get("results") or {}).get(fw, [])
         r = next((x for x in r if x.get("ok") and x.get("n") == 1000), None)
         st = (r or {}).get("stub_stats") or {}
@@ -376,38 +376,40 @@ def http_section() -> str:
 
 def network_section() -> str:
     """What the outbound-network checks recorded, over every results file."""
-    py, proxy, sockets, starts = set(), {}, set(), 0
+    py: set = set()
+    seen = {fw: {"starts": 0, "proxy": {}, "sockets": set()} for fw in ("opencode", "dsh")}
+
+    def note(fw: str, nw) -> None:
+        if not nw or fw not in seen:
+            return
+        x = seen[fw]
+        x["starts"] += 1
+        for a in nw.get("proxy_attempts") or []:
+            x["proxy"][a] = x["proxy"].get(a, 0) + 1
+        x["sockets"].update(nw.get("foreign_sockets") or [])
+
     for name in ("overhead", "scale", "fanout", "contention"):
-        d = load(name) or {}
-        for fw, rs in (d.get("results") or {}).items():
+        for fw, rs in ((load(name) or {}).get("results") or {}).items():
             for r in (rs if isinstance(rs, list) else [rs]):
                 py.update(r.get("net_attempts") or [])
-                nw = r.get("network")
-                if nw:
-                    starts += 1
-                    for a in nw.get("proxy_attempts") or []:
-                        proxy[a] = proxy.get(a, 0) + 1
-                    sockets.update(nw.get("foreign_sockets") or [])
-    cr = load("crash") or {}
-    for r in (cr.get("results") or {}).get("opencode", []):
-        nw = (r.get("restart_info") or {}).get("network")
-        if nw:
-            starts += 1
-            for a in nw.get("proxy_attempts") or []:
-                proxy[a] = proxy.get(a, 0) + 1
-            sockets.update(nw.get("foreign_sockets") or [])
+                note(fw, r.get("network"))
+    for fw in seen:
+        for r in ((load("crash") or {}).get("results") or {}).get(fw, []):
+            note(fw, (r.get("restart_info") or {}).get("network"))
     out = [f"* Python processes (every framework, the stub): outbound connections refused by the audit hook: "
            f"{', '.join(sorted(py)) if py else 'none attempted'}."]
-    if starts:
-        att = "; ".join(f"`{k}` ({v} of {starts} server starts)" for k, v in sorted(proxy.items())) or "none"
-        out.append(f"* OpenCode (server and SDK driver, {starts} server starts recorded): requests the refusing proxy "
+    for fw, x in seen.items():
+        n = x["starts"]
+        if not n:
+            continue
+        att = "; ".join(f"`{k}` ({v} of {n} starts)" for k, v in sorted(x["proxy"].items())) or "none"
+        out.append(f"* {NAMES[fw]} (server and SDK driver, {n} starts recorded): requests the refusing proxy "
                    f"received: {att}. Non-loopback sockets seen by the sampler: "
-                   f"{', '.join(sorted(sockets)) if sockets else 'none'}.")
-        if any("registry.npmjs.org" in k for k in proxy):
+                   f"{', '.join(sorted(x['sockets'])) or 'none'}.")
+        if fw == "opencode" and any("registry.npmjs.org" in k for k in x["proxy"]):
             out.append("  The registry request is OpenCode installing `@opencode-ai/plugin` into its config "
                        "directory when it loads its config (\"background dependency install\" in its log); "
-                       "no setting turns it off in 1.19.6. It was refused, OpenCode logged the failure and carried on; "
-                       "nothing else was attempted, and no model or telemetry request left the machine.")
+                       "no setting turns it off in 1.19.6. It was refused, OpenCode logged the failure and carried on.")
     return "\n".join(out)
 
 
@@ -419,21 +421,15 @@ def deepseek_section() -> str:
     off = pv.get("official_project") or {}
     npm = off.get("npm") or {}
     return "\n".join([
-        f"The README cites DeepSeek Harness at {pv.get('cited_in_readme')}. Before installing anything we checked "
-        f"what the package names point to ({(load('provenance') or {}).get('checked')}):",
+        f"The rows are the official project, {off.get('github')}: the npm packages `{npm.get('package')}` "
+        f"{npm.get('latest')} (repository {npm.get('repository')}) and `@deepseek-ai/dsh-sdk-client` "
+        f"{npm.get('latest')}, pinned in `bench/harnesses/dsh/`. They need Node `{(npm.get('engines') or {}).get('node')}`; "
+        f"we ran them on {str(pv.get('local_node', '?')).split(',')[0]}.",
         "",
-        f"* **PyPI `deepseek-harness` {py.get('version')}** is not that project: author {py.get('author')}, project "
-        f"URLs at `{(py.get('project_urls') or {}).get('Homepage')}` (a personal account, not the `deepseek-ai` "
-        f"organisation), and it describes itself as \"{py.get('summary')}\", a client for the DeepSeek API, not an "
-        "agent harness. Not installed. (PyPI `dsh` was not installed either.)",
-        f"* **The official DeepSeek Harness** is TypeScript: {off.get('github')}. Its CLI is the npm package "
-        f"`{npm.get('package')}` (latest {npm.get('latest')}; repository {npm.get('repository')}; maintainers "
-        f"{', '.join(npm.get('maintainers') or [])}), which requires Node `{(npm.get('engines') or {}).get('node')}`. "
-        f"This machine has Node {pv.get('local_node', '?').split(' ')[0]}.",
-        "",
-        "So DeepSeek Harness has **no rows** in this report: running it would mean installing a second Node "
-        "runtime and a package that was not on this round's install list, which is the owner's call. "
-        "Nothing here measures it or claims anything about its performance.",
+        f"**PyPI's `deepseek-harness` {py.get('version')} is something else**: its URLs point to "
+        f"`{(py.get('project_urls') or {}).get('Homepage')}` (a personal account, not the `deepseek-ai` "
+        f"organisation) and it describes itself as \"{py.get('summary')}\", a client for the DeepSeek API. "
+        "It was not installed.",
     ])
 
 
@@ -532,12 +528,16 @@ crash costs, and whether a frozen worker that wakes up late can overwrite
 newer work. Model quality is out of scope: every framework is driven by the
 same deterministic scripted model, and no model API was called (an audit hook
 in every Python benchmark process refuses and records any outbound
-connection, and OpenCode's processes run behind a refusing, logging proxy;
+connection, and the processes of OpenCode and DeepSeek Harness run behind a
+refusing, logging proxy;
 see "Network" below).
 
-Systems: Polis, LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK and OpenCode
-(driven through its official SDK), with a plain-asyncio loop as the floor.
-**DeepSeek Harness is not in this comparison**; the last section says why.
+Systems: Polis, LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK, OpenCode and
+DeepSeek Harness (the last two driven through their official SDKs), with a
+plain-asyncio loop as the floor.
+
+This benchmark was designed and run by Polis's own authors. Every adapter is one
+short file in `bench/harnesses/`, and corrections are welcome.
 
 Code: `bench/harnesses/`. Raw results: `bench/results/harnesses/*.json` (the
 previous run's files are kept in `bench/results/harnesses/previous/`).
@@ -559,8 +559,8 @@ function in the plain-asyncio baseline. Model latency is
 50 ms for scale and fan-out, 10 ms for contention, 50 ms for crash
 recovery). Every answer is checked against the expected text.
 
-**Two harnesses through HTTP.** OpenCode can only reach a model over HTTP
-and outside tools over MCP. It gets the same behaviour from a scripted
+**Harnesses that need HTTP.** OpenCode and DeepSeek Harness are TypeScript
+programs: they reach a model over HTTP and outside tools over MCP. They get the same behaviour from a scripted
 OpenAI-compatible server on 127.0.0.1 (`http_stub.py`: the same `decide`
 function, the same latency per call, plain JSON or server-sent events) and
 the `work` tool from an MCP server on the same stub. So that this is not
@@ -568,7 +568,7 @@ compared only with in-process models, **Polis is also run through the same
 stub** ("Polis (HTTP)": the same `Polis(profile="test")` with its
 OpenAI-compatible adapter `polis.plugins.llm_openai` instead of the scripted
 plugin; its tools stay in process) for overhead, scale and fan-out. The stub
-is a separate process; neither its CPU nor its memory is counted for either.
+is a separate process; neither its CPU nor its memory is counted for anyone.
 One fix was needed on the way: the stub's listening socket at first lacked
 `TCP_NODELAY` on accepted connections, which added about 40 ms to every
 response whose headers and body went out separately (Nagle plus delayed
@@ -584,12 +584,17 @@ model; agents via `ctx.agents.create(...).run()`). LangGraph:
 `createOpencodeClient` of `@opencode-ai/sdk` (Node, `opencode/driver.mjs`),
 agents defined in the config with every built-in tool off and only the
 benchmark tools on, one `session.create` + `session.prompt` per agent run.
+DeepSeek Harness: `DeepSeekHarness.session().run()` of
+`@deepseek-ai/dsh-sdk-client` on a new session per agent run
+(`dsh/driver.mjs`), profile `sdk-minimal` (the one its own `BENCHMARK.md`
+names) with its built-in tools off and only the benchmark tools on.
 Concurrency is `asyncio.gather` in one Python process for the Python
-frameworks; for OpenCode the Python worker sends the runs to the SDK driver,
-and the sessions run concurrently in the one OpenCode server process.
+frameworks; for OpenCode and DeepSeek Harness the Python worker sends the runs
+to the SDK driver, and the sessions run concurrently in the one server
+(runtime) process.
 
 **One process per measurement.** Each (framework, benchmark, size) runs in a
-fresh process (with its own OpenCode server and stub where used), so
+fresh process (with its own server, runtime and stub where used), so
 imports, caches and peak memory never carry over. A watchdog stops a
 measurement after 10 minutes or 12 GB (counting every process the
 measurement started); a framework that hits a limit is not run at larger
@@ -616,8 +621,8 @@ sizes.
 Each agent: 2 model calls of 50 ms and 1 tool call; all N start at once.
 With no overhead at all, N agents would take 0.1 s whatever N is; the
 plain-asyncio row shows how close a bare event loop gets. Peak RSS is the
-Python process for the Python frameworks, and the OpenCode server plus its
-SDK driver for OpenCode.
+Python process for the Python frameworks, and the server (runtime) plus its
+SDK driver for OpenCode and DeepSeek Harness.
 
 {scale}
 
@@ -632,7 +637,9 @@ an `operator.add` reducer; AutoGen parallel tool calls, each running a
 child `AssistantAgent`; Agents SDK agents-as-tools (`Agent.as_tool`), K
 calls in one turn; CrewAI `Crew.akickoff_for_each`; OpenCode's `task` tool
 (K calls in one turn, each a child session of a `mode: subagent` agent);
-plain `asyncio.gather`. Correct = all K expected child answers returned,
+DeepSeek Harness's `subagent` tool (K calls in one turn; it returns at once and
+each finished child reports back in a message, which starts another parent
+turn; `maxActiveSubagents` raised from 8 to K); plain `asyncio.gather`. Correct = all K expected child answers returned,
 nothing else.
 
 {fanout}
@@ -660,10 +667,11 @@ modes use the framework's best primitive for this:
   reducers.
 * AutoGen: `naive` = a shared Python object; `memory` = `ListMemory.add`
   (append-only), counter = number of entries.
-* CrewAI, Agents SDK, OpenCode, plain asyncio: no shared-state primitive for
+* CrewAI, Agents SDK, OpenCode, DeepSeek Harness, plain asyncio: no shared-state primitive for
   concurrent agents, so the best is an application lock inside one tool
-  (`threading.Lock` for CrewAI, `asyncio.Lock` for the others; OpenCode's
-  tools are the MCP tools of the stub, which hold the value and the lock).
+  (`threading.Lock` for CrewAI, `asyncio.Lock` for the others; the tools of
+  OpenCode and DeepSeek Harness are the MCP tools of the stub, which hold the
+  value and the lock).
   That row measures the application's lock, not the framework.
 
 {contention}
@@ -701,6 +709,10 @@ sent the e-mail twice). Recovery used:
   last assistant message finished with text is done; one whose tool call
   completed but has no answer is continued with a new prompt in the same
   session; anything else is started again in a new session.
+* DeepSeek Harness: its own session files (JSONL, the profile's default). Same
+  rule as OpenCode (`crashjob.dsh_job`): a session whose file ends in a final
+  answer is done; one whose tool result is on disk but has no answer is resumed
+  with the SDK's `resumeSession` and a new prompt; anything else starts again.
 * AutoGen, CrewAI, Agents SDK, plain: no built-in durable execution for a
   job of many tasks (AutoGen's `save_state` and the Agents SDK's Sessions
   persist one conversation; CrewAI 1.15 has crew checkpoints, which we did
@@ -712,9 +724,9 @@ sent the e-mail twice). Recovery used:
 
 {zombie}
 
-## 7. Model over HTTP: Polis and OpenCode on the same stub
+## 7. Model over HTTP: Polis, OpenCode and DeepSeek Harness on the same stub
 
-The rows that matter for comparing OpenCode, side by side (all from the
+The rows that matter for comparing these harnesses, side by side (all from the
 tables above):
 
 {http}
@@ -861,7 +873,7 @@ Generated from the results files of this run:
 
 {losses}
 
-## DeepSeek Harness: not benchmarked
+## Which "DeepSeek Harness" this is
 
 {deepseek}
 
@@ -874,21 +886,21 @@ Generated from the results files of this run:
 * **One process, one event loop.** The Python frameworks are not designed
   for 5,000 or 10,000 agents in one Python process; they scale out with
   more processes or a server (for example LangGraph Platform or AutoGen's
-  distributed runtime), which we did not test. OpenCode ran as one server
-  process. The scale numbers say what one process does, nothing more.
-* **OpenCode is a coding-agent server, not a multi-agent framework.** It is
-  built for a person (or a program) working in a repository through a few
+  distributed runtime), which we did not test. OpenCode and DeepSeek Harness ran as one server process each. The scale numbers say what one process does, nothing more.
+* **OpenCode and DeepSeek Harness are coding-agent runtimes, not multi-agent
+  frameworks**, and neither was built for thousands of concurrent sessions in
+  one process. OpenCode is built for a person (or a program) working in a repository through a few
   sessions: its system prompt, its session storage (every message part
   persisted), its file watcher and its tools are for coding. We measured
   what it can do here (sessions, prompts, tool calls through MCP, many
   concurrent sessions, sub-agents through `task`, its session storage for
   crash recovery) through its official SDK; it has no shared-state primitive
-  and no task ownership, and it was not built for thousands of concurrent
-  sessions in one server. Its rows include the HTTP and MCP round trips
+  and no task ownership. The rows of both include the HTTP and MCP round trips
   (every tool call is an MCP request) that the in-process rows do not pay;
   "Polis (HTTP)" shows what the model hop alone costs Polis. The run time
   also includes the hop from the Python worker to the SDK driver (one line
-  on a pipe each way).
+  on a pipe each way). DeepSeek Harness is a release candidate (0.4.0-rc.2),
+  with every tool of its own turned off here.
   {oc_provenance}
 * **Polis is measured with its full default stack** (`profile="test"`: a
   durable JSONL session log per agent, Engram memory and its per-turn
@@ -898,8 +910,8 @@ Generated from the results files of this run:
   only)" row in benchmark 1 shows the agent loop without the Polis bundle.
 * **Polis (HTTP) raises one setting**: `llm_openai`'s `max_concurrency`
   (the size of its request thread pool, default 64) is 512, so 10,000
-  agents are not held to 64 requests in flight; OpenCode's HTTP client has
-  no such limit.
+  agents are not held to 64 requests in flight; the HTTP clients of OpenCode and
+  DeepSeek Harness have no such limit.
 * **CrewAI's throughput stays low at every N** (its agents barely overlap
   under `asyncio.gather` with `Crew.akickoff`), and its time grows faster
   than N. We did not profile why. CrewAI also logs a token-count notice per

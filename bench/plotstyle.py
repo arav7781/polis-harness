@@ -30,9 +30,9 @@ SYSTEM_ORDER = ["Polis", "LangGraph", "AutoGen", "CrewAI", "OpenAI Agents SDK",
 
 #: the palette has 8 slots and all 8 are taken, so a system added later shares the
 #: slot of one that never appears in the same chart: BM25 is drawn only in the
-#: memory-benchmark charts (MEMORY.md), OpenCode only in the harness and goal charts
-#: (HARNESSES.md, GOAL.md). ``check_distinct`` guards a chart against a clash.
-SHARED_SLOTS = {"OpenCode": "BM25"}
+#: memory-benchmark charts (MEMORY.md) and No memory only in the LoCoMo answer charts;
+#: OpenCode and DeepSeek Harness only in the harness and goal charts (HARNESSES.md, GOAL.md, SLM.md). ``check_distinct`` guards a chart against a clash.
+SHARED_SLOTS = {"OpenCode": "BM25", "DeepSeek Harness": "No memory"}
 
 
 def check_distinct(systems) -> None:
@@ -129,7 +129,8 @@ import os as _os  # noqa: E402
 
 LOGO_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "logos")
 _LOGO_FILES = {"Polis": "polis.png", "LangGraph": "langgraph.png", "AutoGen": "autogen.png",
-               "CrewAI": "crewai.png", "OpenAI Agents SDK": "agents.png", "OpenCode": "opencode.png"}
+               "CrewAI": "crewai.png", "OpenAI Agents SDK": "agents.png", "OpenCode": "opencode.png",
+               "DeepSeek Harness": "deepseek.png"}
 _logo_cache: dict = {}
 
 

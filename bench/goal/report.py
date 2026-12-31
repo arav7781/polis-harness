@@ -24,13 +24,13 @@ import plotstyle as ps  # noqa: E402
 RESULTS = REPO / "bench" / "results" / "goal"
 OUT = REPO / "docs" / "bench"
 DOC = OUT / "GOAL.md"
-ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "plain"]        # the charts
+ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]     # the charts
 TABLE_ORDER = ["polis", "polis-noresults", "polis-nodigests", "polis-http", "langgraph", "autogen", "crewai", "agents",
-               "opencode", "plain"]
+               "opencode", "dsh", "plain"]
 NAMES = {"polis": "Polis", "polis-noresults": "Polis, ablation: no result records",
          "polis-nodigests": "Polis, ablation: no digests", "polis-http": "Polis (HTTP)", "langgraph": "LangGraph",
          "autogen": "AutoGen", "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio",
-         "opencode": "OpenCode"}
+         "opencode": "OpenCode", "dsh": "DeepSeek Harness"}
 MEMORY = {"polis": "Engram (automatic context + `remember`)",
           "polis-noresults": "Engram with `record_results=False`",
           "polis-nodigests": "Engram, question agents without digests (`engram.digests=False`)",
@@ -40,7 +40,8 @@ MEMORY = {"polis": "Engram (automatic context + `remember`)",
           "agents": "run context + dynamic instructions; `SQLiteSession` per task",
           "plain": "shared list, newest notes that fit",
           "polis-http": "Engram, as Polis; model over HTTP (`llm_openai`)",
-          "opencode": "`instructions` file with the newest notes that fit; session storage"}
+          "opencode": "`instructions` file with the newest notes that fit; session storage",
+          "dsh": "`AGENTS.md` with the newest notes that fit (its agent-instructions plugin); session files"}
 ps.check_distinct([NAMES[f] for f in ORDER])
 
 
@@ -261,19 +262,22 @@ def tables(doc, g) -> str:
     net = sorted({x for r in doc["runs"] for x in (r.get("net_attempts") or [])})
     parts.append("Outbound network attempts recorded by the guard in the Python processes: " +
                  (", ".join(net) if net else "none") + ".")
-    oc_runs = [r for r in doc["runs"] if (r.get("notes") or {}).get("network") is not None]
-    if oc_runs:
+    for fw in ("opencode", "dsh"):
+        rs = [r for r in doc["runs"] if r.get("fw") == fw and (r.get("notes") or {}).get("network") is not None]
+        if not rs:
+            continue
         att: dict = {}
         socks = set()
-        for r in oc_runs:
+        for r in rs:
             for x in r["notes"]["network"].get("proxy_attempts") or []:
                 att[x] = att.get(x, 0) + 1
             socks.update(r["notes"]["network"].get("foreign_sockets") or [])
-        parts.append(f"OpenCode ({len(oc_runs)} runs, one server each): requests its refusing proxy received: " +
-                     ("; ".join(f"`{k}` ({v} of {len(oc_runs)} runs)" for k, v in sorted(att.items())) or "none") +
-                     "; non-loopback sockets seen: " + (", ".join(sorted(socks)) or "none") +
-                     ". The registry request is OpenCode installing `@opencode-ai/plugin` into its config directory "
-                     "at start-up (no setting turns it off); it was refused and OpenCode carried on.")
+        parts.append(f"{NAMES[fw]} ({len(rs)} runs, one server each): requests its refusing proxy received: " +
+                     ("; ".join(f"`{k}` ({v} of {len(rs)} runs)" for k, v in sorted(att.items())) or "none") +
+                     "; non-loopback sockets seen: " + (", ".join(sorted(socks)) or "none") + "." +
+                     (" The registry request is OpenCode installing `@opencode-ai/plugin` into its config directory "
+                      "at start-up (no setting turns it off); it was refused and OpenCode carried on."
+                      if any("registry.npmjs.org" in k for k in att) else ""))
     m = doc["machine"]
     pk = doc["packages"]
     parts.append(f"Machine: {m.get('cpu')}, {m.get('cpus')} vCPUs, {m.get('ram_gb')} GB RAM, {m.get('os')}, "
