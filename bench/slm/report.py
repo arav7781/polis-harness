@@ -30,6 +30,7 @@ MEMORY = REPO / "bench" / "results" / "memory"
 ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]
 NAMES = {"polis": "Polis", "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI",
          "agents": "OpenAI Agents SDK", "opencode": "OpenCode", "dsh": "DeepSeek Harness", "plain": "Plain asyncio"}
+EXTRA = {"langgraph-top80": "LangGraph, 80 best memories only", "polis-round1": "Polis, before the second fix"}   # tables only
 PUBLIC_NAMES = {"polis": "Polis", "langgraph": "LangGraph", "autogen": "AutoGen", "openai-agents": "OpenAI Agents SDK",
                 "crewai": "CrewAI", "full-context": "Full context, no harness", "no-harness": "Model alone, no harness",
                 "no-memory": "No memory"}
@@ -278,16 +279,17 @@ def goal_tables(doc) -> str:
     parts = []
     for n in sizes:
         rows = []
-        for fw in ORDER:
-            r = next((x for x in runs if x["fw"] == fw and x["n"] == n), None)
+        for fw in ["polis", "polis-round1", "langgraph", "langgraph-top80"] + ORDER[2:]:
+            pool = [dict(x, fw="polis-round1") for x in doc.get("superseded") or []] + runs
+            r = next((x for x in pool if x["fw"] == fw and x["n"] == n), None)
             if r is None:
                 continue
             if not r.get("ok"):
-                rows.append([NAMES[fw], "skipped: " + r["skipped"] if r.get("skipped") else
+                rows.append([{**NAMES, **EXTRA}[fw], "skipped: " + r["skipped"] if r.get("skipped") else
                              f"did not finish: {r.get('error')}"] + [""] * 9)
                 continue
             m = r.get("model") or {}
-            rows.append([NAMES[fw], f3(r["accuracy"]), f3(r["goal_completion"]), f3(r["coverage"]),
+            rows.append([{**NAMES, **EXTRA}[fw], f3(r["accuracy"]), f3(r["goal_completion"]), f3(r["coverage"]),
                          f3(r["stale_rate"]), f3(r["wrong_rate"]), f"{r['tasks_unshared']:,}",
                          f"{m.get('repairs', 0):,} / {m.get('writer_gave_up_format', 0):,}",
                          f"{m.get('model_calls', 0):,}",
@@ -325,6 +327,20 @@ def heldout_table(rows: dict) -> str:
                        f"{pooled(rs, 'context_tokens_avg'):,.0f}"])
     return table(["harness"] + [f"seed {s}" for s in seeds] + ["mean accuracy", "goal completion", "coverage", "stale",
                                                                 "context tokens per question"], out)
+
+
+def heldout_large(rd: Path) -> str:
+    """The held-out seed at a larger team, run for Polis and the runner-up only."""
+    out = []
+    for p in sorted((rd / "heldout").glob("goal_n*_seed*.json")):
+        doc = json.load(open(p))
+        rs = [r for r in doc["runs"] if r.get("ok")]
+        if rs:
+            out.append(f"**{rs[0]['n']:,} writers, seed {doc['seed']}** (Polis and the closest other harness only)\n\n" + table(
+                ["harness", "accuracy", "goal completion", "coverage", "stale", "context tokens per question"],
+                [[NAMES[r["fw"]], f3(r["accuracy"]), f3(r["goal_completion"]), f3(r["coverage"]), f3(r["stale_rate"]),
+                  f"{r['context_tokens_avg']:,.0f}"] for r in rs]))
+    return "\n\n".join(out)
 
 
 def longmemeval_table(doc) -> str:
@@ -430,7 +446,7 @@ def main(argv=None) -> int:
         slm["slm-goal"] = goal_tables(d["goal"])
     if held:
         made += chart_heldout(held, cd)
-        slm["slm-heldout"] = heldout_table(held)
+        slm["slm-heldout"] = "\n\n".join(x for x in (heldout_table(held), heldout_large(rd)) if x)
     if lme:
         made += chart_longmemeval(lme, cd)
         pub["longmemeval"] = longmemeval_table(lme)

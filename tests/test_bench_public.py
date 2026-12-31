@@ -114,6 +114,7 @@ def test_harnesses_get_the_benchmarks_own_schema():
 
 
 def test_deepseek_harness_profile_has_only_the_benchmarks_tools():
+    pytest.importorskip("psutil")
     from bench.harnesses import ds
     rows = ds.patch(1234, "persona")
     off = {r["id"] for r in rows if r.get("disabled")}
