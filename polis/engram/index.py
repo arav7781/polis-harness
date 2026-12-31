@@ -332,7 +332,7 @@ class _TopN:
             m = max(4 * self.n, 64)
             if len(lanes) > 2 * m:
                 order = heapq.nlargest(m, range(len(lanes)), key=lanes.__getitem__)
-                if self._take(order, lanes, docnos, start) or len(h) >= self.n:
+                if self._take(order, lanes, docnos, start) or (len(h) >= self.n and lanes[order[-1]] < h[0][0]):
                     return
                 done = set(order)
                 order = sorted((i for i in range(len(lanes)) if i not in done),
@@ -535,7 +535,12 @@ class MemoryIndex:
     ``HashingEmbedder(384)``). ``ann_threshold``: number of records beyond
     which vector search switches from exact to IVF. ``half_life_days``:
     recency half-life. ``weights``: overrides of :data:`DEFAULT_WEIGHTS`.
-    ``probe_fraction`` / ``probe_min``: how much of the IVF a query scores."""
+    ``probe_fraction`` / ``probe_min``: how much of the IVF a query scores.
+
+    :class:`polis.engram.core.CoreIndex` is this index with its storage and
+    inner loops compiled; it returns the same results."""
+
+    backend = "python"
 
     def __init__(self, embedder: Optional[Embedder] = None, ann_threshold: int = 20000, *,
                  half_life_days: float = 7.0, weights: Optional[dict] = None, rrf_k: int = 20,
@@ -645,7 +650,7 @@ class MemoryIndex:
             ndn = self._ord[new.id]
             odn = self._ord.get(old_id)
             if odn is not None and odn != ndn:
-                self._head[odn] = 0
+                self._set_head(odn, 0)
             self._make_head(ndn)
 
     def remove(self, record_id: str) -> None:
@@ -660,14 +665,8 @@ class MemoryIndex:
             self._head[dn] = 0
             self._n_present -= 1
             tf, length = self._tf(rec)
-            for tok in tf:
-                p = self._post.get(tok)
-                if p is not None:
-                    p.pop(dn, None)
-                    if not p:
-                        del self._post[tok]
+            self._unpost(dn, tf)
             self._lex_total -= length
-            self._dlen[dn] = 0.0
             s = self._by_scope.get(rec.scope)
             if s is not None:
                 s.discard(dn)
@@ -772,8 +771,7 @@ class MemoryIndex:
                 continue
             lst = self._by_entity.get(e, ())
             if restrict is not None:
-                rset = set(restrict) if len(lst) > 64 else None
-                n_e = sum(1 for d in lst if (d in rset if rset is not None else d in restrict))
+                n_e = self._count_in(lst, restrict)
                 n = len(restrict)
             else:
                 n_e = sum(1 for d in lst if self._present[d])
@@ -782,6 +780,12 @@ class MemoryIndex:
                 continue
             out[e] = 1.0 if n <= 1 else min(1.0, max(0.0, math.log(n / n_e) / math.log(n)))
         return out
+
+    @staticmethod
+    def _count_in(docs: Sequence[int], restrict) -> int:
+        """How many of ``docs`` are among the ranked records."""
+        rset = set(restrict)
+        return sum(1 for d in docs if d in rset)
 
     def _tf(self, rec: Record) -> tuple[dict[str, float], float]:
         tf: dict[str, float] = {}
@@ -833,8 +837,22 @@ class MemoryIndex:
         self._present.append(1)
         self._head.append(1)
         self._n_present += 1
-        # lexical
         tf, length = self._tf(rec)
+        self._lex_total += length
+        self._store(dn, rec, tf, length, row, nz)
+        self._insert_meta(dn, rec)
+        if rec.key is not None:
+            self._make_head(dn)
+        if self._ivf is None and len(self._recs) > self.ann_threshold:
+            self.build_ann()
+        elif self._ivf is not None and len(self._recs) >= 8 * self._ivf.trained_n:
+            self.build_ann()
+
+    def _store(self, dn: int, rec: Record, tf: dict[str, float], length: float, row: array,
+               nz: list[tuple[int, int]]) -> None:
+        """Keep a new record's postings, length and vector. This, ``_unpost``,
+        ``_repost``, ``_set_head``, ``_restore`` and the scorers (``_lexical``,
+        ``_vector``) are what a compiled core replaces (polis/engram/core.py)."""
         post = self._post
         for tok, f in tf.items():
             p = post.get(tok)
@@ -843,20 +861,29 @@ class MemoryIndex:
             else:
                 p[dn] = f
         self._dlen.append(length)
-        self._lex_total += length
-        # vectors
         self._rows.append(row)
         if self._ivf is not None:
             self._ivf.lists[self._ivf.assign(nz)].add(dn, self._rows, self.dim)
         else:
             self._flat.add(dn, self._rows, self.dim)
-        self._insert_meta(dn, rec)
-        if rec.key is not None:
-            self._make_head(dn)
-        if self._ivf is None and len(self._recs) > self.ann_threshold:
-            self.build_ann()
-        elif self._ivf is not None and len(self._recs) >= 8 * self._ivf.trained_n:
-            self.build_ann()
+
+    def _unpost(self, dn: int, terms: Iterable[str]) -> None:
+        """Drop a removed record's postings and length."""
+        for tok in terms:
+            p = self._post.get(tok)
+            if p is not None:
+                p.pop(dn, None)
+                if not p:
+                    del self._post[tok]
+        self._dlen[dn] = 0.0
+
+    def _repost(self, dn: int, tf: dict[str, float], length: float) -> None:
+        for tok, f in tf.items():
+            self._post.setdefault(tok, {})[dn] = f
+        self._dlen[dn] = length
+
+    def _set_head(self, dn: int, on: int) -> None:
+        self._head[dn] = on
 
     def _insert_meta(self, dn: int, rec: Record) -> None:
         """Everything about a new docno that is cheap to derive from the record
@@ -904,9 +931,7 @@ class MemoryIndex:
         self._head[dn] = 1
         self._n_present += 1
         tf, length = self._tf(rec)
-        for tok, f in tf.items():
-            self._post.setdefault(tok, {})[dn] = f
-        self._dlen[dn] = length
+        self._repost(dn, tf, length)
         self._lex_total += length
         self._by_scope.setdefault(rec.scope, set()).add(dn)
         self._by_kind.setdefault(rec.kind, set()).add(dn)
@@ -915,13 +940,13 @@ class MemoryIndex:
 
     def _make_head(self, dn: int) -> None:
         rec = self._recs[dn]
-        self._head[dn] = 1
+        self._set_head(dn, 1)
         if rec.key is None:
             return
         ck = (rec.scope, rec.key)
         cur = self._heads.get(ck)
         if cur is not None and cur != dn:
-            self._head[cur] = 0
+            self._set_head(cur, 0)
         self._heads[ck] = dn
 
     # ---- ANN -------------------------------------------------------------------
@@ -996,7 +1021,7 @@ class MemoryIndex:
 
     def stats(self) -> dict:
         with self._lock:
-            out = {"records": len(self._recs), "present": self._n_present, "tokens": len(self._post),
+            out = {"backend": self.backend, "records": len(self._recs), "present": self._n_present, "tokens": len(self._post),
                    "entities": len(self._by_entity), "keys": len(self._keys), "ann": self._ivf is not None}
             if self._ivf is not None:
                 sizes = [len(g) for g in self._ivf.lists]
@@ -1051,33 +1076,38 @@ class MemoryIndex:
                     return False
             return True
 
-        # pick the most selective index that can enumerate the filter
+        restrict = None
+        source = self._narrowest(scopes, kinds, qents, prefix)
+        if source is not None:
+            restrict = sorted(dn for dn in self._enumerate(source) if ok(dn))
+        return ok, restrict
+
+    def _narrowest(self, scopes, kinds, qents, prefix) -> Optional[tuple[str, Any]]:
+        """The most selective index that can enumerate a filter, as
+        ``(which, names)``, or None when none is narrow enough to be worth it."""
         sources: list[tuple[int, Any]] = []
         if scopes is not None:
-            sets = [self._by_scope.get(s, ()) for s in scopes]
-            sources.append((sum(len(s) for s in sets), ("sets", sets)))
+            sources.append((sum(len(self._by_scope.get(s, ())) for s in scopes), ("scopes", scopes)))
         if kinds is not None:
-            sets = [self._by_kind.get(k, ()) for k in kinds]
-            sources.append((sum(len(s) for s in sets), ("sets", sets)))
+            sources.append((sum(len(self._by_kind.get(k, ())) for k in kinds), ("kinds", kinds)))
         if qents is not None:
-            lists = [self._by_entity.get(e, ()) for e in qents]
-            sources.append((sum(len(s) for s in lists), ("sets", lists)))
+            sources.append((sum(len(self._by_entity.get(e, ())) for e in qents), ("entities", qents)))
         if prefix is not None:
             ks = self._keys_with_prefix(prefix, limit=None)
             sources.append((sum(len(self._by_key[k]) for k in ks), ("keys", ks)))
-        restrict = None
-        if sources:
-            size, (how, src) = min(sources, key=lambda s: s[0])
-            if size <= max(4096, len(self._recs) // 20):
-                cand: set[int] = set()
-                if how == "sets":
-                    for s in src:
-                        cand.update(s)
-                else:
-                    for k in src:
-                        cand.update(self._by_key[k])
-                restrict = sorted(dn for dn in cand if ok(dn))
-        return ok, restrict
+        if not sources:
+            return None
+        size, source = min(sources, key=lambda s: s[0])
+        return source if size <= max(4096, len(self._recs) // 20) else None
+
+    def _enumerate(self, source: tuple[str, Any]) -> set[int]:
+        which, names = source
+        index = {"scopes": self._by_scope, "kinds": self._by_kind, "entities": self._by_entity,
+                 "keys": self._by_key}[which]
+        out: set[int] = set()
+        for name in names:
+            out.update(index.get(name, ()))
+        return out
 
     def _keys_with_prefix(self, prefix: str, limit: Optional[int] = 2000) -> list[str]:
         i = bisect.bisect_left(self._keys, prefix)
@@ -1518,42 +1548,53 @@ class MemoryIndex:
                 self._recs.append(rec)
                 self._present.append(1)
                 self._head.append(head[old])
-                self._dlen.append(dlen[old])
-                self._rows.append(rows_all[old * dim:(old + 1) * dim])
                 self._insert_meta(new_dn, rec)
                 if rec.key is not None and head[old]:
                     self._heads[(rec.scope, rec.key)] = new_dn
             self._n_present = len(keep)
-            self._lex_total = float(sum(self._dlen))
-            post = self._post
-            at = 0
-            for t, c in zip(h["terms"], counts):
-                d = docs[at:at + c]
-                f = tfs[at:at + c]
+            self._lex_total = float(sum(dlen[old] for old in keep))
+            terms, posts, at = h["terms"], [], 0
+            for t, c in zip(terms, counts):
+                d, f = docs[at:at + c], tfs[at:at + c]
                 at += c
-                if full:
-                    post[t] = dict(zip(d, f))
-                else:
-                    p = {remap[x]: y for x, y in zip(d, f) if x in remap}
-                    if p:
-                        post[t] = p
+                if not full:
+                    pairs = [(remap[x], y) for x, y in zip(d, f) if x in remap]
+                    d, f = array("I", [x for x, _ in pairs]), array("f", [y for _, y in pairs])
+                if d:
+                    posts.append((t, d, f))
+            if not full:
+                rows_all = array("H", b"".join(rows_all[i * dim:(i + 1) * dim].tobytes() for i in keep))
+            ivf = None
             if h.get("ivf"):
                 nc = int(h["ivf"]["centroids"])
-                ivf = _IVF([cents[j * dim:(j + 1) * dim] for j in range(nc)], dim)
                 buckets: list[list[int]] = [[] for _ in range(nc)]
                 for new_dn, old in enumerate(keep):
                     buckets[members[old]].append(new_dn)
-                for j, dns in enumerate(buckets):
-                    ivf.lists[j].bulk(dns, self._rows, dim)
-                ivf.trained_n = int(h["ivf"]["trained_n"])
-                self._ivf = ivf
-                self._flat = None
-            else:
-                self._flat = _Group(seal=256, fan=4)
-                self._flat.bulk(list(range(len(keep))), self._rows, dim)
-                if len(self._recs) > self.ann_threshold:
-                    self.build_ann()
+                ivf = ([cents[j * dim:(j + 1) * dim] for j in range(nc)], buckets, int(h["ivf"]["trained_n"]))
+            self._restore([dlen[old] for old in keep], rows_all, posts, ivf)
+            if ivf is None and len(self._recs) > self.ann_threshold:
+                self.build_ann()
         return h.get("meta") or {}
+
+    def _restore(self, dlen: list[float], rows: array, posts: list[tuple[str, array, array]], ivf) -> None:
+        """Take over a snapshot's lengths, vectors, postings (term, records,
+        weights) and IVF lists (centroids, members, trained_n); the records
+        themselves are in place already."""
+        dim = self.dim
+        self._dlen.extend(dlen)
+        self._rows.extend(rows[i * dim:(i + 1) * dim] for i in range(len(dlen)))
+        for t, d, f in posts:
+            self._post[t] = dict(zip(d, f))
+        if ivf is not None:
+            cents, buckets, trained_n = ivf
+            self._ivf = _IVF(cents, dim)
+            for j, dns in enumerate(buckets):
+                self._ivf.lists[j].bulk(dns, self._rows, dim)
+            self._ivf.trained_n = trained_n
+            self._flat = None
+        else:
+            self._flat = _Group(seal=256, fan=4)
+            self._flat.bulk(list(range(len(dlen))), self._rows, dim)
 
     def prune(self, drop) -> int:
         """Remove every present record for which ``drop(record)`` is true (the

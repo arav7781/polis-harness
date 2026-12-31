@@ -20,6 +20,7 @@ deploy/terraform/*/.terraform/
 deploy/helm/polis-values.yaml
 
 build/
+rust/*/target/
 *.egg-info/
 .hypothesis/
 .coverage*

@@ -8,8 +8,20 @@ import time
 import pytest
 
 from polis.engram.embed import CallableEmbedder, HashingEmbedder
-from polis.engram.index import MemoryIndex
+from polis.engram.core import AVAILABLE, CoreIndex
+from polis.engram.index import MemoryIndex as PythonIndex
 from polis.engram.model import HLC, Index, Link, Query, Record
+
+MemoryIndex = PythonIndex
+
+
+@pytest.fixture(autouse=True, params=["python", pytest.param("rust", marks=pytest.mark.skipif(
+    not AVAILABLE, reason="polis_core is not installed"))])
+def backend(request, monkeypatch):
+    """Every test here runs on both indexes: they are one contract."""
+    monkeypatch.setitem(globals(), "MemoryIndex", CoreIndex if request.param == "rust" else PythonIndex)
+    return request.param
+
 
 T0 = 1_800_000_000_000          # HLC milliseconds of record 0
 DAY = 86_400_000

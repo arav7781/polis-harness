@@ -318,7 +318,9 @@ class Engram:
         ``"mem://"`` is in memory; a path is local disk; ``s3://...`` is object
         storage (see :mod:`polis.engram.storage`). Keyword arguments named
         like ``Engram.__init__``'s go to the engine, the rest to ``open_store``.
-        Without ``index=`` a :class:`polis.engram.index.MemoryIndex` is used."""
+        Without ``index=`` :func:`polis.engram.core.default_index` picks one:
+        the compiled index when ``polis_core`` is installed, else the Python
+        one, which gives the same answers."""
         try:
             from .storage import open_store
         except ImportError as e:  # pragma: no cover - depends on the install
@@ -327,11 +329,11 @@ class Engram:
         engine_kw = {k: kw.pop(k) for k in list(kw) if k in _ENGINE_ARGS}
         if engine_kw.get("index") is None:
             try:
-                from .index import MemoryIndex
+                from .core import default_index
             except ImportError as e:  # pragma: no cover
                 raise EngramError("polis.engram.index is missing; pass index=... or use "
                                   f"Engram(store) without an index ({e})") from e
-            engine_kw["index"] = MemoryIndex()
+            engine_kw["index"] = default_index()
         store = open_store(url_or_path, shards=shards, durability=durability, **kw)
         return cls(store, **engine_kw)
 
