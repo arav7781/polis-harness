@@ -24,6 +24,7 @@ MODES = {
     "agents": [("naive", None), ("lock", None)],
     "plain": [("naive", None), ("lock", None)],
     "opencode": [("naive", None), ("lock", None)],
+    "dsh": [("naive", None), ("lock", None)],
 }
 NAIVE = {"naive"}
 

@@ -18,7 +18,7 @@ import argparse
 
 from .proc import log, run_worker, save_merged, selected
 
-FRAMEWORKS = ["polis", "polis-core", "polis-http", "langgraph", "autogen", "crewai", "agents", "plain", "opencode"]
+FRAMEWORKS = ["polis", "polis-core", "polis-http", "langgraph", "autogen", "crewai", "agents", "plain", "opencode", "dsh"]
 
 
 def run(quick: bool, frameworks=None) -> dict:

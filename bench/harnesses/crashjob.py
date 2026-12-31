@@ -27,6 +27,8 @@ framework offers:
   the application inspects each task's session (see ``opencode_job``): finished
   -> skipped, tool result logged but no answer -> continued in the same session,
   otherwise started again.
+* dsh: DeepSeek Harness's own session logs (JSONL on disk under D/dsh), one session per
+  task, with the same three cases as opencode (see ``dsh_job``).
 * autogen, agents, crewai, plain: no built-in durable task execution, so a
   restart runs the whole job again.
 """
@@ -239,6 +241,74 @@ async def opencode_job(d: str, tasks: list[str], conc: int, latency: float) -> d
     return {"results": final, "info": {**counts, "network": a.network}}
 
 
+# -- DeepSeek Harness -------------------------------------------------------------------------
+
+def _dsh_session_state(root: str, sid: str) -> tuple[str, str]:
+    """What a session's own log (``session.v4.jsonl``) says: ("none"|"done"|"tool_done"|"partial", answer)."""
+    import glob
+    paths = glob.glob(os.path.join(root, "dsh", "sessions", "*", sid, "session.*.jsonl"))
+    if not paths:
+        return "none", ""
+    answer, results, ended = "", 0, False
+    with open(paths[0], encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                ev = json.loads(line)
+            except ValueError:                         # a line cut short by the kill
+                continue
+            kind, data = ev.get("type"), ev.get("data") or {}
+            if kind == "assistant/message":
+                answer = "".join(b.get("text", "") for b in (data.get("message") or {}).get("content") or []
+                                 if b.get("type") == "text")
+            elif kind == "tool/result":
+                results += 1
+            elif kind == "turn/end":
+                ended = (data.get("reason") or {}).get("kind") == "completed"
+    if ended and answer:
+        return "done", answer
+    return ("tool_done" if results else "partial"), ""
+
+
+async def dsh_job(d: str, tasks: list[str], conc: int, latency: float) -> dict:
+    """DeepSeek Harness appends every session event to a JSONL log and can resume a session a dead
+    runtime left (``resumeSession``). It has no notion of a job, so, as for LangGraph and OpenCode,
+    the application decides per task on start: the session's log ends in a completed turn ->
+    skipped; the ``work`` call's result is logged but no answer -> resumed and continued (the model
+    sees the logged result); no session, or a call without a result -> a new session."""
+    from .fw_dsh import Adapter
+    root = os.path.join(d, "dsh-root")
+    first = not os.path.isdir(root)
+    a = Adapter()
+    await a.start(latency, root=root)
+    counts = {"skipped_done": 0, "continued": 0, "started": 0, "restarted_incomplete_tool": 0}
+    sem = asyncio.Semaphore(conc)
+    final: dict = {}
+
+    async def one(t: str):
+        async with sem:
+            sid, state = f"task-{t}", "none"
+            if not first:
+                state, answer = _dsh_session_state(root, sid)
+                if state == "done":
+                    counts["skipped_done"] += 1
+                    final[t] = answer
+                    return
+                if state == "tool_done":
+                    counts["continued"] += 1
+                    final[t] = (await a._run("resume", sessionID=sid, text="Continue the task."))["text"]
+                    return
+                if state == "partial":
+                    counts["restarted_incomplete_tool"] += 1
+                    sid = f"task-{t}-again-{os.getpid()}"
+            counts["started"] += 1
+            final[t] = (await a._run("run", sessionID=sid, text=prompt_for(t)))["text"]
+
+    _log(d, ev="start", fw="dsh", first=first)
+    await asyncio.gather(*(one(t) for t in tasks))
+    await a.stop()
+    return {"results": final, "info": {**counts, "network": a.network}}
+
+
 # -- no built-in recovery ----------------------------------------------------------------
 
 async def rerun_job(fw: str, d: str, tasks: list[str], conc: int, latency: float) -> dict:
@@ -278,6 +348,8 @@ def main(argv=None) -> int:
         out = asyncio.run(langgraph_job(a.dir, tasks, a.conc, a.latency))
     elif a.framework == "opencode":
         out = asyncio.run(opencode_job(a.dir, tasks, a.conc, a.latency))
+    elif a.framework == "dsh":
+        out = asyncio.run(dsh_job(a.dir, tasks, a.conc, a.latency))
     else:
         out = asyncio.run(rerun_job(a.framework, a.dir, tasks, a.conc, a.latency))
     out["info"]["seconds"] = time.time() - t0

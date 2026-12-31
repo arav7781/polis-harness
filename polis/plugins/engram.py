@@ -125,12 +125,13 @@ from polis.engram.consolidate import RESTATES, Consolidator, is_system
 from polis.engram.index import tokenize as _tokenize
 from polis.engram.interests import STOPWORDS as _STOPWORDS, Interests
 from polis.engram.model import KINDS, SCOPE_ORDER, scope_kind
-from polis.engram.recall import (DIGEST_HEADING, HITS_HEADING, content_text, item_cost, pack, render_line,
-                                 short_id, strong_reserve)
+from polis.engram.recall import (DIGEST_HEADING, HITS_HEADING, content_text, item_cost, pack, plain_body,
+                                 plain_cost, plain_line, render_line, short_id, strong_reserve)
 from polis.identity import has_cap as _has_cap
 from polis.kernel import Plugin as _Plugin
 from polis.kernel.services import Tool, ToolInvocation
 from polis.kernel.types import ToolResult
+from polis.plugins.agent_loop import tool_allowed
 
 log = logging.getLogger("polis.plugins.engram")
 
@@ -139,6 +140,10 @@ SECTION_KEY = "engram"
 HEADER = ("Engram, the collective memory (a memory line starts with [id scope kind key vN trust], kind only when "
           "unusual; a digest line ends with [id trust]; use `recall` for more, `remember` to share what you learn, "
           "`pin` the ids you rely on):")
+#: the same for an agent without memory tools: no legend for ids it cannot use
+PLAIN_HEADER = "What your team has found out (shared memory; the current value of each fact):"
+#: tools that take a memory id: an agent with none of them gets plain lines (``context_style="auto"``)
+CITING_TOOLS = ("recall", "pin", "open_item", "close_item")
 #: a result whose text is nothing but restated facts (plus this many words) is covered by those facts
 RESTATE_SLACK_WORDS = 12
 RESULT_ENTITY = "engram:result"
@@ -167,6 +172,8 @@ class Config:
     default_confidence: float = 0.8       # an unverified claim; verdicts move it
     min_trust: float = 0.35               # memories below this trust are not put in context
     auto_context: bool = True
+    context_style: str = "auto"           # "cited" lines, "plain" ones, or "auto": plain without memory tools
+    min_relevance: float = 0.15           # leave out hits scoring under this share of the best one
     context_cache: bool = True            # reuse a turn's context until memory the agent can see changes
     capsule_budget: int = 800
     checkpoint: str = "write"             # "write": after steps that wrote; "end": only when lost; "off"
@@ -856,7 +863,8 @@ class EngramService:
         return [replace(h, record=self._display(h.record)) for h in out], sorted(disputed)
 
     def recall(self, agent: Any, query: str, budget_tokens: Optional[int] = None,
-               kinds: Optional[Sequence[str]] = None, digests: bool = True) -> tuple[Any, list[str]]:
+               kinds: Optional[Sequence[str]] = None, digests: bool = True,
+               plain: bool = False) -> tuple[Any, list[str]]:
         """Packed context for ``query`` under ``budget_tokens``: (Packed, disputed keys)."""
         t0 = time.perf_counter()
         self.pump()
@@ -875,14 +883,52 @@ class EngramService:
             # digests summarise what lies outside the reader's chain too, so their lines are
             # judged against every scope the reader may read, also when its search is chain-only
             judge = self.judge(self.actor(agent, ids))
-        packed = self.assemble(hits, ds, budget, judge, use_trust=bool(self.opt(agent, "trust", True)))
+        hits = self._relevant(hits)
+        packed = self.assemble(hits, ds, budget, judge, use_trust=bool(self.opt(agent, "trust", True)),
+                               plain=plain, answered=bool(ds) and self.answered(query, hits))
         self._remember_shown(agent, packed)
         self.latencies.append(time.perf_counter() - t0)
         self.stats["recalls"] += 1
         return packed, disputed
 
+    # -- what the reader needs, and no more ------------------------------------------------
+    def plain(self, agent: Any) -> bool:
+        """Does this agent get plain lines? (``context_style``; an ``engram.style`` in its meta wins)."""
+        style = str(self.opt(agent, "style", self.cfg.context_style) or "auto")
+        if style != "auto":
+            return style == "plain"
+        allow = getattr(getattr(agent, "spec", None), "tools", None)
+        return allow is not None and not any(tool_allowed(t, allow) for t in CITING_TOOLS)
+
+    def _relevant(self, hits: list[Hit]) -> list[Hit]:
+        """The budget is a ceiling, not a target: hits far below the best one (``min_relevance``) matched
+        only common words. They cost tokens, and a small model reads them as part of the answer."""
+        best = max((h.score for h in hits), default=0.0)
+        floor = best * float(self.cfg.min_relevance or 0.0)
+        return [h for h in hits if h.score >= floor] if best > 0 else hits
+
+    def answered(self, query: str, hits: Sequence[Hit]) -> bool:
+        """Do the strong hits speak to every rare term of the query that memory knows at all? Then the
+        digests' general facts and events add nothing this query asked for (see :meth:`assemble`)."""
+        index = self.engine.index
+        df = getattr(index, "doc_freq", None)
+        best = max((h.score for h in hits), default=0.0)
+        if not callable(df) or best <= 0:
+            return False
+        rare = max(2, len(index) // 8)
+        want = {t for t in _tokenize(self.focus(" ".join((query or "").split())[:4000]))
+                if t not in _STOPWORDS and t not in _MORE_STOPWORDS and 0 < df(t) <= rare}
+        if not want:
+            return False
+        have: set = set()
+        for h in hits:
+            if h.score >= best * STRONG_SHARE * 0.5:
+                have.update(_tokenize(f"{h.record.key or ''} {content_text(h.record)}"))
+        return want <= have
+
     def assemble(self, hits: list[Hit], digests: Sequence[Record], budget: int,
-                 judge: Optional["_Judge"] = None, use_trust: bool = True) -> Packed:
+                 judge: Optional["_Judge"] = None, use_trust: bool = True, *, plain: bool = False,
+                 answered: bool = False) -> Packed:
         """The context block: the pyramid's digests and the ranked hits under
         one token budget. What it maximises is the facts the reader needs per
         token, so:
@@ -900,14 +946,20 @@ class EngramService:
           cites (not the digest's own), and a line restating a fact already
           in context (a hit, or a line of an outer digest) is skipped, so the
           same fact never costs twice.
-        * Hits whose record a digest line already shows are not repeated."""
+        * Hits whose record a digest line already shows are not repeated.
+        * **An answered query needs no summary.** With ``answered`` (every
+          rare term of the query is covered by a strong hit) digests give only
+          their open items and how-to, not facts and events about other things.
+        * ``plain``: lines without citations, for an agent with no tool that
+          takes one."""
         trust = self.engine.trust
+        render, cost_of = (plain_line, plain_cost) if plain else (render_line, item_cost)
         if not digests or judge is None:
             ds = [replace(d, content=d.content.get("text")) for d in digests if isinstance(d.content, dict)]
-            return pack(hits, budget, digests=ds, trust=trust)
+            return pack(hits, budget, digests=ds, trust=trust, plain=plain)
         budget = max(0, int(budget))
-        rendered = [render_line(h.record, trust, 400) for h in hits]
-        costs = [item_cost(h.record, ln, sh) for h, (ln, sh) in zip(hits, rendered)]
+        rendered = [render(h.record, trust, 400) for h in hits]
+        costs = [cost_of(h.record, ln, sh) for h, (ln, sh) in zip(hits, rendered)]
         hh = _tokens_of(HITS_HEADING) if hits else 0
         total = sum(costs) + hh
         if total <= budget:
@@ -924,15 +976,17 @@ class EngramService:
             cap = max(0, min(int(budget * DIGEST_SHARE), budget - room - (hh if reserved else 0)))
         seen_ids = {h.record.id for h in reserved}
         seen_keys = {h.record.key for h in reserved if h.record.key and h.record.merge not in ("counter", "set")}
-        lines, used, shown, used_ds = self._digest_lines(digests, cap, seen_ids, seen_keys, judge, use_trust)
+        lines, used, shown, used_ds = self._digest_lines(digests, cap, seen_ids, seen_keys, judge, use_trust,
+                                                             plain, answered)
         rest = [h for h in hits if h.record.id not in shown]
-        p = pack(rest, budget - used, trust=trust)
+        p = pack(rest, budget - used, trust=trust, plain=plain, header=not plain or bool(lines))
         context = "\n".join(lines + ([p.context] if p.context else []))
         return Packed(hits=p.hits, context=context, tokens=used + p.tokens, budget=budget, dropped=p.dropped,
                       digests=used_ds)
 
     def _digest_lines(self, digests: Sequence[Record], cap: int, seen_ids: set, seen_keys: set,
-                      judge: "_Judge", use_trust: bool = True) -> tuple[list[str], int, set, list[Record]]:
+                      judge: "_Judge", use_trust: bool = True, plain: bool = False,
+                      answered: bool = False) -> tuple[list[str], int, set, list[Record]]:
         """Render digests (outermost first) line by line under ``cap`` tokens,
         as checked against the memory now. Returns (lines, tokens used, ids
         of the records the lines show, digests that contributed)."""
@@ -943,12 +997,12 @@ class EngramService:
         heading = _tokens_of(DIGEST_HEADING)
         min_trust = self.cfg.min_trust if use_trust else 0.0
         for d in digests:
-            hdr = f"[{short_id(d.id)} {d.scope} digest]"
+            hdr = "" if plain else f"[{short_id(d.id)} {d.scope} digest]"
             mine: list[str] = []
-            for line, rid, key in self._digest_items(d, judge, min_trust):
+            for line, rid, key in self._digest_items(d, judge, min_trust, plain, answered):
                 if rid in seen_ids or (key is not None and key in seen_keys):
                     continue
-                cost = _tokens_of(line) + (0 if mine else _tokens_of(hdr)) + (0 if lines or mine else heading)
+                cost = _tokens_of(line) + (0 if mine or not hdr else _tokens_of(hdr)) + (0 if lines or mine else heading)
                 if used + cost > cap:
                     continue
                 used += cost
@@ -960,12 +1014,14 @@ class EngramService:
             if mine:
                 if not lines:
                     lines.append(DIGEST_HEADING)
-                lines.append(hdr)
+                if hdr:
+                    lines.append(hdr)
                 lines.extend(mine)
                 used_ds.append(d)
         return lines, used, shown, used_ds
 
-    def _digest_items(self, d: Record, judge: "_Judge", min_trust: float):
+    def _digest_items(self, d: Record, judge: "_Judge", min_trust: float, plain: bool = False,
+                      answered: bool = False):
         """(line, cited record id, key or None) for each line of a digest, in
         the digest's order (facts, open items, how-to, events), as the
         memory stands now (see :meth:`assemble`)."""
@@ -973,6 +1029,8 @@ class EngramService:
         trust = self.engine.trust
         for section, field_name in (("fact", "facts"), ("open", "open"), ("procedure", "procedures"),
                                     ("episode", "episodes")):
+            if answered and section in ("fact", "episode"):
+                continue
             for x in c.get(field_name) or ():
                 rid = x.get("id")
                 if not rid:
@@ -1009,7 +1067,11 @@ class EngramService:
                     extra.append(f"x{int(x['n'])}")
                 if where and where != d.scope:
                     extra.append(str(where))
-                line = f"- {body}" + (f" ({', '.join(extra)})" if extra else "") + f" [{short_id(rid)} trust {t:.2f}]"
+                if plain:
+                    line = f"- {plain_body(key, body)}"
+                else:
+                    line = (f"- {body}" + (f" ({', '.join(extra)})" if extra else "")
+                            + f" [{short_id(rid)} trust {t:.2f}]")
                 alts = []
                 for alt in x.get("disputed") or ():
                     aid = alt.get("id")
@@ -1018,7 +1080,8 @@ class EngramService:
                     ta = trust(aid)
                     if ta < min_trust:
                         continue
-                    alts.append(f"{_clip(str(alt.get('value', '')), 60)} @{alt.get('scope', '?')} "
+                    alts.append(_clip(str(alt.get("value", "")), 60) if plain else
+                                f"{_clip(str(alt.get('value', '')), 60)} @{alt.get('scope', '?')} "
                                 f"[{short_id(aid)} trust {ta:.2f}]")
                 if alts:
                     line += " DISPUTED vs " + "; ".join(alts[:3])
@@ -1044,11 +1107,13 @@ class EngramService:
             return ""
         m = _meta(agent)
         query = m.get("engram.query") or ""
-        parts = [HEADER]
+        plain = self.plain(agent)
+        header = PLAIN_HEADER if plain else HEADER
+        parts = [header]
         restored = m.get("engram.restored")
         if restored:
             parts.append(restored)
-        header_cost = (len(HEADER) + 1) // 4 + 1
+        header_cost = (len(header) + 1) // 4 + 1
         budget = max(50, self.cfg.budget_tokens - header_cost - 12)
         key = None
         if self.cfg.context_cache:
@@ -1060,13 +1125,13 @@ class EngramService:
             pushed = self.pushed(agent) if m.get("engram.interests") else None
             key = (self.generation(f"agent:{self.principal(agent)}"), query, restored, budget,
                    tuple(pushed) if pushed else (), self.scope_ids(agent),
-                   tuple(self.opt(agent, o, None) for o in ("wide", "push", "trust", "digests")))
+                   tuple(self.opt(agent, o, None) for o in ("wide", "push", "trust", "digests", "style")))
             hit = m.get("engram.context_cache")
             if isinstance(hit, tuple) and len(hit) == 3 and hit[0] == key:
                 self._remember_shown(agent, hit[1])
                 self.stats["context_cached"] += 1
                 return hit[2]
-        packed, disputed = self.recall(agent, query, budget_tokens=budget)
+        packed, disputed = self.recall(agent, query, budget_tokens=budget, plain=plain)
         if packed.context:
             parts.append(packed.context)
         if disputed:
@@ -1508,6 +1573,14 @@ class EngramTools:
         ents = args.get("entities") or ()
         if isinstance(ents, str):
             ents = [ents]
+        # Versions are the harness's job, not the model's: after a conflict showed this agent a key's
+        # current value, the same write again (no expected_version) replaces exactly that version. If
+        # somebody else wrote in between, that is a new conflict, so nothing is lost unseen.
+        shown = _meta(inv.agent).setdefault("engram.conflicts", {})
+        slot = (str(args.get("scope") or ""), str(key), _jdump(args["content"]))
+        if key and expected is None:
+            expected = shown.pop(slot, None)
+        implicit = "expected_version" not in args or args.get("expected_version") is None
         try:
             rec = svc.remember(inv.agent, args["content"], kind=args.get("kind") or None, key=key,
                                scope=args.get("scope") or None, importance=importance,
@@ -1518,6 +1591,15 @@ class EngramTools:
             if cur is None:
                 return _err(f"conflict on {e.key}: you expected version {e.expected} but the key does not "
                             "exist; write again with expected_version 0", conflict=True, current_version=0)
+            if implicit:
+                if len(shown) > 200:
+                    shown.clear()
+                shown[slot] = cur.version
+                return ToolResult(
+                    f"conflict: {e.key} already says: {_jdump(cur.content)} (version {cur.version}, by "
+                    f"{cur.writer}). To replace it with yours, send the same write again. To keep it, do nothing.",
+                    is_error=True, data=_rec_brief(cur, svc.engine.trust(cur.id)),
+                    meta={"conflict": True, "current_version": cur.version})
             return ToolResult(
                 f"conflict on {e.scope}/{e.key}: you expected version {e.expected}, the current version is "
                 f"{cur.version} (by {cur.writer}): {_jdump(cur.content)}. If yours should replace it, write "

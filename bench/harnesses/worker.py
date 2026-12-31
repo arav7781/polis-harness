@@ -42,6 +42,7 @@ FRAMEWORKS = {
     "plain": ("fw_plain", {}),
     "polis-http": ("fw_polis_http", {}),
     "opencode": ("fw_opencode", {}),
+    "dsh": ("fw_dsh", {}),
 }
 
 
@@ -100,6 +101,8 @@ async def bench_scale(a, n: int, latency: float) -> dict:
 async def bench_fanout(a, k: int, latency: float) -> dict:
     await a.start(latency)
     await a.run_agent("warmup")
+    if hasattr(a, "prepare_fanout"):                      # untimed set-up a framework needs for this shape
+        await a.prepare_fanout()
     with Timer() as tm:
         outs = await a.fanout(k)
     want = {expected_output(f"P-c{j}") for j in range(k)}

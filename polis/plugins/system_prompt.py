@@ -64,6 +64,11 @@ from typing import Any, Awaitable, Callable, Optional, Union
 
 from polis.kernel import Context, Plugin as _BasePlugin
 
+
+def tool_allowed(name: str, allowed: Any) -> bool:
+    return any(name == a or (a.endswith("*") and name.startswith(a[:-1])) for a in allowed)
+
+
 log = logging.getLogger("polis.plugins.system_prompt")
 
 TextSource = Union[str, Callable[[Any], Union[str, Awaitable[str], None]]]
@@ -284,14 +289,24 @@ def instructions_section(agent: Any) -> str:
     return getattr(_spec(agent), "instructions", "") or ""
 
 
+def can_use(agent: Any, *names: str) -> bool:
+    """May this agent call any of these tools (any tool at all, without names)? A section about a tool
+    is noise to an agent that has not got it, and a small model takes such noise for instructions."""
+    allow = getattr(_spec(agent), "tools", None)
+    if allow is None:
+        return True
+    if not names:
+        return bool(allow)
+    return any(tool_allowed(n, allow) for n in names)
+
+
 def make_environment(svc: SystemPromptService) -> Callable[[Any], str]:
     def environment(agent: Any) -> str:
-        lines = [
-            "Environment:",
-            f"- Workspace: {svc.workspace_of(agent)}",
-            f"- OS: {platform.system() or 'unknown'} {platform.release()}".rstrip(),
-            f"- Date: {svc.today().isoformat()}",
-        ]
+        lines = ["Environment:"]
+        if can_use(agent):                    # where files and commands live: only for an agent with tools
+            lines += [f"- Workspace: {svc.workspace_of(agent)}",
+                      f"- OS: {platform.system() or 'unknown'} {platform.release()}".rstrip()]
+        lines.append(f"- Date: {svc.today().isoformat()}")
         depth = getattr(agent, "depth", 0) or 0
         if depth > 0:
             parent = getattr(agent, "parent", None)
@@ -314,10 +329,15 @@ def make_project(svc: SystemPromptService) -> Callable[[Any], str]:
     return project
 
 
-def make_conditional(svc: SystemPromptService, service: str, text: str) -> Callable[[Any], str]:
+def make_conditional(svc: SystemPromptService, service: str, text: str, *tools: str) -> Callable[[Any], str]:
+    """``text`` when ``service`` runs and the agent may call one of ``tools``."""
     def section(agent: Any) -> str:
-        return text if svc.ctx.has(service) else ""
+        return text if svc.ctx.has(service) and can_use(agent, *tools) else ""
     return section
+
+
+def tools_section(agent: Any) -> str:
+    return TOOLS_TEXT if can_use(agent) else ""
 
 
 def board_section(agent: Any) -> str:
@@ -354,10 +374,10 @@ class Plugin(_BasePlugin):
             ("instructions", instructions_section, 10),
             ("environment", make_environment(svc), 20),
             ("project", make_project(svc), 30),
-            ("tools", TOOLS_TEXT, 40),
-            ("subagents", make_conditional(svc, "subagents", SUBAGENTS_TEXT), 45),
+            ("tools", tools_section, 40),
+            ("subagents", make_conditional(svc, "subagents", SUBAGENTS_TEXT, "task", "fan_out"), 45),
             ("board", board_section, 60),
-            ("memory", make_conditional(svc, "polis", MEMORY_TEXT), 65),
+            ("memory", make_conditional(svc, "polis", MEMORY_TEXT, "memory_get", "memory_put"), 65),
         ]
         disabled = set(cfg.disable or [])
         for key, src, order in builtins:

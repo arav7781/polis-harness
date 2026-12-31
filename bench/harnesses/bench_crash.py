@@ -28,7 +28,7 @@ import time
 from .common import expected_output, offline_env
 from .proc import REPO, log, save_merged, selected
 
-FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "plain", "opencode"]
+FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "plain", "opencode", "dsh"]
 RECOVERY = {
     "polis": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
     "langgraph": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
@@ -37,6 +37,7 @@ RECOVERY = {
     "agents": "none built in for a job (Sessions keep conversation history): rerun",
     "plain": "none: rerun",
     "opencode": "OpenCode's session storage (on disk); app resumes each task's session (continue, or start again)",
+    "dsh": "DeepSeek Harness's session logs (JSONL on disk); app resumes each task's session (continue, or start again)",
 }
 
 

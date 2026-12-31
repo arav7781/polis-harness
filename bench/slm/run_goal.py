@@ -1,16 +1,15 @@
 """The goal benchmark with a small language model on this machine as every agent's model.
 
     python -m bench.slm.run_goal --model ollama/qwen2.5:1.5b                    # the default plan
-    python -m bench.slm.run_goal --model ollama/qwen2.5:1.5b --sizes 20,50 --only polis,plain
+    python -m bench.slm.run_goal --model ollama/qwen2.5:1.5b --sizes 20 --only polis,plain
 
-Plan (default): every framework at N = 20, 50, 100, 200 writer agents, then Polis and the
-plain-asyncio baseline (``--scale-frameworks``) at N = 500, 1,000, 2,000 as far as time allows.
-One fresh process per run (``bench.goal.worker --model ...``), every agent's model the same server
-(``--base-url``, loopback only). A run is stopped at ``--run-minutes`` (default 30); before a run
-starts, its time is projected from the seconds per model call of the framework's previous run
-(about 3 calls per writer plus 1 per question agent) and the run is skipped, with the reason
-recorded, when the projection passes the run limit or the time left of ``--total-hours``. A
-framework that hit a limit is not run at a larger N.
+Plan (default): every framework at N = 50, then 200, then 1,000 writer agents, with 32 question
+agents (256 fact answers) at every size. One fresh process per run (``bench.goal.worker --model
+...``). Every agent's model is the same local server, reached through ``bench/slm/gateway.py`` (one
+answer per identical request; one tool call per turn). A run is stopped at ``--run-minutes``; before
+a run starts, its time is projected from the seconds per model call of the framework's previous run
+and the run is skipped, with the reason recorded, when the projection passes the run limit or the
+time left of ``--total-hours``. A framework that hit a limit is not run at a larger N.
 
 Results: bench/results/slm/goal.json (every run, failures and skips included). Then
 ``python -m bench.slm.report``.
@@ -39,24 +38,24 @@ from .common import (
     results_dir,
 )
 
-FRAMEWORKS = ["polis", "langgraph", "autogen", "agents", "plain", "crewai"]
-SIZES = [20, 50, 100, 200]
-SCALE_SIZES = [500, 1000, 2000]
-SCALE_FRAMEWORKS = ["polis", "plain"]
+FRAMEWORKS = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]
+SIZES = [50, 200, 1000]
+QUESTIONS = 32
 
 
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def expected_calls(n: int) -> int:
-    w = make_world(n, 7)
+def expected_calls(n: int, questions: int) -> int:
+    w = make_world(n, 7, questions=questions)
     return int(3.1 * len(w.tasks)) + len(w.questions)
 
 
 def run_one(fw: str, n: int, a, limit_s: float) -> dict:
     cmd = [sys.executable, "-m", "bench.goal.worker", fw, "--n", str(n), "--seed", str(a.seed), "--model", a.model,
-           "--base-url", a.base_url, "--model-concurrency", str(a.model_concurrency), "--agents", str(a.agents)]
+           "--base-url", a.base_url, "--model-concurrency", str(a.model_concurrency), "--agents", str(a.agents),
+           "--questions", str(a.questions)]
     t0 = time.time()
     proc = subprocess.Popen(cmd, cwd=str(REPO), env=offline_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             text=True)
@@ -93,8 +92,8 @@ def main(argv=None) -> int:
     ap.add_argument("--base-url", default=DEFAULT_URL)
     ap.add_argument("--only", default=",".join(FRAMEWORKS))
     ap.add_argument("--sizes", default=",".join(map(str, SIZES)))
-    ap.add_argument("--scale-sizes", default=",".join(map(str, SCALE_SIZES)))
-    ap.add_argument("--scale-frameworks", default=",".join(SCALE_FRAMEWORKS))
+    ap.add_argument("--questions", type=int, default=QUESTIONS, help="question agents, the same at every N")
+    ap.add_argument("--append", action="store_true", help="keep the runs already in the results file")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--model-concurrency", type=int, default=8, help="model requests in flight (match the "
                     "server's OLLAMA_NUM_PARALLEL)")
@@ -107,21 +106,23 @@ def main(argv=None) -> int:
     info = require_server(a.model, a.base_url)
     out_path = results_dir(a.model, a.results_dir) / a.out
     only = [f for f in a.only.split(",") if f]
-    plan = [(fw, int(n)) for fw in only for n in a.sizes.split(",") if n]
-    plan += [(fw, int(n)) for fw in a.scale_frameworks.split(",") if fw in only
-             for n in a.scale_sizes.split(",") if n]
+    plan = [(fw, int(n)) for n in a.sizes.split(",") if n for fw in only]      # every framework at one N, then the next
     doc = {"kind": "goal-slm", "model": a.model, "server": info, "machine": machine_info(),
            "packages": package_versions(), "seed": a.seed, "temperature": 0.0, "plan": plan,
-           "model_concurrency": a.model_concurrency, "agents_in_flight": a.agents, "run_minutes": a.run_minutes,
+           "model_concurrency": a.model_concurrency, "agents_in_flight": a.agents, "run_minutes": a.run_minutes, "questions": a.questions,
            "total_hours": a.total_hours, "note": PLUMBING_NOTE if is_plumbing(a.model) else "",
            "started": time.strftime("%Y-%m-%d %H:%M:%S %Z"), "runs": []}
+    if a.append and out_path.exists():
+        prev = json.loads(out_path.read_text())
+        doc["started"] = prev.get("started", doc["started"])
+        doc["runs"] = [r for r in prev["runs"] if r.get("ok") and (r["fw"], r["n"]) not in set(plan)]
     t_all = time.time()
     per_call: dict = {}          # framework -> seconds per model call in its latest finished run
     capped: set = set()
     for fw, n in plan:
         left = a.total_hours * 3600 - (time.time() - t_all)
         limit = min(a.run_minutes * 60, left)
-        calls = expected_calls(n)
+        calls = expected_calls(n, a.questions)
         proj = per_call.get(fw) and per_call[fw] * calls
         skip = None
         if fw in capped:

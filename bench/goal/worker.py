@@ -32,7 +32,7 @@ from .world import BUDGET, Killed, make_world, score, tokens
 FRAMEWORKS = {"polis": "fw_polis", "polis-noresults": "fw_polis:NoResultsAdapter",
               "polis-nodigests": "fw_polis:NoDigestsAdapter", "langgraph": "fw_langgraph", "autogen": "fw_autogen", "crewai": "fw_crewai",
               "agents": "fw_agents", "plain": "fw_plain", "polis-http": "fw_polis:HttpAdapter",
-              "opencode": "fw_opencode"}
+              "opencode": "fw_opencode", "dsh": "fw_dsh"}
 CONCURRENCY = 64
 
 

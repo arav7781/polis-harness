@@ -206,6 +206,12 @@ def package_versions() -> dict:
         out.update(versions())
     except Exception:  # noqa: BLE001
         pass
+    # DeepSeek Harness (npm, in /home/claude/dshenv) and its own Node 24
+    try:
+        from .ds import versions as dsh_versions
+        out.update(dsh_versions())
+    except Exception:  # noqa: BLE001
+        pass
     return out
 
 

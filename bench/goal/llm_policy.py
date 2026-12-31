@@ -9,7 +9,7 @@ in every framework:
 
 * **Writers.** One system prompt (:data:`WRITER_SYSTEM`), the task prompt of
   ``World.worker_prompt``, and one tool schema (:data:`TOOLS`):
-  ``observe(task)`` and ``share(key, text, expected_version?)``. The model's
+  ``observe(task)`` and ``share(key, text)``. The model's
   own earlier calls and the framework's tool results are replayed as an
   OpenAI-style conversation. The adapter translates a ``share`` call into its
   framework's own share mechanism (Polis: Engram's ``remember`` with the key,
@@ -64,9 +64,7 @@ TOOLS = [
         "description": "Share a finding with the team memory.",
         "parameters": {"type": "object", "properties": {
             "key": {"type": "string", "description": "the report's key"},
-            "text": {"type": "string", "description": "the report's line, unchanged"},
-            "expected_version": {"type": "integer", "description": "only if an earlier share answered with a "
-                                                                    "conflict: the current version it named"}},
+            "text": {"type": "string", "description": "the report's line, unchanged"}},
             "required": ["key", "text"]}}},
 ]
 
@@ -108,16 +106,24 @@ def _jsonish_call(text: str) -> tuple | None:
     return None
 
 
+_ID = re.compile(r"\b(?:sup|prt|svc|inv)\d{5}\b")
+
+
 def parse_answer(text: str, world: World, need: list) -> dict:
-    """The model's answer -> {fact key: value or None}, from the line that names each fact's id."""
+    """The model's answer -> {fact key: value or None}. Each fact's value is the first one between its
+    id and the next id (or the end of the line), so an answer on one line ("a: unknown, b: X-123abc")
+    never gives one item the next item's value."""
     out = {}
     lines = (text or "").splitlines()
     for i in need:
         f = world.facts[i]
         val = None
         for line in lines:
-            if f.sid in line:
-                vals = _VALUE.findall(line.split(f.sid, 1)[1])
+            at = line.find(f.sid)
+            if at >= 0:
+                rest = line[at + len(f.sid):]
+                nxt = _ID.search(rest)
+                vals = _VALUE.findall(rest[:nxt.start()] if nxt else rest)
                 if vals:
                     val = vals[0]
                     break
@@ -222,7 +228,10 @@ class ModelPolicy:
                 text = (res.content or "").strip()
                 if shared_ok or (results and str(results[-1]).startswith("NO REPORT")):
                     return "final", text or f"filed {task}"
-                problem = "you must call a tool now (observe first, then share); do not answer in text yet."
+                # say which step is missing (the same words in every framework, never the values)
+                problem = ("you have read your report but not shared it. Call the tool share now, with the report's "
+                           "\"key\" as key and the report's \"line\" as text, copied unchanged." if results else
+                           "you must call the tool observe now, with your task id; do not answer in text yet.")
                 self.counts["text_instead_of_tool"] += 1
             elif call is not None:
                 name, args = call

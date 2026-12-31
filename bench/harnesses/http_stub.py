@@ -108,18 +108,30 @@ Policy = Callable[[dict], Awaitable[dict]]
 
 
 FANOUT_RE = re.compile(r"Fan out (\d+) jobs")
+CHILD_DONE_RE = re.compile(r"done P-c\d+: P-c\d+:\d+:ok")
 
 
 def _fanout_turn(body: dict, users: list, results: list):
     """The fan-out parent (bench_fanout): one planning turn that starts K children
     with the harness's own sub-agent tool, then a merge turn that returns the
     children's answers. Polis: one ``fan_out`` call with K jobs; OpenCode: K calls
-    of its ``task`` tool in one turn (it runs them concurrently)."""
+    of its ``task`` tool in one turn (it runs them concurrently); DeepSeek Harness: K
+    calls of its ``subagent`` tool in one turn (children run in the background)."""
     from .common import prompt_for
     m = next((FANOUT_RE.search(u) for u in users if FANOUT_RE.search(u or "")), None)
     if m is None:
         return None
     k, avail = int(m.group(1)), tool_names(body)
+    if "subagent" in avail:
+        # DeepSeek Harness: the tool answers "started subagent <name>" at once; each finished
+        # child then reports in a message to the parent, which starts another parent turn. The
+        # merge turn is the first one that has every child's report; earlier turns just wait.
+        if not results:
+            return {"role": "assistant", "content": None, "tool_calls": [
+                {"id": f"call_0_{j}", "type": "function", "function": {"name": "subagent", "arguments": json.dumps(
+                    {"description": f"job {j}", "prompt": prompt_for(f"P-c{j}")})}} for j in range(k)]}
+        done = dict.fromkeys(x for u in users for x in CHILD_DONE_RE.findall(u or ""))
+        return {"role": "assistant", "content": "\n".join(done) if len(done) >= k else f"waiting: {len(done)} of {k}"}
     if results:
         return {"role": "assistant", "content": "\n".join(results)}
     if "fan_out" in avail:

@@ -322,7 +322,9 @@ def run(quick: bool, frameworks=None) -> dict:
         "CrewAI": "no shared task ownership across processes; an app behaves like the plain baseline",
         "OpenAI Agents SDK": "no shared task ownership or durable task store; an app behaves like the plain baseline",
         "OpenCode": "no task ownership across workers (one server owns its sessions; two clients prompting the "
-                    "same session are not fenced); an app behaves like the plain baseline"}
+                    "same session are not fenced); an app behaves like the plain baseline",
+        "DeepSeek Harness": "no task ownership across workers (a session belongs to one runtime process and has a "
+                            "lock file, but a task has no lease or fencing); an app behaves like the plain baseline"}
     save_merged("zombie", out, frameworks)
     return out
 

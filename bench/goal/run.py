@@ -26,7 +26,7 @@ from bench.harnesses.proc import kill_group, tree_rss_mb
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "bench" / "results" / "goal"
 ORDER = ["polis", "polis-noresults", "polis-nodigests", "polis-http", "langgraph", "autogen", "crewai", "agents",
-         "plain", "opencode"]
+         "plain", "opencode", "dsh"]
 TIME_LIMIT_S = 600
 MEM_LIMIT_MB = 12 * 1024
 

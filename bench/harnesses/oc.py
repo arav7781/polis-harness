@@ -121,17 +121,22 @@ class OpenCode:
         env.update(extra_env or {})
         self.env = env
         opts = {"port": free_port(), "config": cfg, "cwd": self.project}
+        return await self._spawn([NODE, str(DRIVER), json.dumps(opts)], env, "opencode")
+
+    async def _spawn(self, cmd: list, env: dict, server_name: str) -> dict:
+        """Start the SDK driver, wait for its ready line, and start the reader and samplers."""
+        self.server_name = server_name
         self.proc = await asyncio.create_subprocess_exec(
-            NODE, str(DRIVER), json.dumps(opts), cwd=self.project, env=env, stdin=asyncio.subprocess.PIPE,
+            *cmd, cwd=self.project, env=env, stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, limit=64 * 1024 * 1024)
         line = await asyncio.wait_for(self.proc.stdout.readline(), 180)
         if not line:
             err = (await self.proc.stderr.read()).decode()[-2000:]
-            raise RuntimeError(f"opencode driver did not start: {err}")
+            raise RuntimeError(f"{server_name} driver did not start: {err}")
         self.ready = json.loads(line)
         for c in psutil.Process(self.proc.pid).children(recursive=True):
             try:
-                if "opencode" in " ".join(c.cmdline()):
+                if server_name in " ".join(c.cmdline()):
                     self.server_pid = c.pid
             except psutil.Error:
                 pass
@@ -154,7 +159,7 @@ class OpenCode:
             if not line:
                 for fut in self.pending.values():
                     if not fut.done():
-                        fut.set_exception(RuntimeError("opencode driver exited"))
+                        fut.set_exception(RuntimeError(f"{self.server_name} driver exited"))
                 return
             try:
                 m = json.loads(line)

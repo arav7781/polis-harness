@@ -135,6 +135,37 @@ def render_line(rec: Record, trust: TrustLike = None, max_chars: int = 400) -> t
     return f"{cite(rec, trust)} {shown}".rstrip(), shown
 
 
+#: below this trust a plain line says so; above it the number would not change what a reader does
+PLAIN_DOUBT = 0.6
+
+
+def plain_body(key: Optional[str], text: str) -> str:
+    """``text`` as a reader needs it: with its key in front only when the text does not already say what
+    it is about (``supplier/27AAB/status`` + "cancelled" needs the key; "sup27 status: cancelled" does not)."""
+    if not key:
+        return text
+    if text.startswith(key + ": "):
+        text = text[len(key) + 2:]
+    parts = [x for x in key.split("/") if x]
+    subject = parts[1:-1] or parts[-1:]
+    low = text.lower()
+    return text if all(x.lower() in low for x in subject) else f"{key}: {text}"
+
+
+def plain_line(rec: Record, trust: TrustLike = None, max_chars: int = 400) -> tuple[str, str]:
+    """(line, shown content) for an agent that has no tool to use a citation with: the fact itself, plus
+    a word of warning when its trust is low. A citation costs about 18 tokens a line, and to a small
+    model it is noise between the question and the answer."""
+    shown = _trim(content_text(rec), max_chars)
+    t = _trust_of(rec, trust)
+    return plain_body(rec.key, shown) + (f" (unconfirmed, trust {t:.2f})" if t < PLAIN_DOUBT else ""), shown
+
+
+def plain_cost(rec: Record, line: str, shown: str) -> int:
+    """Token cost of a plain line: the line itself."""
+    return _tokens_of(line)
+
+
 def _tokens_of(text: str) -> int:
     """Tokens of a raw piece of prompt text: 4 characters per token, rounded up,
     counting the newline that follows it."""
@@ -148,6 +179,9 @@ def item_cost(rec: Record, line: str, shown: str) -> int:
     else:   # trimmed: Record.tokens()'s formula applied to what is shown
         rec_tokens = max(1, (len(shown) + len(rec.key or "") + 1 + 40) // 4)
     return max(rec_tokens, _tokens_of(line))
+
+
+_cited_line, _cited_cost = render_line, item_cost      # the defaults, by names ``pack`` does not shadow
 
 
 # -- similarity ----------------------------------------------------------------------
@@ -205,7 +239,7 @@ def strong_reserve(hits: Sequence[Hit], costs: Sequence[int], budget: int, stron
 def pack(hits: Sequence[Hit], budget_tokens: int, digests: Sequence[Record] = (), mmr_lambda: float = 0.7,
          header: bool = True, *, trust: TrustLike = None, embedder: Any = None, dup_threshold: float = 0.85,
          max_item_chars: int = 400, max_digest_chars: int = 1200, digest_share: float = 0.6,
-         strong_hit: float = None) -> Packed:
+         strong_hit: float = None, plain: bool = False) -> Packed:
     """Choose what goes into an agent's context under ``budget_tokens``.
 
     ``digests`` (outermost scope first) go in first, each if it fits; all of
@@ -217,12 +251,15 @@ def pack(hits: Sequence[Hit], budget_tokens: int, digests: Sequence[Record] = ()
     section headings. ``trust`` (a mapping or ``fn(record_id)``) is only
     shown in the citations; it defaults to each record's confidence.
 
+    ``plain`` renders lines without citations (:func:`plain_line`).
+
     Returns a :class:`Packed`: ``hits`` in context order, ``digests`` that
     went in, ``tokens`` used, and ``dropped`` = hits that are not in the
     context (no room, or a near-duplicate of one that is)."""
     budget = max(0, int(budget_tokens))
     used = 0
     lines: list[str] = []
+    render_line, item_cost = (plain_line, plain_cost) if plain else (_cited_line, _cited_cost)
 
     # ---- 0. what the strong hits will need (so the digests leave it free)
     reserve = 0
