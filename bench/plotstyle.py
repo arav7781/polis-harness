@@ -45,8 +45,14 @@ def check_distinct(systems) -> None:
         seen[c] = s
 
 
+#: baselines that are not harnesses: grey
+GREYS = {"Keyword search, no harness": "#8c8c8c"}
+
+
 def color(system: str) -> str:
     """The colour of a system. Unknown names take the next free slot."""
+    if system in GREYS:
+        return GREYS[system]
     if system in SHARED_SLOTS:
         return color(SHARED_SLOTS[system])
     if system not in SYSTEM_ORDER:

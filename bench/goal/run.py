@@ -1,9 +1,9 @@
 """Run the goal benchmark: every framework, every size, with and without crashes.
 
-    /home/claude/benchenv/bin/python -m bench.goal.run --quick    # N = 50, 200; one seed
-    /home/claude/benchenv/bin/python -m bench.goal.run --full     # N = 50, 200, 1,000; seeds 101, 102, 103
+    python -m bench.goal.run --quick --seeds <a>          # N = 50, 200
+    python -m bench.goal.run --full --seeds <a,b,c>       # N = 50, 200, 1,000
 
-One fresh process per (framework, N, crash, seed), under a watchdog (10 min,
+For every size, crash variant and seed the harnesses run in a shuffled order. One fresh process per (framework, N, crash, seed), under a watchdog (10 min,
 12 GB). A framework that hits a limit is not run at larger N for that
 variant. Raw results: bench/results/goal/<mode>.json (one record per run,
 including failures). Then the charts and tables: bench/goal/report.py.
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import subprocess
 import sys
 import time
@@ -26,7 +27,7 @@ from bench.harnesses.proc import kill_group, tree_rss_mb
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "bench" / "results" / "goal"
 ORDER = ["polis", "polis-noresults", "polis-nodigests", "polis-http", "langgraph", "autogen", "crewai", "agents",
-         "plain", "opencode", "dsh"]
+         "plain", "opencode", "dsh", "search"]
 TIME_LIMIT_S = 600
 MEM_LIMIT_MB = 12 * 1024
 
@@ -119,6 +120,8 @@ def main(argv=None) -> int:
     g.add_argument("--quick", action="store_true")
     g.add_argument("--full", action="store_true")
     ap.add_argument("--only", nargs="*", choices=ORDER)
+    ap.add_argument("--seeds", default="", help="comma list; not 7, 11, 13, 101 or 102 for a result to publish: "
+                                                   "those were used or seen while Polis was being changed")
     ap.add_argument("--no-report", action="store_true")
     ap.add_argument("--retry-failed", action="store_true",
                     help="re-run only the runs of the existing results file that did not finish (e.g. after a "
@@ -127,9 +130,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.retry_failed:
         return retry_failed("quick" if a.quick else "full", a.no_report)
+    if not a.seeds:
+        ap.error("--seeds is needed: pick worlds nobody has looked at")
     mode = "quick" if a.quick else "full"
     sizes = [50, 200] if a.quick else [50, 200, 1000]
-    seeds = [101] if a.quick else [101, 102, 103]          # 7, 11 and 13 were used while tuning Polis
+    seeds = [int(x) for x in a.seeds.split(",")]
     crashes = [0.0, 0.1]
     RESULTS.mkdir(parents=True, exist_ok=True)
     out_path = RESULTS / f"{mode}.json"
@@ -137,10 +142,15 @@ def main(argv=None) -> int:
            "packages": package_versions(), "sizes": sizes, "seeds": seeds, "crash_fracs": crashes,
            "time_limit_s": TIME_LIMIT_S, "mem_limit_mb": MEM_LIMIT_MB, "runs": []}
     t_all = time.time()
-    for fw in a.only or ORDER:
+    capped: set = set()                       # (fw, crash) that hit a limit: no larger N
+    for n in sizes:
         for crash in crashes:
             for seed in seeds:
-                for n in sizes:
+                order = list(a.only or ORDER)
+                random.Random(f"{seed}/{n}/{crash}").shuffle(order)          # no harness always goes first
+                for fw in order:
+                    if (fw, crash) in capped:
+                        continue
                     r = run_one(fw, n, crash, seed)
                     doc["runs"].append(r)
                     with open(out_path, "w") as f:
@@ -153,7 +163,7 @@ def main(argv=None) -> int:
                     else:
                         log(f"{fw:9} N={n:5} crash={crash} seed={seed}: FAILED {r.get('error')}")
                         if r.get("stopped"):
-                            break                     # do not run larger N after a limit
+                            capped.add((fw, crash))
     doc["finished"] = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     doc["seconds"] = round(time.time() - t_all, 1)
     with open(out_path, "w") as f:

@@ -8,8 +8,16 @@ benchmark needs a language model, it is a small one that runs on this machine
 **Read these numbers for what they are.** Each is a comparison of harnesses
 under one small model, on the sample the chart states. None is comparable with
 a leaderboard or with a published score, which use large models, whole
-datasets and sometimes another metric. This comparison was made by Polis's own
-authors; the runners are short and corrections are welcome.
+datasets and sometimes another metric.
+
+**The same rules for everybody.** The runners and every adapter were written by
+Polis's authors; the numbers come from an independent run of the frozen code
+([TESTER.md](TESTER.md)). Every memory gets the same question and hands over its
+best hits that fit 1,200 tokens. LangGraph, CrewAI and AutoGen use their own
+stores with the same offline embedder as Polis. The OpenAI Agents SDK has no
+searchable memory, so its session carries everything, where that fits the model.
+OpenCode and DeepSeek Harness have no such memory either and would only repeat
+that row. "Keyword search, no harness" is about 20 lines around BM25.
 
 | benchmark | what it asks | data used | model | official scoring |
 |---|---|---|---|---|
@@ -51,11 +59,7 @@ settings were *not* tuned on.
 <!-- locomo:start -->
 <!-- locomo:end -->
 
-<!-- locomo-notes -->
-
-AutoGen is missing: its `ListMemory` puts the whole conversation after the
-question, so the model server can reuse nothing from one question to the next,
-and 100 of them would take hours on this CPU. The retrieval side of LoCoMo, on
+The retrieval side of LoCoMo, on
 all ten conversations, is in [MEMORY.md](MEMORY.md).
 
 ## MemoryAgentBench: facts that change
@@ -72,8 +76,6 @@ every memory may hand over about 1,200 tokens.
 <!-- mab:start -->
 <!-- mab:end -->
 
-<!-- mab-notes -->
-
 ## BFCL: calling the right function
 
 ![BFCL](public_bfcl.png)
@@ -86,8 +88,6 @@ leaderboard's checker, and every harness hands over the same function schemas.
 
 <!-- bfcl:start -->
 <!-- bfcl:end -->
-
-<!-- bfcl-notes -->
 
 ## Popular benchmarks that did not run here
 

@@ -9,10 +9,8 @@ small model on 4 CPU cores and recorded in the result files:
 
 * a subset: ``--tasks`` seeded questions (default 100) over two conversations, the two shortest of the seven
   that Engram's retrieval settings were not tuned on, so no system has seen them;
-* the server needs a 32k context window per request (Qwen2.5's own limit): full context, the OpenAI Agents
-  SDK's session and AutoGen's ListMemory send the whole conversation, about 20,000 tokens;
-* AutoGen is not in the default list: it puts the conversation after the question, so the server can reuse
-  nothing between questions and 100 of them take hours on this CPU. ``--systems autogen`` runs it;
+* the server needs a 32k context window per request (Qwen2.5's own limit): full context and the OpenAI Agents
+  SDK's session send the whole conversation, about 20,000 tokens;
 * no LLM judge (it would be the same small model judging itself).
 
 Rows: bench/results/slm/locomo/<model>/<system>.jsonl (resumable: answered questions are skipped);
@@ -42,7 +40,7 @@ from .common import (
     slug,
 )
 
-SYSTEMS = ["polis", "langgraph", "crewai", "openai-agents", "full-context", "no-memory"]      # + "autogen", see above
+SYSTEMS = ["polis", "langgraph", "autogen", "crewai", "search", "openai-agents", "full-context", "no-memory"]
 #: the two shortest conversations that Engram's settings were NOT tuned on (bench/memory/locomo.py, TUNE_CONVS)
 CONVERSATIONS = "conv-49,conv-42"
 
@@ -77,12 +75,12 @@ async def main_async(a) -> dict:
     items = L.select(L.questions(raw, cats), None if a.tasks == "all" else int(a.tasks), a.seed)
     print(f"locomo-qa (small model): {len(items)} questions from {len(raw)} conversations", flush=True)
     base = results_dir(a.model, a.results_dir) / "locomo" / slug(a.model)
-    args = SimpleNamespace(concurrency=a.concurrency, max_steps=6, memory_k=a.memory_k,
+    args = SimpleNamespace(concurrency=a.concurrency, max_steps=6, 
                            memory_budget=a.memory_budget, context_tokens=a.context_tokens, embed="hash",
                            keep_text=False)
     summary: dict = {"kind": "locomo-slm", "model": a.model, "server": info, "machine": machine_info(),
                      "conversations": [s["sample_id"] for s in raw], "questions": len(items),
-                     "settings": {"temperature": 0.0, "max_tokens": 32, "memory_k": a.memory_k,
+                     "settings": {"temperature": 0.0, "max_tokens": 32,
                                   "memory_budget": a.memory_budget, "context_tokens": a.context_tokens,
                                   "categories": sorted(cats), "judge": None},
                      "note": PLUMBING_NOTE if is_plumbing(a.model) else "", "systems": {}}
@@ -112,7 +110,6 @@ def main(argv=None) -> int:
     ap.add_argument("--tasks", default="100", help="questions sampled over them (seeded), or 'all'")
     ap.add_argument("--categories", default="1,2,3,4,5")
     ap.add_argument("--context-tokens", type=int, default=30000)
-    ap.add_argument("--memory-k", type=int, default=20)
     ap.add_argument("--memory-budget", type=int, default=1200)
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)

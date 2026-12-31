@@ -16,9 +16,11 @@ from statistics import fmean
 REPO = Path(__file__).resolve().parents[1]
 RESULTS = REPO / "bench" / "results"
 README = REPO / "README.md"
-ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]
+ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain", "search"]
+NOT_YET = "_Not run yet._"
 NAMES = {"polis": "**Polis**", "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI",
-         "agents": "OpenAI Agents SDK", "opencode": "OpenCode", "dsh": "DeepSeek Harness", "plain": "Plain asyncio"}
+         "agents": "OpenAI Agents SDK", "opencode": "OpenCode", "dsh": "DeepSeek Harness", "plain": "Plain asyncio",
+         "search": "Keyword search, no harness"}
 
 
 def load(rel: str):
@@ -41,22 +43,33 @@ def machine() -> str:
             "([exact versions](bench/results/harnesses/provenance.json)).")
 
 
-def goal() -> str:
-    d = load("goal/full.json")
-    n = max(d["sizes"])
+def _rng(rs: list, key: str) -> str:
+    v = [r[key] or 0.0 for r in rs]
+    return f"{fmean(v):.2f}" + (f" ({min(v):.2f}-{max(v):.2f})" if len(v) > 1 else "")
+
+
+def _measures(runs: list, n: int, first: str) -> str:
     rows = []
     for fw in ORDER:
-        rs = [r for r in d["runs"] if r.get("ok") and r["fw"] == fw and r["n"] == n and not r["crash"]]
+        rs = [r for r in runs if r["fw"] == fw and r["n"] == n]
         if rs:
-            v = [fmean(r[k] for r in rs) for k in ("accuracy", "goal_completion", "stale_rate", "wrong_rate")]
-            rows.append([NAMES[fw]] + [f"{x:.3f}" for x in v] + [f"{fmean(r['wall_with_startup_s'] for r in rs):.1f}"])
-    return table([f"{n:,} writer agents", "accuracy", "goal completed", "stale values in context",
-                  "wrong values in context", "run time (s)"], rows)
+            rows.append([NAMES[fw], _rng(rs, "clean"), _rng(rs, "goal_completion"), _rng(rs, "accuracy")])
+    return table([first, "memory: needed facts found, up to date and clean", "tasks finished, all answers right",
+                  "single answers right"], rows)
+
+
+def goal() -> str:
+    d = load("goal/full.json")
+    runs = [r for r in (d or {}).get("runs", []) if r.get("ok") and not r["crash"] and "clean" in r]
+    if not runs:
+        return NOT_YET
+    n = max(r["n"] for r in runs)
+    return _measures(runs, n, f"{n:,} writer agents, {len({r['seed'] for r in runs})} worlds, scripted model")
 
 
 def coordination() -> str:
     con, cr, z = (load(f"harnesses/{x}.json") for x in ("contention", "crash", "zombie"))
-    keys = [k for k in ORDER if k != "plain"]
+    keys = [k for k in ORDER if k not in ("plain", "search")]
     n = max(r["n"] for rs in con["results"].values() for r in rs)
 
     def lost(fw, naive):
@@ -92,60 +105,71 @@ def scale() -> str:
         rows.append([NAMES[fw]] + [f"{rs[n]['wall_s']:,.1f}" if rs.get(n, {}).get("ok") else "did not finish"
                                    if n in rs and not rs[n].get("skipped") else "not run" for n in sizes] +
                     [f"{top['peak_rss_mb']:,.0f} MB (N = {top['n']:,})" if top else "-"])
-    return table(["seconds"] + [f"N = {n:,}" for n in sizes] + ["peak memory at the largest finished size"], rows)
+    def wall(fw, n):
+        return next((r["wall_s"] for r in d["results"].get(fw, []) if r["n"] == n and r.get("ok")), float("inf"))
+    faster = [NAMES[fw] for fw in ORDER if fw not in ("polis", "plain") and all(wall(fw, n) < wall("polis", n) for n in sizes)]
+    return table(["seconds"] + [f"N = {n:,}" for n in sizes] + ["peak memory at the largest finished size"], rows) + \
+        (f"\n\nFaster than Polis at all three sizes: {', '.join(faster)}." if faster else "")
 
 
 def slm() -> str:
     d = load("slm/goal.json")
-    sizes = sorted({r["n"] for r in d["runs"] if r.get("ok")})
-    held: dict = {}
-    for p in sorted((RESULTS / "slm" / "heldout").glob("goal_seed*.json")):
-        for r in json.loads(p.read_text(encoding="utf-8"))["runs"]:
-            if r.get("ok"):
-                held.setdefault("before" if p.stem.endswith("_before") else r["fw"], []).append(r)
-    rows = []
-    for fw in ORDER:
-        rs = {r["n"]: r for r in d["runs"] if r["fw"] == fw and r.get("ok")}
-        rows.append([NAMES[fw]] + [f"{rs[n]['accuracy']:.2f}" if n in rs else "-" for n in sizes] +
-                    [f"{fmean(r['accuracy'] for r in held[fw]):.2f}" if fw in held else "-"])
-    if "before" in held:
-        rows.insert(1, ["Polis before the fix"] + ["-"] * len(sizes) + [f"{fmean(r['accuracy'] for r in held['before']):.2f}"])
-    n = held["polis"][0]["n"] if "polis" in held else 0
-    seeds = " and ".join(str(s) for s in sorted({r["seed"] for r in held.get("polis", [])}))
-    return table(["answers fresh and correct"] + [f"{x:,} writers" for x in sizes] +
-                 [f"{n:,} writers, unseen worlds (seeds {seeds})"], rows)
+    runs = [r for r in (d or {}).get("runs", []) if r.get("ok")]
+    parts = []
+    for n in sorted({r["n"] for r in runs}):
+        k = len({r["seed"] for r in runs if r["n"] == n})
+        parts.append(_measures(runs, n, f"{n:,} writer agents, {k} worlds, small model"))
+    return "\n\n".join(parts) or NOT_YET
 
 
 def public() -> str:
     lme, loc, mab, bf = load("memory/longmemeval.json"), load("slm/locomo_summary.json"), load("slm/mab.json"), \
         load("slm/bfcl.json")
+    if not (lme and loc and mab and bf):
+        return NOT_YET
     cols = {"polis": ("engram", "polis"), "langgraph": ("langgraph", "langgraph"), "autogen": (None, "autogen"),
-            "crewai": (None, "crewai"), "agents": (None, "openai-agents")}
+            "crewai": (None, "crewai"), "agents": (None, "openai-agents"), "search": ("bm25_official", "search")}
 
     def cell(doc, key, fn):
-        v = ((doc or {}).get("systems") or {}).get(key)
+        v = (doc.get("systems") or {}).get(key)
         return fn(v) if isinstance(v, dict) and v else "-"
+    pm = lambda v, k, ci: f"{v[k]:.2f} ± {v.get(ci) or 0:.2f}"  # noqa: E731
     rows = []
     for fw, (mem, name) in cols.items():
         rows.append([NAMES[fw],
-                     f"{lme['overall'][mem]['session/recall_all@5']:.2f}" if mem else "-",
-                     cell(loc, name, lambda v: f"{v['f1']:.2f} ± {v.get('f1_ci95') or 0:.2f}" if v.get("questions") else "-"),
-                     cell(mab, name, lambda v: f"{v['32k']['accuracy']:.2f} ± {v['32k']['ci95']:.2f}" if "32k" in v else "-"),
-                     cell(bf, name, lambda v: f"{v['accuracy']:.2f} ± {v['ci95']:.2f}")])
-    rows.append(["Baseline without a harness", f"{lme['overall']['bm25_official']['session/recall_all@5']:.2f} (BM25)",
-                 cell(loc, "full-context", lambda v: f"{v['f1']:.2f} ± {v.get('f1_ci95') or 0:.2f} (whole conversation)"),
-                 cell(mab, "no-memory", lambda v: f"{v['32k']['accuracy']:.2f} (no memory)" if "32k" in v else "-"),
-                 cell(bf, "no-harness", lambda v: f"{v['accuracy']:.2f} ± {v['ci95']:.2f} (model alone)")])
-    return table(["", "LongMemEval: all evidence in the top 5 (no model)", "LoCoMo: answer F1",
+                     pm({"v": lme["overall"][mem]["session/recall_all@5"], "c": lme["ci95"][mem]["session/recall_all@5"]},
+                        "v", "c") if mem else "-",
+                     cell(loc, name, lambda v: pm(v, "f1", "f1_ci95") if v.get("questions") else "-"),
+                     cell(mab, name, lambda v: pm(v["32k"], "accuracy", "ci95") if "32k" in v else "-"),
+                     cell(bf, name if name != "search" else "no-harness", lambda v: pm(v, "accuracy", "ci95"))])
+    return table(["", "LongMemEval: all the evidence in the top 5 (no model)", "LoCoMo: answer F1",
                   "MemoryAgentBench: right after facts changed (32k pool)", "BFCL v3: right function call"], rows)
 
 
 def core() -> str:
     from bench.memory.core import table as t
-    return t()
+    return t() if load("memory/core.json") else NOT_YET
 
 
-BLOCKS = {"machine": machine, "goal": goal, "coordination": coordination, "scale": scale, "slm": slm, "public": public,
+def memory() -> str:
+    lo, sw = load("memory/locomo.json"), load("memory/swarm.json")
+    held = lo["splits"]["heldout_answerable"]["rank"]
+    runs = [r for r in (sw["runs"].values() if isinstance(sw["runs"], dict) else sw["runs"])
+            if r["budget"] == 1500 and r["seed"] == 7]
+    runs.sort(key=lambda r: r["agents"])
+    eng = [r["conditions"]["engram"] for r in runs]
+    flat = [r["conditions"]["flat"]["coverage"] for r in runs]
+    low = min(e["coverage"] for e in eng)
+    bad = max(max(e["stale_rate"], e["wrong_rate"]) for e in eng)
+    return (f"* **LoCoMo, retrieval only** (Maharana et al., ACL 2024): Engram finds {held['engram']['r@10']:.1%} of the "
+            f"evidence in its top 10, BM25 {held['bm25']['r@10']:.1%}.\n"
+            f"* **Swarm, {runs[0]['agents']:,} to {runs[-1]['agents']:,} scripted agents**: Engram puts at least {low:.0%} of "
+            f"the needed facts in context, with an outdated or refuted value for at most {bad:.0%} of the changed ones. "
+            f"Newest-first shared notes hold {flat[0]:.0%} at {runs[0]['agents']:,} agents and {flat[-1]:.0%} at "
+            f"{runs[-1]['agents']:,}.")
+
+
+BLOCKS = {"memory": memory, "machine": machine, "goal": goal, "coordination": coordination, "scale": scale, "slm": slm, "public": public,
           "core": core}
 
 

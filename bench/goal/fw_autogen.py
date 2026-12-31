@@ -105,11 +105,13 @@ def _embedding():
     return Hashing()
 
 
-def _vector_memory(workdir: str):
+def vector_memory(workdir: str, k: int = 140):
+    if os.environ.get("BENCH_CHROMADB") and os.environ["BENCH_CHROMADB"] not in sys.path:
+        sys.path.insert(0, os.environ["BENCH_CHROMADB"])      # chromadb in its own folder: it needs a newer protobuf
     from autogen_ext.memory.chromadb import (ChromaDBVectorMemory, CustomEmbeddingFunctionConfig,
                                              PersistentChromaDBVectorMemoryConfig)
     return ChromaDBVectorMemory(PersistentChromaDBVectorMemoryConfig(
-        collection_name="team", persistence_path=os.path.join(workdir, "chroma"), k=140,
+        collection_name="team", persistence_path=os.path.join(workdir, "chroma"), k=k,
         embedding_function_config=CustomEmbeddingFunctionConfig(function=_embedding)))
 
 
@@ -123,7 +125,7 @@ class Adapter(Base):
         from autogen_core.tools import FunctionTool
         self.common(world, latency)
         self.client = _client_cls(self)()
-        self.mem = _vector_memory(workdir) if self.setup == "vector" else ListMemory(name="team_memory")
+        self.mem = vector_memory(workdir) if self.setup == "vector" else ListMemory(name="team_memory")
         self.lock = asyncio.Lock()
         adapter = self
 

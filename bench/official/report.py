@@ -136,7 +136,7 @@ def locomo_md(bench: str, model: str, t: dict, dry: bool) -> list[str]:
     any_meta = next(iter(t["harnesses"].values()))["meta"] if t["harnesses"] else {}
     s = any_meta.get("settings") or {}
     L.append(f"Settings: temperature {any_meta.get('temperature')}, answer limit {any_meta.get('max_tokens')} "
-             f"tokens, LangGraph k={s.get('memory_k')}, Engram budget {s.get('memory_budget')} tokens, "
+             f"tokens, memory budget {s.get('memory_budget')} tokens for every harness, "
              f"embeddings `{s.get('embed')}`" + (f", judge `{any_meta.get('judge_model')}`"
                                                   if any_meta.get("judge_model") else "") + ".")
     L.append("")

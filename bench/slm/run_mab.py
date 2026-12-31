@@ -9,8 +9,7 @@ of ever more memory, which is where a memory layer has to earn its keep.
 Prompts (``utils/templates.py``) and the metric (``substring_exact_match`` in ``utils/eval_other_utils.py``) are
 the official ones of https://github.com/HUST-AI-HYZ/MemoryAgentBench (Hu et al., ICLR 2026). What is ours, and
 the same for every system: each numbered fact is stored as one memory (the paper chunks the pool into larger
-pieces), the retrieval budget is about 1,200 tokens (LangGraph: the 60 best facts; CrewAI recalls 5, fixed in
-its code), a seeded sample of the 100 questions per pool, and a small model. So these are not leaderboard
+pieces), every memory hands over its best facts that fit 1,200 tokens, a seeded sample of the 100 questions per pool, and a small model. So these are not leaderboard
 numbers. Systems that send the whole pool (full context, the OpenAI Agents SDK's session) run only on the 6k
 pool: the others do not fit the model's 32k window.
 
@@ -41,7 +40,7 @@ URL = ("https://huggingface.co/datasets/ai-hyz/MemoryAgentBench/resolve/main/dat
        "Conflict_Resolution-00000-of-00001.parquet")
 SHA256 = "24d5c3f09ce0ce15625cb9f8a98f44f0d864ca6c94d7b4ad04eb697ca3a5ff45"
 POOLS = ("6k", "32k", "262k")
-SYSTEMS = ("polis", "langgraph", "crewai", "openai-agents", "full-context", "no-memory")
+SYSTEMS = ("polis", "langgraph", "autogen", "crewai", "search", "openai-agents", "full-context", "no-memory")
 WHOLE_POOL = ("openai-agents", "full-context")
 SYSTEM_MESSAGE = "You are a helpful assistant that can read the context and memorize it for future retrieval."
 QUERY = ("Pretend you are a knowledge management system. Each fact in the knowledge pool is provided with a serial "
@@ -173,7 +172,7 @@ async def main_async(a) -> dict:
     data = pools(a.pools.split(","))
     if a.retrieval_only:
         res = {"kind": "mab-retrieval", "machine": machine_info(), "url": URL, "sha256": SHA256,
-               "settings": {"memory_k": a.memory_k, "memory_budget": a.memory_budget}, "systems": await retrieval(a, data),
+               "settings": {"memory_budget": a.memory_budget}, "systems": await retrieval(a, data),
                "finished": time.strftime("%Y-%m-%d %H:%M:%S %Z")}
         path = results_dir(a.model, a.results_dir) / "mab_retrieval.json"
         path.write_text(json.dumps(res, indent=1))
@@ -183,7 +182,7 @@ async def main_async(a) -> dict:
     info = require_server(a.model, a.base_url)
     out = {"kind": "mab-slm", "model": a.model, "server": info, "machine": machine_info(), "seed": a.seed, "url": URL,
            "sha256": SHA256, "questions": a.questions, "of": 100, "settings": {
-               "memory_k": a.memory_k, "memory_budget": a.memory_budget, "max_tokens": a.max_tokens, "temperature": 0.0},
+               "memory_budget": a.memory_budget, "max_tokens": a.max_tokens, "temperature": 0.0},
            "note": PLUMBING_NOTE if is_plumbing(a.model) else "", "systems": {}, "rows": {}}
     path = results_dir(a.model, a.results_dir) / "mab.json"
     for pool, d in data.items():
@@ -237,7 +236,6 @@ def main(argv=None) -> int:
     ap.add_argument("--systems", default=",".join(SYSTEMS))
     ap.add_argument("--pools", default=",".join(POOLS))
     ap.add_argument("--questions", type=int, default=50)
-    ap.add_argument("--memory-k", type=int, default=60)
     ap.add_argument("--memory-budget", type=int, default=1200)
     ap.add_argument("--max-tokens", type=int, default=48)
     ap.add_argument("--concurrency", type=int, default=4)

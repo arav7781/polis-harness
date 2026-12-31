@@ -53,7 +53,7 @@ case "${1:-status}" in
     echo "$SHA256  $SLM_DIR/$FILE" | sha256sum -c -
     ;;
   start)
-    serve 8 6144
+    serve 8 6144 --cache-ram 1024      # the default prompt cache grows to 8 GB
     cd "$HERE/../.."
     setsid "$PY" -m bench.slm.gateway --upstream "$UP" --cache "$SLM_DIR/answers.jsonl" --concurrency 8 \
       > "$SLM_DIR/gateway.log" 2>&1 < /dev/null &

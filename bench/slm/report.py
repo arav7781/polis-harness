@@ -3,10 +3,10 @@
     python -m bench.slm.report                                 # from bench/results/slm/ and bench/results/memory/
     python -m bench.slm.report --results-dir /tmp/x --charts-dir /tmp/x --no-doc    # a plumbing test
 
-Small model (docs/bench/SLM.md): loadtest.json, goal.json, heldout/goal_seed*.json.
+Small model (docs/bench/SLM.md): loadtest.json, goal.json (several worlds). Development runs are in dev/, unused here.
 Public benchmarks (docs/bench/PUBLIC.md): longmemeval.json (no model), locomo_summary.json, mab.json,
 mab_retrieval.json, bfcl.json, tau.json.
-Charts go to docs/bench/slm_*.png and public_*.png; tables replace the marked blocks of the two pages.
+Charts go to docs/bench/fair_*.png and public_*.png; tables replace the marked blocks of the two pages.
 Results from the stub server (a plumbing test) are refused for docs/bench.
 """
 
@@ -27,14 +27,14 @@ DOCS = REPO / "docs" / "bench"
 DOC = DOCS / "SLM.md"
 PUBLIC = DOCS / "PUBLIC.md"
 MEMORY = REPO / "bench" / "results" / "memory"
-ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]
+ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain", "search"]
 NAMES = {"polis": "Polis", "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI",
-         "agents": "OpenAI Agents SDK", "opencode": "OpenCode", "dsh": "DeepSeek Harness", "plain": "Plain asyncio"}
-EXTRA = {"langgraph-top80": "LangGraph, 80 best memories only", "polis-round1": "Polis, before the second fix"}   # tables only
+         "agents": "OpenAI Agents SDK", "opencode": "OpenCode", "dsh": "DeepSeek Harness", "plain": "Plain asyncio",
+         "search": "Keyword search, no harness"}
 PUBLIC_NAMES = {"polis": "Polis", "langgraph": "LangGraph", "autogen": "AutoGen", "openai-agents": "OpenAI Agents SDK",
-                "crewai": "CrewAI", "full-context": "Full context, no harness", "no-harness": "Model alone, no harness",
+                "crewai": "CrewAI", "search": "Keyword search, no harness", "full-context": "Full context, no harness", "no-harness": "Model alone, no harness",
                 "no-memory": "No memory"}
-GREY = {"full-context": "#8c8c8c", "no-harness": "#8c8c8c", "no-memory": "#c4c4c4"}     # baselines, not harnesses
+GREY = {"search": "#6b6b6b", "full-context": "#8c8c8c", "no-harness": "#8c8c8c", "no-memory": "#c4c4c4"}     # baselines, not harnesses
 MODEL = "Qwen2.5-1.5B-Instruct (official GGUF, 8-bit)"
 
 
@@ -53,10 +53,6 @@ def note(doc: dict, extra: str = "") -> str:
     return "\n".join(textwrap.wrap(base + (" " + extra if extra else ""), 150))
 
 
-def ok_runs(doc: dict) -> dict:
-    return {(r["fw"], r["n"]): r for r in doc.get("runs", []) if r.get("ok")}
-
-
 def table(head: list, rows: list) -> str:
     out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
@@ -69,14 +65,11 @@ def f3(v) -> str:
 
 # -- charts ---------------------------------------------------------------------------------
 
-def _hbars(ax, keys, vals, names, errs=None, fmt="{:.2f}", logos=True, hatch=()):
+def _hbars(ax, keys, vals, names, errs=None, fmt="{:.2f}", logos=True, offs=None):
     """Horizontal bars, best practice of plotstyle, with grey baselines and optional 95% intervals."""
     labels = [names[k] for k in keys]
     cols = [GREY.get(k) or ps.color(names[k].split(",")[0].split(" (")[0]) for k in keys]
     b = ax.barh(range(len(keys)), vals, color=cols, edgecolor=ps.SURFACE, linewidth=2, height=0.64)
-    for r, k in zip(b, keys):
-        if k in hatch:
-            r.set_alpha(0.45)
     if errs:
         ax.errorbar(vals, range(len(keys)), xerr=errs, fmt="none", ecolor=ps.TEXT_2, elinewidth=1, capsize=3)
     ax.set_yticks(range(len(keys)))
@@ -84,7 +77,7 @@ def _hbars(ax, keys, vals, names, errs=None, fmt="{:.2f}", logos=True, hatch=())
     ax.invert_yaxis()
     ax.grid(axis="y", visible=False)
     for i, v in enumerate(vals):
-        ax.annotate(fmt.format(v), (v + (errs[i] if errs else 0), i), xytext=(5, 0), textcoords="offset points",
+        ax.annotate(fmt.format(v), (v + (errs or offs or [0] * len(vals))[i], i), xytext=(5, 0), textcoords="offset points",
                     va="center", fontsize=9, color=ps.TEXT)
     if logos:
         ps.logo_ticks(ax, labels, axis="y", size=18)
@@ -100,55 +93,60 @@ def _panels(n: int, width: float, height: float):
     return fig, axes
 
 
-def chart_goal_accuracy(doc, out: Path) -> list:
-    """One panel per team size, every harness that ran at all of them in each."""
-    runs = ok_runs(doc)
-    sizes = [n for n in sorted({n for _, n in runs}) if sum((fw, n) in runs for fw in ORDER) >= 3]
-    if not sizes:
-        return []
-    fws = [fw for fw in ORDER if any((fw, n) in runs for n in sizes)]
-    fig, axes = _panels(len(sizes), 3.4 + 3.0 * len(sizes), 4.6)
-    for i, (ax, n) in enumerate(zip(axes, sizes)):
-        _hbars(ax, fws, [runs[(f, n)]["accuracy"] if (f, n) in runs else 0.0 for f in fws], NAMES, logos=i == 0)
-        ax.set_xlim(0, 1.12)
-        ax.set_title(f"{n:,} writer agents")
-        ax.set_xlabel("answers fresh and correct")
-    q = next(iter(runs.values()))["questions"]
-    ps.save(fig, str(out / "slm_goal_accuracy.png"), note(doc, f"Seed {doc.get('seed')}; {q} question agents x 8 facts "
-                                                                "at every size; memory context up to 1,500 tokens."))
-    return ["slm_goal_accuracy.png"]
+MEASURES = (("memory", "clean", "How well the harness manages memory",
+             "needed facts in front of the agent, up to date and with nothing outdated or refuted beside them"),
+            ("tasks", "goal_completion", "How many tasks get finished",
+             "question tasks with all 8 answers right"))
 
 
-def heldout_rows(rd: Path) -> dict:
-    """fw -> runs over the held-out seeds; "polis-before" is Polis's memory section before it was changed."""
+def by_seed(doc: dict) -> dict:
+    """(harness, writers) -> its finished runs, one per world."""
     out: dict = {}
-    for p in sorted((rd / "heldout").glob("goal_seed*.json")):
-        doc = json.load(open(p))
-        for r in doc.get("runs", []):
-            if r.get("ok"):
-                out.setdefault("polis-before" if p.stem.endswith("_before") else r["fw"], []).append(
-                    {**r, "machine": doc["machine"]})
+    for r in doc.get("runs", []):
+        if r.get("ok"):
+            out.setdefault((r["fw"], r["n"]), []).append(r)
     return out
 
 
-def pooled(rs: list, key: str = "accuracy") -> float:
-    return sum(r[key] for r in rs) / len(rs)
+def mean(rs: list, key: str) -> float:
+    return sum(r[key] or 0.0 for r in rs) / len(rs)
 
 
-def chart_heldout(rows: dict, out: Path) -> list:
-    if "polis" not in rows:
+def ahead(a: list, b: list, key: str) -> str:
+    """Is ``a`` better than ``b``? Only when its worst world beats the other's best one; else the ranges overlap."""
+    if min(r[key] for r in a) > max(r[key] for r in b):
+        return "ahead"
+    if max(r[key] for r in a) < min(r[key] for r in b):
+        return "behind"
+    return "too close to call"
+
+
+def charts_goal(doc, out: Path) -> list:
+    """One chart per measure, one panel per team size: the mean as a bar, every world as a dot."""
+    runs, made = by_seed(doc), []
+    sizes = sorted({n for _, n in runs})
+    if not sizes:
         return []
-    names = {**NAMES, "polis-before": "Polis, before the fix"}
-    keys = [k for k in ["polis", "polis-before"] + ORDER[1:] if k in rows]
-    fig, ax = ps.setup(8.0, 4.8)
-    _hbars(ax, keys, [pooled(rows[k]) for k in keys], names, hatch=("polis-before",))
-    ax.set_xlim(0, 1.12)
-    n, seeds = rows["polis"][0]["n"], sorted({r["seed"] for r in rows["polis"]})
-    ax.set_title(f"Same test on seeds never used for tuning, {n} writer agents")
-    ax.set_xlabel(f"answers fresh and correct, mean of seeds {', '.join(map(str, seeds))}")
-    ps.save(fig, str(out / "slm_heldout.png"), note(rows["polis"][0], f"{rows['polis'][0]['questions']} question agents x "
-                                                                     "8 facts per seed."))
-    return ["slm_heldout.png"]
+    fws = [fw for fw in ORDER if any((fw, n) in runs for n in sizes)]
+    for name, key, title, label in MEASURES:
+        fig, axes = _panels(len(sizes), 4.2 + 3.0 * len(sizes), 4.9)
+        for i, (ax, n) in enumerate(zip(axes, sizes)):
+            have = [runs.get((f, n)) or [] for f in fws]
+            vals = [mean(rs, key) if rs else 0.0 for rs in have]
+            top = [max((r[key] for r in rs), default=0.0) - v for rs, v in zip(have, vals)]
+            _hbars(ax, fws, vals, NAMES, logos=i == 0, offs=top)
+            for j, rs in enumerate(have):
+                ax.plot([r[key] for r in rs], [j] * len(rs), "o", ms=4, color=ps.TEXT, alpha=0.55, mec=ps.SURFACE, mew=0.6)
+            ax.set_xlim(0, 1.18)
+            ax.set_title(f"{n:,} writer agents", fontsize=11)
+        fig.suptitle(title, fontsize=13, x=0.01, ha="left")
+        axes[0].set_xlabel(textwrap.fill(label, 60), loc="left")
+        r0 = next(iter(runs.values()))[0]
+        ps.save(fig, str(out / f"fair_{name}.png"), note(doc, f"Worlds (seeds) {doc.get('seeds')}, the same for every harness; "
+                         f"{r0['questions']} question agents x 8 facts each. Bar: mean. Dots: each world. The benchmark was "
+                         "designed by Polis's authors, who also wrote every adapter."))
+        made.append(f"fair_{name}.png")
+    return made
 
 
 def chart_throughput(doc, out: Path) -> list:
@@ -274,35 +272,49 @@ def chart_bfcl(doc, out: Path) -> list:
 # -- tables ---------------------------------------------------------------------------------
 
 def goal_tables(doc) -> str:
-    runs = doc.get("runs", [])
-    sizes = sorted({r["n"] for r in runs})
+    runs = by_seed(doc)
+    sizes = sorted({n for _, n in runs})
+    rng = lambda rs, k: (f"{mean(rs, k):.2f}" + (f" ({min(r[k] or 0 for r in rs):.2f}-{max(r[k] or 0 for r in rs):.2f})"  # noqa: E731
+                                                 if len(rs) > 1 else ""))
     parts = []
     for n in sizes:
-        rows = []
-        for fw in ["polis", "polis-round1", "langgraph", "langgraph-top80"] + ORDER[2:]:
-            pool = [dict(x, fw="polis-round1") for x in doc.get("superseded") or []] + runs
-            r = next((x for x in pool if x["fw"] == fw and x["n"] == n), None)
-            if r is None:
+        rows, polis = [], runs.get(("polis", n)) or []
+        for fw in ORDER:
+            rs = runs.get((fw, n))
+            if not rs:
+                why = next((r.get("skipped") or r.get("error") for r in doc["runs"] if r["fw"] == fw and r["n"] == n), None)
+                if why:
+                    rows.append([NAMES[fw], f"did not finish: {why}"] + [""] * 9)
                 continue
-            if not r.get("ok"):
-                rows.append([{**NAMES, **EXTRA}[fw], "skipped: " + r["skipped"] if r.get("skipped") else
-                             f"did not finish: {r.get('error')}"] + [""] * 9)
-                continue
-            m = r.get("model") or {}
-            rows.append([{**NAMES, **EXTRA}[fw], f3(r["accuracy"]), f3(r["goal_completion"]), f3(r["coverage"]),
-                         f3(r["stale_rate"]), f3(r["wrong_rate"]), f"{r['tasks_unshared']:,}",
-                         f"{m.get('repairs', 0):,} / {m.get('writer_gave_up_format', 0):,}",
-                         f"{m.get('model_calls', 0):,}",
-                         f"{r['context_tokens_avg']:,.0f}"])
-        r0 = next((x for x in runs if x["n"] == n and x.get("ok")), None)
-        head = (f"**N = {n:,} writer agents**" + (f" ({r0['facts']} facts, {r0['corrected']} corrected, "
-                                                   f"{r0['disputed']} with a wrong claim; {r0['questions']} question "
-                                                   f"agents x 8 facts; {r0['writers'] + r0['questions']:,} agents)"
-                                                   if r0 else ""))
-        parts.append(head + "\n\n" + table(
-            ["framework", "accuracy", "goal completion", "coverage", "stale", "wrong", "writers unshared",
-             "format repairs / give-ups", "model calls", "context tokens per question"], rows))
+            vs = lambda k: "" if fw == "polis" or not polis else ahead(polis, rs, k)  # noqa: E731, B023
+            rows.append([NAMES[fw], rng(rs, "clean"), rng(rs, "coverage"), rng(rs, "stale_rate"), rng(rs, "wrong_rate"),
+                         vs("clean"), rng(rs, "goal_completion"), rng(rs, "accuracy"), rng(rs, "filed_right"),
+                         vs("goal_completion"), f"{mean(rs, 'context_tokens_avg'):,.0f}"])
+        some = next(rs for (f, m), rs in runs.items() if m == n)
+        parts.append(f"**{n:,} writer agents, {some[0]['questions']} question agents, {len(some)} worlds**\n\n" + table(
+            ["harness", "memory: found and clean", "found", "outdated value shown", "refuted value shown", "Polis is",
+             "tasks finished", "answers right", "reports filed right", "Polis is", "context tokens per question"], rows))
+    failed = [r for r in doc["runs"] if not r.get("ok")] + (doc.get("replaced_failures") or [])
+    parts.append(f"Mean over the worlds, lowest and highest in brackets. \"Ahead\" or \"behind\" only when the two ranges "
+                 f"do not overlap. Runs that failed or were skipped: {len(failed)}" +
+                 (": " + "; ".join(f"{NAMES.get(r['fw'], r['fw'])} N={r['n']} seed {r.get('seed')} "
+                                   f"({str(r.get('skipped') or r.get('error'))[:80]})" for r in failed) if failed else "") + ".")
     return "\n\n".join(parts)
+
+
+def setups_table(dev: Path) -> str:
+    """Every setup tried (bench/goal/setups.py) with its result on the tuning world."""
+    from bench.goal.setups import CHOSEN, SETUPS
+    doc = _load(dev, "tuning.json")
+    if not doc:
+        return ""
+    rows = []
+    for fw in ORDER:
+        for name, what in SETUPS[fw].items():
+            r = next((r for r in doc["runs"] if r.get("ok") and r["fw"] == f"{fw}@{name}"), None)
+            pick = "**used**" if CHOSEN[fw] == name else ""
+            rows.append([NAMES[fw], what, f3(r["coverage"]) if r else "-", f3(r["accuracy"]) if r else "not run", pick])
+    return table(["harness", "setup", "found", "answers right", ""], rows) + "\n\n" + doc.get("about", "")
 
 
 def loadtest_table(doc) -> str:
@@ -312,35 +324,6 @@ def loadtest_table(doc) -> str:
              "-" if r["valid_tool_call_rate"] is None else f"{r['valid_tool_call_rate']:.2f}"] for r in doc["rows"]]
     return table(["requests", "in flight", "requests/s", "input tok/s", "output tok/s", "input tok/req",
                   "output tok/req", "p50 (s)", "p95 (s)", "valid tool call"], rows)
-
-
-def heldout_table(rows: dict) -> str:
-    names = {**NAMES, "polis-before": "Polis, before the fix"}
-    seeds = sorted({r["seed"] for rs in rows.values() for r in rs})
-    out = []
-    for k in ["polis", "polis-before"] + ORDER[1:]:
-        rs = rows.get(k)
-        if rs:
-            by = {r["seed"]: r["accuracy"] for r in rs}
-            out.append([names[k]] + [f3(by.get(s)) for s in seeds] + [f3(pooled(rs)), f3(pooled(rs, "goal_completion")),
-                       f3(pooled(rs, "coverage")), f3(pooled(rs, "stale_rate")),
-                       f"{pooled(rs, 'context_tokens_avg'):,.0f}"])
-    return table(["harness"] + [f"seed {s}" for s in seeds] + ["mean accuracy", "goal completion", "coverage", "stale",
-                                                                "context tokens per question"], out)
-
-
-def heldout_large(rd: Path) -> str:
-    """The held-out seed at a larger team, run for Polis and the runner-up only."""
-    out = []
-    for p in sorted((rd / "heldout").glob("goal_n*_seed*.json")):
-        doc = json.load(open(p))
-        rs = [r for r in doc["runs"] if r.get("ok")]
-        if rs:
-            out.append(f"**{rs[0]['n']:,} writers, seed {doc['seed']}** (Polis and the closest other harness only)\n\n" + table(
-                ["harness", "accuracy", "goal completion", "coverage", "stale", "context tokens per question"],
-                [[NAMES[r["fw"]], f3(r["accuracy"]), f3(r["goal_completion"]), f3(r["coverage"]), f3(r["stale_rate"]),
-                  f"{r['context_tokens_avg']:,.0f}"] for r in rs]))
-    return "\n\n".join(out)
 
 
 def longmemeval_table(doc) -> str:
@@ -435,18 +418,15 @@ def main(argv=None) -> int:
     if any(x and x.get("note") for x in d.values()) and (cd.resolve() == DOCS.resolve() or not a.no_doc):
         raise SystemExit("plumbing-test results: pass --charts-dir elsewhere and --no-doc")
     lme = _load(MEMORY, "longmemeval.json")
-    held = heldout_rows(rd)
     made: list = []
     slm, pub = {}, {}
     if d["load"]:
         made += chart_throughput(d["load"], cd)
         slm["slm-load"] = loadtest_table(d["load"])
     if d["goal"]:
-        made += chart_goal_accuracy(d["goal"], cd)
+        made += charts_goal(d["goal"], cd)
         slm["slm-goal"] = goal_tables(d["goal"])
-    if held:
-        made += chart_heldout(held, cd)
-        slm["slm-heldout"] = "\n\n".join(x for x in (heldout_table(held), heldout_large(rd)) if x)
+    slm["slm-setups"] = setups_table(rd / "dev")
     if lme:
         made += chart_longmemeval(lme, cd)
         pub["longmemeval"] = longmemeval_table(lme)

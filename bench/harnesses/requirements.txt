@@ -17,6 +17,10 @@ openai-agents==0.20.0
 openai==2.54.0
 matplotlib==3.11.2
 psutil==7.2.2
+# Keyword search, no harness (bench/goal/fw_plain.py) and the BM25 baselines
+rank-bm25==0.2.2
+# chromadb 1.5.9 (AutoGen's vector memory) needs a newer protobuf than CrewAI allows, so it goes into a folder of its
+# own: pip install --target <dir> chromadb==1.5.9, then BENCH_CHROMADB=<dir>. See docs/bench/TESTER.md.
 # The local scripted model + MCP stub (http_stub.py) for harnesses that reach their
 # model over HTTP; already in this virtualenv as dependencies of the packages above.
 starlette==1.11.2

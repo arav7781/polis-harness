@@ -311,6 +311,8 @@ def score(context: str, ans: dict, q: Question, facts: list) -> Counter:
         vals = {v for v, _, _ in cands[i]}
         c["needed"] += 1
         c["fresh"] += f.fresh in vals
+        # the memory measure: the fact's current value is there, and nothing outdated or refuted about it
+        c["clean"] += f.fresh in vals and f.stale not in present_raw[i] and f.wrong not in present_raw[i]
         if f.stale is not None:
             c["stale_n"] += 1
             c["stale"] += f.stale in present_raw[i]

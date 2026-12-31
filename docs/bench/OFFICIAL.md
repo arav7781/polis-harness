@@ -51,10 +51,10 @@ your own key.
 | harness | LoCoMo QA: where the conversation lives and how it reaches the model | tau-bench: conversation and tools |
 |---|---|---|
 | Polis | Engram (`mem://`), every turn a record in scope `run:<conversation>` (kind episodic, speaker as entity, session date as `valid_from`); Engram's automatic context section puts the memories for the question into the system prompt, `budget_tokens = --memory-budget` (default 1,200, Engram's default) | one agent on one session, `agent.run` per user turn; tools registered as Polis tools |
-| LangGraph | `InMemoryStore` with a vector index, one item per turn; a `prompt` function runs `store.search(namespace, query=question, limit=--memory-k)` (default 20) and adds the results as a system message (LangGraph's documented long-term-memory pattern) | `create_react_agent` + `InMemorySaver` checkpointer, one `thread_id`; tools as `StructuredTool` |
-| AutoGen | `AssistantAgent(memory=[ListMemory])`, every turn a `MemoryContent`; `ListMemory` adds *all* memories to the context (its documented behaviour; it has no retrieval) | one `AssistantAgent` across turns, `reflect_on_tool_use=True`, `max_tool_iterations = --max-steps` |
+| LangGraph | `InMemoryStore` with a vector index, one item per turn; a `prompt` function runs `store.search(namespace, query=question)` and adds the best hits that fit `--memory-budget` as a system message (LangGraph's documented long-term-memory pattern) | `create_react_agent` + `InMemorySaver` checkpointer, one `thread_id`; tools as `StructuredTool` |
+| AutoGen | autogen-ext's `ChromaDBVectorMemory` holding every turn; the best hits of `query(question)` that fit `--memory-budget` go to `AssistantAgent(memory=[ListMemory])` | one `AssistantAgent` across turns, `reflect_on_tool_use=True`, `max_tool_iterations = --max-steps` |
 | OpenAI Agents SDK | `SQLiteSession` holding the conversation (one item per LoCoMo session); the SDK replays the whole session as history | `Runner.run(..., session=SQLiteSession)`; tools as `FunctionTool` with the environment's JSON schema |
-| CrewAI | CrewAI's unified `Memory` (LanceDB) with every turn; the agent recalls for its task text itself (`recall(task.description, limit=5)` in CrewAI's code, which also makes LLM calls to analyse the query and to extract memories from the answer; these are counted as `memory` calls and paid). The memory is set read-only after loading so one question's answer cannot leak into the next | `Agent.kickoff_async(messages)`, the previous turn's `messages` (tool calls included) carried into the next turn; CrewAI has no session object |
+| CrewAI | CrewAI's unified `Memory` (LanceDB) with every turn; `memory.recall(question)`, as documented for direct use, and its best hits that fit `--memory-budget` go before the task (an agent's own recall is fixed at 5 memories); CrewAI may call the model to analyse a query, which is counted as `memory` calls and paid. The memory is set read-only after loading so one question's answer cannot leak into the next | `Agent.kickoff_async(messages)`, the previous turn's `messages` (tool calls included) carried into the next turn; CrewAI has no session object |
 | full context (baseline, no harness) | the official non-RAG prompt: `CONV_START_PROMPT` + every session (`get_input_context`) + the question, one call | – |
 | no memory (baseline, no harness) | the question prompt alone: the floor | – |
 
@@ -233,6 +233,9 @@ prompt, memory, history, tool schemas), counted as characters / 4.
 What the checked-in dry runs measured (`bench/results/official/*/dry-run/`),
 for orientation; multiply by your own prices:
 
+These costs were measured before AutoGen and CrewAI were moved to their
+retrieval setups; AutoGen now sends far less than shown here.
+
 | LoCoMo QA, per question | input tokens | calls |
 |---|---:|---:|
 | Polis (Engram, budget 1,200) | ~1,570 | 1 |
@@ -310,15 +313,14 @@ python -m bench.official.report            # writes docs/bench/OFFICIAL_RESULTS.
   turn in front of the model; it does not test writing memories, forgetting,
   or many agents sharing one memory (that is what `bench/memory/` and
   [ENGRAM_BENCH.md](../ENGRAM_BENCH.md) test).
-* Systems differ in how much context they spend: AutoGen's `ListMemory` and the
-  Agents SDK session put the whole conversation in every call, which is closer
-  to the full-context baseline than to retrieval. That is their documented
-  behaviour, so it is what they are measured with; the "F1 against input
+* Systems differ in how much context they spend: the Agents SDK session puts the
+  whole conversation in every call, which is closer to the full-context baseline
+  than to retrieval. That is its documented behaviour, so it is what it is
+  measured with; the "F1 against input
   tokens" chart shows the trade-off.
-* The memory knobs (`--memory-k` for LangGraph, `--memory-budget` for Engram)
-  change the outcome. The defaults are each library's own default or a common
-  choice (k = 20), and they are recorded in every result file. Sweeping them
-  is a separate experiment.
+* Every memory that ranks hands over its best hits that fit `--memory-budget`
+  (default 1,200 tokens), the same for all. Another budget may favour another
+  harness; sweeping it is a separate experiment.
 * Polis's system prompt includes its harness sections (environment, tool and
   subagent rules, the Engram header) even when a question needs no tools; that
   overhead is part of what is measured.

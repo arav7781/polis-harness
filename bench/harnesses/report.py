@@ -104,6 +104,9 @@ def scale_section() -> str:
     def cell(r, key, nd):
         if r.get("ok"):
             v = f(r[key], nd)
+            ps = [x for x in r.get("passes") or [] if x is not None]
+            if key == "wall_s" and len(ps) > 1:
+                v += f" ({f(min(ps), nd)}-{f(max(ps), nd)})"
             if r.get("failures") or r.get("wrong"):
                 v += f" ({r.get('failures', 0)} failed, {r.get('wrong', 0)} wrong)"
             return v
@@ -112,7 +115,7 @@ def scale_section() -> str:
         return "stopped: " + str(r.get("stopped") or r.get("error"))[:40]
 
     out = []
-    for key, title, nd in (("wall_s", "Wall time (s)", 2), ("runs_per_s", "Throughput (agent runs per second)", 0),
+    for key, title, nd in (("wall_s", "Wall time (s): median of the passes, fastest and slowest in brackets", 2), ("runs_per_s", "Throughput (agent runs per second)", 0),
                            ("peak_rss_mb", "Peak RSS of the process (MB)", 0),
                            ("rss_per_agent_kb", "Peak RSS growth per agent (KB)", 1)):
         rows = []
@@ -146,7 +149,9 @@ def fanout_section() -> str:
             elif not r.get("ok"):
                 cells.append("failed: " + str(r.get("error"))[:50])
             else:
-                cells.append(f"{r['wall_s']:.2f} s" + ("" if r["correct"] else
+                ps = [x for x in r.get("passes") or [] if x is not None]
+                rg = f" ({min(ps):.2f}-{max(ps):.2f})" if len(ps) > 1 else ""
+                cells.append(f"{r['wall_s']:.2f} s{rg}" + ("" if r["correct"] else
                                                         f" (WRONG: {r['missing']} missing, {r['extra_or_wrong']} extra)"))
         rows.append([NAMES[fw]] + cells)
     return table(["framework"] + [f"K={k:,}" for k in ks], rows)

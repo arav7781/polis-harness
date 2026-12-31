@@ -57,8 +57,7 @@ def parse(argv: Optional[list[str]] = None) -> argparse.Namespace:
                     "own default is gpt-4o)")
     ap.add_argument("--judge", action="store_true", help="locomo: also score with the LLM judge (extra calls)")
     ap.add_argument("--judge-model", default=None, help="locomo: judge model (default: --model)")
-    ap.add_argument("--memory-k", type=int, default=20, help="locomo: memories retrieved per question by LangGraph")
-    ap.add_argument("--memory-budget", type=int, default=1200, help="locomo: Engram's automatic-context budget (tokens)")
+    ap.add_argument("--memory-budget", type=int, default=1200, help="locomo: tokens of memory per question, the same for every harness")
     ap.add_argument("--context-tokens", type=int, default=128000, help="locomo full-context: context limit")
     ap.add_argument("--categories", default="1,2,3,4,5", help="locomo categories to ask")
     ap.add_argument("--embed", default="hash", help="locomo: embedding function for LangGraph/CrewAI stores")
@@ -168,7 +167,7 @@ async def main_async(a: argparse.Namespace) -> int:
             judge = make_client(judge_model, meter, a, L.dry_policy, 256) if a.judge else None
             meta = {"bench": a.bench, "harness": h, "model": a.model, "temperature": a.temperature,
                     "max_tokens": a.max_tokens, "dry_run": a.dry_run, "versions": _versions(),
-                    "settings": {"memory_k": a.memory_k, "memory_budget": a.memory_budget, "embed": a.embed,
+                    "settings": {"memory_budget": a.memory_budget, "embed": a.embed,
                                  "context_tokens": a.context_tokens, "categories": sorted(cats)},
                     "judge_model": judge_model if a.judge else None}
             out = ResultFile(result_path(a.bench, a.model, h, a.dry_run, a.results_dir), meta)

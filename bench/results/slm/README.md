@@ -1,6 +1,7 @@
 # Small-model results
 
-Empty for now. No model weights could be downloaded on the benchmark machine:
-Ollama's registry is blocked by its network policy. See docs/bench/SLM.md for
-what was tried and how to run. The runners write `loadtest.json`, `goal.json`,
-`locomo/<model>/<system>.jsonl` and `locomo_summary.json` here.
+* `goal.json`: the goal benchmark with a real small model, every run, several worlds (docs/bench/SLM.md).
+* `mab.json`, `mab_retrieval.json`, `bfcl.json`, `locomo_summary.json`, `locomo/`: the public benchmarks
+  (docs/bench/PUBLIC.md).
+* `dev/`: **development runs, not results.** They were made while Polis was being changed and while the other
+  harnesses' setups were being chosen; `dev/README.md` lists them.

@@ -13,21 +13,22 @@ reader is in [SLM.md](SLM.md).
 
 This benchmark was designed by Polis's own authors, around the problem Polis is
 built for: facts spread over many agents, corrected and disputed. Polis was
-improved in two rounds while looking at its results on seeds 7, 11 and 13
-(below). **The tables use other seeds, 101, 102 and 103, that nobody looked at
-before this run.**
+improved in several rounds while looking at its results (below). So the published
+tables come from an independent run on worlds (seeds) the authors had not looked
+at, with the code frozen first; see [TESTER.md](TESTER.md).
 
 Systems: Polis (plus two ablations and the same harness with its model over
 HTTP), LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK, OpenCode and DeepSeek
-Harness (both through their official SDKs) and a plain-asyncio baseline.
+Harness (both through their official SDKs) and two baselines without a harness: plain asyncio with a shared list, and the
+same with keyword search (BM25).
 
 Code: `bench/goal/`. Raw results: `bench/results/goal/full.json` (every run,
 including any failure; the previous run's file is kept in
 `bench/results/goal/previous/`). Re-run (about an hour):
 
 ```bash
-/home/claude/benchenv/bin/python -m bench.goal.run --full      # N = 50, 200, 1,000; seeds 101, 102, 103
-/home/claude/benchenv/bin/python -m bench.goal.run --quick     # N = 50, 200; one seed; about 2 minutes
+python -m bench.goal.run --full --seeds <a,b,c>      # N = 50, 200, 1,000, with and without crashes
+python -m bench.goal.run --quick --seeds <a>         # N = 50, 200
 ```
 
 ## The goal, from first principles
@@ -55,7 +56,11 @@ within a fixed budget, however many agents wrote. So:
 * **Goal complete** = every question agent answers all 8 facts with the fresh
   value.
 
-**Metrics.** *Accuracy*: share of needed facts answered with the fresh value.
+**Metrics.** Two headline measures. **Memory** (*found and clean*): share of
+needed facts whose current value is in the context, with no outdated or refuted
+value of the same fact beside it. **Tasks finished** (*goal completion*): share
+of question agents with all 8 answers right. The others explain them.
+*Accuracy*: share of needed facts answered with the fresh value.
 *Goal completion*: share of question agents with all 8 right. *Coverage*: share
 of needed facts whose fresh value is in the context. *Stale*: of needed facts
 that were corrected, the share whose old value is in the context. *Wrong*: of
@@ -98,6 +103,12 @@ served to it from inside the benchmark worker over 127.0.0.1.
 
 ## What each framework uses, and why
 
+**Three setups each.** Every harness was tried in three setups on its own memory
+feature, and the best one, chosen with the small model on the tuning world, is
+used everywhere. The table below describes the mechanisms; which setups were
+tried and how they did is in [SLM.md](SLM.md#the-setups-tried). No adapter may
+parse the question: Polis gets it as text, and so does everybody else.
+
 Each framework uses its own documented memory or context mechanism, in the
 most favourable documented form we could run offline. Where a mechanism has
 no budget, the benchmark applies one rule: a *ranked* mechanism keeps its
@@ -108,8 +119,8 @@ newest entries that fit (what a token-limited context keeps).
 |---|---|---|---|
 | **Polis** | Engram through the engram plugin: writers use the `remember` tool (keyed, compare-and-set; a correction gets a conflict showing the current version and writes again with it); question agents get the plugin's automatic `engram` prompt section (context-pyramid digests + one ranked search over every scope they may read, packed to `budget_tokens=1500`). `url="mem://"`, consolidation run between phases (`settle()`). | `ctx.engram.on_verdict(task, passed)`, the call the board makes when its verifier rules: trust follows verified outcomes, same-key claims collapse to the most trusted | `ctx.agents.resume(session_id)` then `run(None)` (the session log holds every turn) |
 | **LangGraph** | `InMemoryStore` with `put` / `search`: one namespace per team, item key = fact key (so a correction *replaces* the old value; the most favourable layout), index with the same offline hashing embedder Engram uses (semantic search needs an embedding model; none runs offline here). Question agent: a `prompt` function that runs `store.search(("facts",), query=question, limit=300)` and puts the best hits that fit in the system message. | `store.delete` of the failed claim | checkpointer (`InMemorySaver`, standing in for a durable saver in this one-process test); the successor resumes the thread with `ainvoke(None, config)` |
-| **AutoGen** | `ListMemory` shared by the team; writers `add`; question agents `AssistantAgent(memory=[ListMemory(newest entries that fit)])` and the agent's `update_context`. ListMemory has no ranking or budget, and `TokenLimitedChatCompletionContext` drops whole messages (it would drop the memory message). ChromaDB, Redis and Mem0 memories need an embedding model or a server (not installed). | entry removed through `ListMemory.content` (documented as directly modifiable) | none: `save_state()` is called by the application after a run, so nothing of a run that died midway exists; a new agent starts again |
-| **CrewAI** | `crewai.Memory` (unified memory) offline: LanceDB on local disk, the same hashing embedder as a callable, the scripted model as its LLM with its LLM steps switched off by its own settings (`consolidation_threshold=1.0`, `query_analysis_threshold` above any query, `exploration_budget=0`); writes pass scope, categories and importance (no inference). Question crews get `memory=` a read-only view; CrewAI's agent then recalls `memory.recall(task.description, limit=5)` and appends it to the task prompt. The limit of 5 is in CrewAI's code, so at most 5 of 8 needed facts can be in context. The model counted 0 memory-analysis calls. | `Memory.forget(record_ids=[...])` | `CheckpointConfig(on_events=["tool_usage_finished"])` and `Crew.from_checkpoint(...)` + `akickoff()`; see caveats |
+| **AutoGen** | `ListMemory` shared by the team; writers `add`; question agents `AssistantAgent(memory=[ListMemory(newest entries that fit)])` and the agent's `update_context`. ListMemory has no ranking or budget, and `TokenLimitedChatCompletionContext` drops whole messages (it would drop the memory message). Its other setup is autogen-ext's `ChromaDBVectorMemory` with the same offline embedder. Redis and Mem0 need a server. | entry removed through `ListMemory.content` (documented as directly modifiable) | none: `save_state()` is called by the application after a run, so nothing of a run that died midway exists; a new agent starts again |
+| **CrewAI** | `crewai.Memory` (unified memory) offline: LanceDB on local disk, the same hashing embedder as a callable, the scripted model as its LLM with its LLM steps switched off by its own settings (`consolidation_threshold=1.0`, `query_analysis_threshold` above any query, `exploration_budget=0`); writes pass scope, categories and importance (no inference). Question crews get `memory=` a read-only view; CrewAI's agent then recalls `memory.recall(task.description, limit=5)` and appends it to the task prompt. That limit of 5 is in CrewAI's code, so the other setups call `memory.recall(question, limit=...)` directly, as its docs show, and put the hits before the task. The model counted 0 memory-analysis calls. | `Memory.forget(record_ids=[...])` | `CheckpointConfig(on_events=["tool_usage_finished"])` and `Crew.from_checkpoint(...)` + `akickoff()`; see caveats |
 | **OpenAI Agents SDK** | run context (`Runner.run(..., context=shared)`) reached by the `share` tool through `RunContextWrapper`, and dynamic `instructions` for question agents with the newest notes that fit (the SDK has no shared long-term store; hosted file search needs the OpenAI API). One `SQLiteSession` per writer task (a shared session would mix every run's messages into every question agent's input). | note removed from `context.notes` | the successor continues the task's `SQLiteSession` |
 | **Plain asyncio** | a shared Python list; question agents get the newest notes that fit | note removed from the list | none (fresh run) |
 | **OpenCode** (`@opencode-ai/sdk` 1.19.6 driving `opencode serve` 1.19.6) | OpenCode has no shared store for concurrent sessions; its documented way to put shared text into every agent's context is a rules file listed in the config's `instructions`. Writers' `share` tool (MCP, served by the benchmark) appends the line to the team's notes and rewrites `TEAM_NOTES.md` with the newest notes that fit (OpenCode does no ranking or budget for instruction files), which OpenCode puts in every agent's system prompt. Writers run as an agent with only `observe` and `share` on, question agents as one with every tool off; one session per agent (`session.create` + `session.prompt`). Model: the scripted policy behind a custom OpenAI-compatible provider on 127.0.0.1. | note removed, file rewritten | OpenCode's session storage: the successor sends "Continue the task." to the same session (`session.prompt`), which holds the `observe` call and its result |
@@ -271,7 +282,7 @@ lines checked against memory now), `test_engine.py`, `test_consolidate.py`,
 stale and wrong values in context to 0 but left accuracy at 0.750 (needed
 facts still ranked below the cut); fix 4 took it to 1.000.
 
-**Before and after, same seeds** (generated from `bench/results/goal/previous/full.json`, which holds the earlier runs, and this run's results):
+**Before and after, same seeds** (history: the files are in `bench/results/goal/previous/`, seeds 7, 11 and 13, the other harnesses in their first setups):
 
 <!-- goal-rounds:start -->
 
@@ -279,58 +290,58 @@ facts still ranked below the cut); fix 4 took it to 1.000.
 |---|---|---|---|---|---|---|---|---|---|---|
 | 50 | 0 | Polis | round 1 (published) | 0.937 | 0.600 | 0.937 | 0.000 | 0.000 | 1,256 | 1.1 |
 | 50 | 0 | Polis | fresh baseline (tree before round 2) | 0.998 | 0.983 | 0.998 | 0.000 | 0.000 | 1,272 | 1.2 |
-| 50 | 0 | Polis | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 809 | 1.1 |
+| 50 | 0 | Polis | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 809 | 1.1 |
 | 200 | 0 | Polis | round 1 (published) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,348 | 5.3 |
 | 200 | 0 | Polis | fresh baseline (tree before round 2) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,354 | 5.5 |
-| 200 | 0 | Polis | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 995 | 5.0 |
+| 200 | 0 | Polis | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 995 | 5.0 |
 | 1,000 | 0 | Polis | round 1 (published) | 0.646 | 0.520 | 0.667 | 0.125 | 0.307 | 1,384 | 49.8 |
 | 1,000 | 0 | Polis | fresh baseline (tree before round 2) | 0.709 | 0.327 | 0.761 | 0.379 | 0.643 | 1,361 | 48.3 |
-| 1,000 | 0 | Polis | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,172 | 38.8 |
+| 1,000 | 0 | Polis | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,172 | 38.8 |
 | 50 | 0 | Polis, ablation: no result records | round 1 (published) | 0.848 | 0.233 | 0.879 | 0.000 | 0.412 | 1,192 | 1.2 |
 | 50 | 0 | Polis, ablation: no result records | fresh baseline (tree before round 2) | 0.879 | 0.333 | 0.917 | 0.000 | 0.458 | 1,180 | 1.0 |
-| 50 | 0 | Polis, ablation: no result records | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 802 | 0.8 |
+| 50 | 0 | Polis, ablation: no result records | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 802 | 0.8 |
 | 200 | 0 | Polis, ablation: no result records | round 1 (published) | 0.823 | 0.217 | 0.823 | 0.000 | 0.000 | 1,252 | 4.1 |
 | 200 | 0 | Polis, ablation: no result records | fresh baseline (tree before round 2) | 0.825 | 0.217 | 0.825 | 0.000 | 0.000 | 1,245 | 4.3 |
-| 200 | 0 | Polis, ablation: no result records | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 978 | 3.5 |
+| 200 | 0 | Polis, ablation: no result records | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 978 | 3.5 |
 | 1,000 | 0 | Polis, ablation: no result records | round 1 (published) | 0.829 | 0.290 | 0.829 | 0.000 | 0.000 | 1,083 | 47.5 |
 | 1,000 | 0 | Polis, ablation: no result records | fresh baseline (tree before round 2) | 0.831 | 0.297 | 0.831 | 0.000 | 0.000 | 1,049 | 49.2 |
-| 1,000 | 0 | Polis, ablation: no result records | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 911 | 36.8 |
+| 1,000 | 0 | Polis, ablation: no result records | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 911 | 36.8 |
 | 50 | 0 | Polis, ablation: no digests | round 1 (published) | 0.804 | 0.200 | 0.804 | 0.000 | 0.000 | 465 | 1.0 |
 | 50 | 0 | Polis, ablation: no digests | fresh baseline (tree before round 2) | 0.994 | 0.967 | 0.994 | 0.000 | 0.000 | 494 | 1.1 |
-| 50 | 0 | Polis, ablation: no digests | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 451 | 1.0 |
+| 50 | 0 | Polis, ablation: no digests | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 451 | 1.0 |
 | 200 | 0 | Polis, ablation: no digests | round 1 (published) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 555 | 5.1 |
 | 200 | 0 | Polis, ablation: no digests | fresh baseline (tree before round 2) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 578 | 5.3 |
-| 200 | 0 | Polis, ablation: no digests | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 491 | 4.8 |
+| 200 | 0 | Polis, ablation: no digests | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 491 | 4.8 |
 | 1,000 | 0 | Polis, ablation: no digests | round 1 (published) | 0.667 | 0.427 | 0.704 | 0.212 | 0.403 | 876 | 47.2 |
 | 1,000 | 0 | Polis, ablation: no digests | fresh baseline (tree before round 2) | 0.711 | 0.283 | 0.765 | 0.354 | 0.646 | 861 | 47.3 |
-| 1,000 | 0 | Polis, ablation: no digests | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 744 | 37.8 |
+| 1,000 | 0 | Polis, ablation: no digests | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 744 | 37.8 |
 | 50 | 0.1 | Polis | round 1 (published) | 0.952 | 0.667 | 0.952 | 0.000 | 0.015 | 1,249 | 1.0 |
 | 50 | 0.1 | Polis | fresh baseline (tree before round 2) | 0.998 | 0.983 | 0.998 | 0.000 | 0.000 | 1,265 | 1.2 |
-| 50 | 0.1 | Polis | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 805 | 1.0 |
+| 50 | 0.1 | Polis | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 805 | 1.0 |
 | 200 | 0.1 | Polis | round 1 (published) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,336 | 4.9 |
 | 200 | 0.1 | Polis | fresh baseline (tree before round 2) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,350 | 5.6 |
-| 200 | 0.1 | Polis | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 998 | 4.6 |
+| 200 | 0.1 | Polis | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 998 | 4.6 |
 | 1,000 | 0.1 | Polis | round 1 (published) | 0.666 | 0.433 | 0.698 | 0.206 | 0.408 | 1,382 | 47.3 |
 | 1,000 | 0.1 | Polis | fresh baseline (tree before round 2) | 0.700 | 0.300 | 0.756 | 0.362 | 0.641 | 1,360 | 52.9 |
-| 1,000 | 0.1 | Polis | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,113 | 38.6 |
+| 1,000 | 0.1 | Polis | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,113 | 38.6 |
 | 50 | 0.1 | Polis, ablation: no result records | round 1 (published) | 0.846 | 0.333 | 0.862 | 0.000 | 0.321 | 1,188 | 0.9 |
 | 50 | 0.1 | Polis, ablation: no result records | fresh baseline (tree before round 2) | 0.900 | 0.417 | 0.927 | 0.000 | 0.442 | 1,180 | 0.9 |
-| 50 | 0.1 | Polis, ablation: no result records | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 812 | 0.8 |
+| 50 | 0.1 | Polis, ablation: no result records | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 812 | 0.8 |
 | 200 | 0.1 | Polis, ablation: no result records | round 1 (published) | 0.833 | 0.267 | 0.833 | 0.000 | 0.000 | 1,248 | 3.7 |
 | 200 | 0.1 | Polis, ablation: no result records | fresh baseline (tree before round 2) | 0.829 | 0.233 | 0.829 | 0.000 | 0.000 | 1,236 | 4.0 |
-| 200 | 0.1 | Polis, ablation: no result records | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 983 | 3.5 |
+| 200 | 0.1 | Polis, ablation: no result records | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 983 | 3.5 |
 | 1,000 | 0.1 | Polis, ablation: no result records | round 1 (published) | 0.829 | 0.300 | 0.829 | 0.000 | 0.000 | 1,065 | 43.3 |
 | 1,000 | 0.1 | Polis, ablation: no result records | fresh baseline (tree before round 2) | 0.833 | 0.303 | 0.833 | 0.000 | 0.000 | 1,035 | 44.5 |
-| 1,000 | 0.1 | Polis, ablation: no result records | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 906 | 37.0 |
+| 1,000 | 0.1 | Polis, ablation: no result records | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 906 | 37.0 |
 | 50 | 0.1 | Polis, ablation: no digests | round 1 (published) | 0.900 | 0.567 | 0.900 | 0.000 | 0.000 | 483 | 1.0 |
 | 50 | 0.1 | Polis, ablation: no digests | fresh baseline (tree before round 2) | 0.992 | 0.950 | 0.992 | 0.000 | 0.000 | 485 | 1.0 |
-| 50 | 0.1 | Polis, ablation: no digests | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 450 | 1.0 |
+| 50 | 0.1 | Polis, ablation: no digests | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 450 | 1.0 |
 | 200 | 0.1 | Polis, ablation: no digests | round 1 (published) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 572 | 4.9 |
 | 200 | 0.1 | Polis, ablation: no digests | fresh baseline (tree before round 2) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 572 | 5.1 |
-| 200 | 0.1 | Polis, ablation: no digests | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 484 | 4.7 |
+| 200 | 0.1 | Polis, ablation: no digests | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 484 | 4.7 |
 | 1,000 | 0.1 | Polis, ablation: no digests | round 1 (published) | 0.648 | 0.330 | 0.697 | 0.313 | 0.607 | 868 | 46.7 |
 | 1,000 | 0.1 | Polis, ablation: no digests | fresh baseline (tree before round 2) | 0.716 | 0.300 | 0.769 | 0.361 | 0.646 | 861 | 47.1 |
-| 1,000 | 0.1 | Polis, ablation: no digests | round 2 (now) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 732 | 39.5 |
+| 1,000 | 0.1 | Polis, ablation: no digests | round 2 | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 732 | 39.5 |
 
 Means of seeds [7, 11, 13]. round 1 (published): started 2026-12-30 16:54:35 UTC, git 056dd5e, polis/*.py sha256 901756fd6eeced91; fresh baseline (tree before round 2): started 2026-12-30 19:09:30 UTC, git 089f122, polis/*.py sha256 1790a0e27e986e53; round 2: started 2026-12-30 21:00:09 UTC, git 089f122, polis/*.py sha256 558730009b4b7fc3. Wall time includes process start-up; the fresh baseline ran while tests ran on the same machine.
 
@@ -346,17 +357,12 @@ digest holds depends on the order concurrent writes commit in).
 
 A third round came from running a real small model ([SLM.md](SLM.md)): plain
 context lines for agents without memory tools, weakly related memories left out,
-versions handled by the harness. "This run" has all three rounds, on seeds 101,
-102 and 103, so compare it with the rows above it for direction, not digit by
-digit.
-
-The task, the scripted policy and parser, the budget and the other frameworks'
-adapters are the ones of the first run. Added on 2026-12-31: OpenCode, DeepSeek
-Harness, Polis (HTTP) and the HTTP stub they use (`bench/goal/http.py`).
+the best hit kept for each rare thing a question names, versions handled by the
+harness.
 
 ## Findings
 
-Means of seeds 101, 102 and 103; ranges are in the tables. Every row comes from one
+Means over the worlds; ranges are in the tables. Every row comes from one
 full run of every framework (see the line under the tables). This list is
 generated from the results file by `bench/goal/report.py`.
 
@@ -366,15 +372,14 @@ generated from the results file by `bench/goal/report.py`.
 
 What the numbers mean:
 
-* **Newest-notes memories saturate.** AutoGen's `ListMemory`, the Agents SDK
+* **Newest-notes memories saturate.** The Agents SDK
   context, OpenCode's instructions file, DeepSeek Harness's `AGENTS.md` and
   plain asyncio keep the newest notes
   that fit the budget, so they hold the same facts; their coverage falls as the
-  team grows, and they keep stale values (the old and the new value of a
-  corrected fact are both in the list).
-* **CrewAI's automatic memory recalls 5 items** per task, so it can never
-  hold 8 needed facts; with the hashing embedder its 5 are rarely the right
-  ones.
+  team grows. In the setups where a correction doesn't replace the old note, both
+  values are in the list.
+* **CrewAI's automatic memory recalls 5 items** per task, so on its own it can
+  never hold 8 needed facts; calling its `recall` directly lifts that.
 * **OpenCode and DeepSeek Harness recover from a crash the way the Agents SDK
   does**: the dead run's session (with the report it read) is on disk, and a new prompt in the
   same session finishes the task.
@@ -401,13 +406,10 @@ What the numbers mean:
   use Engram's hashing embedder (no embedding model runs offline here). A
   semantic embedder could rank differently, in either direction; ids like
   `sup00042` are hard for semantic embedders too.
-* **Favourable layouts.** LangGraph got keyed items per team (a correction
-  overwrites); AutoGen, the Agents SDK and plain asyncio got the checker's
-  removal of wrong notes. A different, also idiomatic, layout (uuid keys, as in
+* **Favourable layouts.** Every harness was offered a layout in which a correction
+  replaces the old value, and all got the checker's removal of wrong notes. A different, also idiomatic, layout (uuid keys, as in
   LangGraph's memory examples) would keep stale values.
-* **CrewAI recall limit and resume.** CrewAI's automatic memory context
-  recalls 5 memories per task (fixed in `Agent._retrieve_memory_context`). Its
-  checkpoint did hold the dead run's conversation, and `Crew.from_checkpoint`
+* **CrewAI resume.** Its checkpoint did hold the dead run's conversation, and `Crew.from_checkpoint`
   rebuilt the crew (after setting the model and tools again, as CrewAI says to
   for custom classes), but the resumed run failed with a `TaskOutput`
   validation error (the model's tool call came back as the task's final

@@ -112,9 +112,10 @@ async def run(fw: str, n: int, crash: float, seed: int, latency: float, question
     for q in world.questions:
         seen = a.seen.get(q.id)
         r = results.get(q.id)
-        if seen is None or r is None:
+        if seen is None or r is None:                  # a question that never got an answer counts as failed
             tot["questions"] += 1
             tot["needed"] += len(q.facts)
+            tot["unanswered"] += 1
             continue
         tot += score(seen["input"], seen["answer"], q, world.facts)
         mem_tok.append(r["memory_tokens"])
@@ -133,9 +134,11 @@ async def run(fw: str, n: int, crash: float, seed: int, latency: float, question
         "teams": len(world.teams), "questions": len(world.questions), "writers": len(world.tasks),
         "facts": len(world.facts), "corrected": sum(f.stale is not None for f in world.facts),
         "disputed": sum(f.wrong is not None for f in world.facts),
-        "coverage": rate(tot["fresh"], tot["needed"]), "stale_rate": rate(tot["stale"], tot["stale_n"]),
+        "clean": rate(tot["clean"], tot["needed"]), "coverage": rate(tot["fresh"], tot["needed"]), "stale_rate": rate(tot["stale"], tot["stale_n"]),
         "wrong_rate": rate(tot["wrong"], tot["wrong_n"]), "accuracy": rate(tot["correct"], tot["needed"]),
         "goal_completion": rate(tot["questions_complete"], tot["questions"]),
+        "filed_right": rate(sum(world.report(t)["line"] in " ".join(map(str, a.shares.get(t.id) or [])) for t in world.tasks),
+                            len(world.tasks)),
         "goal_complete": tot["questions_complete"] == len(world.questions),
         "counts": dict(tot),
         "memory_tokens_avg": round(sum(mem_tok) / len(mem_tok), 1) if mem_tok else None,

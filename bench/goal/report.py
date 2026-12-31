@@ -21,27 +21,23 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "bench"))
 import plotstyle as ps  # noqa: E402
 
+from .setups import CHOSEN, SETUPS  # noqa: E402
+
 RESULTS = REPO / "bench" / "results" / "goal"
 OUT = REPO / "docs" / "bench"
 DOC = OUT / "GOAL.md"
-ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain"]     # the charts
+ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain", "search"]     # the charts
 TABLE_ORDER = ["polis", "polis-noresults", "polis-nodigests", "polis-http", "langgraph", "autogen", "crewai", "agents",
-               "opencode", "dsh", "plain"]
+               "opencode", "dsh", "plain", "search"]
 NAMES = {"polis": "Polis", "polis-noresults": "Polis, ablation: no result records",
          "polis-nodigests": "Polis, ablation: no digests", "polis-http": "Polis (HTTP)", "langgraph": "LangGraph",
          "autogen": "AutoGen", "crewai": "CrewAI", "agents": "OpenAI Agents SDK", "plain": "Plain asyncio",
-         "opencode": "OpenCode", "dsh": "DeepSeek Harness"}
+         "opencode": "OpenCode", "dsh": "DeepSeek Harness", "search": "Keyword search, no harness"}
 MEMORY = {"polis": "Engram (automatic context + `remember`)",
           "polis-noresults": "Engram with `record_results=False`",
           "polis-nodigests": "Engram, question agents without digests (`engram.digests=False`)",
-          "langgraph": "Store (`put`/`search`, hashing-embedder index) + checkpointer",
-          "autogen": "`ListMemory` (newest entries that fit)",
-          "crewai": "`Memory` (LanceDB, hashing embedder; recall limit 5) + checkpoints",
-          "agents": "run context + dynamic instructions; `SQLiteSession` per task",
-          "plain": "shared list, newest notes that fit",
-          "polis-http": "Engram, as Polis; model over HTTP (`llm_openai`)",
-          "opencode": "`instructions` file with the newest notes that fit; session storage",
-          "dsh": "`AGENTS.md` with the newest notes that fit (its agent-instructions plugin); session files"}
+          "polis-http": "Engram, as Polis; model over HTTP (`llm_openai`)"}
+MEMORY.update({fw: SETUPS[fw][CHOSEN[fw]] for fw in CHOSEN if fw != "polis"})
 ps.check_distinct([NAMES[f] for f in ORDER])
 
 
@@ -291,7 +287,6 @@ def tables(doc, g) -> str:
     return "\n\n".join(parts)
 
 
-# -- before / after (improvement rounds) -----------------------------------------------------
 
 ROUND_KEYS = (("accuracy", "accuracy"), ("goal_completion", "goal completion"), ("coverage", "coverage"),
               ("stale_rate", "stale"), ("wrong_rate", "wrong"), ("memory_tokens_avg", "memory tokens"),
@@ -306,43 +301,6 @@ def _fmt(key: str, v) -> str:
     if key == "wall_with_startup_s":
         return f"{v:.1f}"
     return f"{v:.3f}"
-
-
-def rounds_table(doc) -> str:
-    """Polis before and after, same seeds: the published round-1 rows, the fresh
-    baseline of the tree before round 2 and the published round-2 rows (all three
-    from ``bench/results/goal/previous/full.json``), and this run."""
-    prev_p = RESULTS / "previous" / "full.json"
-    prev = json.load(open(prev_p)) if prev_p.exists() else {}
-    earlier = list(prev.get("earlier_polis_runs") or [])
-    if prev.get("polis_rerun"):
-        pr = prev["polis_rerun"]
-        earlier.append({"label": "round 2 (published 2026-12-30)", "started": pr.get("started"),
-                        "polis_source": pr.get("polis_source"),
-                        "runs": [r for r in prev.get("runs", []) if str(r.get("fw", "")).startswith("polis")]})
-    if not earlier:
-        return ""
-    sets = [(e["label"], group({"runs": e["runs"]})) for e in earlier] + [("this run", group(doc))]
-    rows = []
-    for crash in doc["crash_fracs"]:
-        for fw in ("polis", "polis-noresults", "polis-nodigests"):
-            for n in doc["sizes"]:
-                for label, g in sets:
-                    rs = g.get((fw, n, float(crash)))
-                    if not rs:
-                        continue
-                    rows.append([f"{n:,}", f"{crash:g}", NAMES[fw], label] +
-                                [_fmt(k, mean(rs, k)) for k, _ in ROUND_KEYS])
-    head = ["N", "crash", "variant", "code"] + [h for _, h in ROUND_KEYS]
-
-    def src(x) -> str:
-        x = x or {}
-        return f"git {str(x.get('git_head') or '?')[:7]}, polis/*.py sha256 {x.get('polis_py_sha256', '?')}"
-    srcs = "; ".join(f"{e['label']}: started {e.get('started')}, {src(e.get('polis_source'))}" for e in earlier)
-    return (table(head, rows) + "\n\nMeans of seeds " + str(doc["seeds"]) + ". " + srcs +
-            f"; this run: started {doc.get('started')}, {src(doc.get('polis_source'))}. Wall time "
-            "includes process start-up; the fresh baseline ran while tests ran on the same machine, and the "
-            "published runs shared the machine with other benchmarks.")
 
 
 def findings(doc, g) -> str:
@@ -435,10 +393,6 @@ def main(argv=None) -> int:
         a, b = "<!-- goal-tables:start -->", "<!-- goal-tables:end -->"
         if a in text and b in text:
             text = text[:text.index(a) + len(a)] + "\n\n" + tables(doc, g) + "\n\n" + text[text.index(b):]
-        a, b = "<!-- goal-rounds:start -->", "<!-- goal-rounds:end -->"
-        rt = rounds_table(doc)
-        if rt and a in text and b in text:
-            text = text[:text.index(a) + len(a)] + "\n\n" + rt + "\n\n" + text[text.index(b):]
         a, b = "<!-- goal-findings:start -->", "<!-- goal-findings:end -->"
         if a in text and b in text:
             text = text[:text.index(a) + len(a)] + "\n\n" + findings(doc, g) + "\n\n" + text[text.index(b):]

@@ -34,18 +34,21 @@ Systems
                   context section (``budget_tokens = --memory-budget``) puts
                   the memories for the question into the system prompt.
 ``langgraph``     ``create_react_agent`` with a ``prompt`` function that runs
-                  ``store.search(namespace, query=question, limit=--memory-k)``
+                  ``store.search(namespace, query=question)``
                   on an ``InMemoryStore`` with a vector index (LangGraph's
                   documented long-term memory pattern).
-``autogen``       ``AssistantAgent(memory=[ListMemory])`` with every turn as a
-                  ``MemoryContent``; ListMemory adds all of them to the model
-                  context (its documented behaviour: no retrieval).
+``autogen``       autogen-ext's ``ChromaDBVectorMemory`` holding every turn; what
+                  its ``query(question)`` finds goes to the agent as a
+                  ``ListMemory``, which adds it to the model context.
 ``openai-agents`` ``Runner.run(..., session=SQLiteSession)`` with the
                   conversation in the session (one item per LoCoMo session);
                   the SDK replays the whole session as history.
 ``crewai``        an ``Agent`` with CrewAI's unified ``Memory`` (LanceDB) holding
-                  every turn; the agent recalls for the task text itself
-                  (``recall(task.description, limit=5)``, CrewAI's code).
+                  every turn; ``memory.recall(question)`` as documented for direct
+                  use, put before the task (an agent's own recall is fixed at 5).
+``search``        no harness: BM25 over the turns, about 20 lines of code.
+
+Every memory that ranks hands over its best hits that fit ``--memory-budget``.
 
 Every harness and its memory get the same model, temperature, output limit
 and embedding function (``--embed``: the local ``HashingEmbedder(384)`` by
@@ -71,7 +74,7 @@ from .scoring import CATEGORIES, bleu1, cat5_answer, judge_prompt, official_scor
 
 URL = "https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json"
 SHA256 = "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4"
-SYSTEMS = ("polis", "langgraph", "autogen", "openai-agents", "crewai", "full-context", "no-memory")
+SYSTEMS = ("polis", "langgraph", "autogen", "openai-agents", "crewai", "search", "full-context", "no-memory")
 
 # ---- official prompts (task_eval/gpt_utils.py) --------------------------------------------------
 QA_PROMPT = """
@@ -289,11 +292,25 @@ class PolisSystem(System):
         await self.p.close()
 
 
+HITS = 300          # hits asked of a memory; only the best that fit --memory-budget are handed over
+
+
+def fit(lines: Any, budget: int) -> list[str]:
+    """The best hits that fit the memory budget: the same rule, and the same budget, for every memory."""
+    out, used = [], 0
+    for ln in lines:
+        used += estimate_tokens(ln) + 1
+        if used > budget:
+            break
+        out.append(ln)
+    return out
+
+
 class LangGraphSystem(System):
     name = "langgraph"
 
-    def __init__(self, client: ModelClient, k: int, embedder: Embedder):
-        self.client, self.k, self.embedder = client, k, embedder
+    def __init__(self, client: ModelClient, budget: int, embedder: Embedder):
+        self.client, self.budget, self.embedder = client, budget, embedder
 
     async def load(self, sample: dict, lines: list[dict]) -> None:
         from langgraph.store.memory import InMemoryStore
@@ -303,13 +320,13 @@ class LangGraphSystem(System):
             self.store.put(self.ns, ln["dia_id"], {"text": ln["line"], "dia_id": ln["dia_id"]})
 
     async def answer(self, item: dict) -> str:
-        ns, k = self.ns, self.k
+        ns, budget = self.ns, self.budget
 
         def prompt(state: dict) -> list:
             from langgraph.config import get_config, get_store
             query = (get_config().get("configurable") or {}).get("memory_query", "")
-            found = get_store().search(ns, query=query, limit=k)
-            memories = "\n".join(it.value["text"] for it in found)
+            found = get_store().search(ns, query=query, limit=HITS)
+            memories = "\n".join(fit((it.value["text"] for it in found), budget))
             return [{"role": "system", "content": INSTRUCTIONS + "\n\nMemories:\n" + memories}] + state["messages"]
 
         conv = await LangGraphConversation.open(self.client, INSTRUCTIONS, [], max_steps=2, prompt=prompt,
@@ -320,18 +337,46 @@ class LangGraphSystem(System):
 class AutoGenSystem(System):
     name = "autogen"
 
-    def __init__(self, client: ModelClient):
-        self.client = client
+    def __init__(self, client: ModelClient, budget: int):
+        self.client, self.budget = client, budget
 
     async def load(self, sample: dict, lines: list[dict]) -> None:
-        from autogen_core.memory import ListMemory, MemoryContent, MemoryMimeType
-        self.memory = ListMemory(name="locomo")
+        from bench.goal.fw_autogen import vector_memory
+        self.dir = tempfile.mkdtemp(prefix="autogen-memory-")
+        self.memory = vector_memory(self.dir, k=HITS)
+        from autogen_core.memory import MemoryContent, MemoryMimeType
         for ln in lines:
             await self.memory.add(MemoryContent(content=ln["line"], mime_type=MemoryMimeType.TEXT))
 
     async def answer(self, item: dict) -> str:
-        conv = await AutoGenConversation.open(self.client, INSTRUCTIONS, [], max_steps=1, memory=[self.memory])
+        from autogen_core.memory import ListMemory, MemoryContent, MemoryMimeType
+        found = await self.memory.query(item["question"])
+        best = fit((str(m.content) for m in found.results), self.budget)
+        mine = ListMemory(name="found", memory_contents=[MemoryContent(content=x, mime_type=MemoryMimeType.TEXT)
+                                                         for x in best])
+        conv = await AutoGenConversation.open(self.client, INSTRUCTIONS, [], max_steps=1, memory=[mine])
         return await conv.turn(item["prompt"])
+
+
+class SearchSystem(System):
+    """No harness: BM25 over the lines, the best that fit in front of the question. Something every memory has to beat."""
+    name = "search"
+
+    def __init__(self, client: ModelClient, budget: int):
+        self.client, self.budget = client, budget
+
+    async def load(self, sample: dict, lines: list[dict]) -> None:
+        from rank_bm25 import BM25Okapi
+        self.lines = [ln["line"] for ln in lines]
+        self.index = BM25Okapi([_WORDS.findall(x.lower()) for x in self.lines])
+
+    async def answer(self, item: dict) -> str:
+        s = self.index.get_scores(_WORDS.findall(item["question"].lower()))
+        best = fit((self.lines[i] for i in sorted(range(len(s)), key=lambda i: (-s[i], i))), self.budget)
+        res = await self.client.complete([
+            {"role": "system", "content": INSTRUCTIONS + "\n\nMemories:\n" + "\n".join(best)},
+            {"role": "user", "content": item["prompt"]}], purpose="agent", max_tokens=ANSWER_TOKENS)
+        return res.content
 
 
 class AgentsSDKSystem(System):
@@ -362,8 +407,8 @@ class AgentsSDKSystem(System):
 class CrewAISystem(System):
     name = "crewai"
 
-    def __init__(self, client: ModelClient, embedder: Embedder):
-        self.client, self.embedder = client, embedder
+    def __init__(self, client: ModelClient, budget: int, embedder: Embedder):
+        self.client, self.budget, self.embedder = client, budget, embedder
 
     async def load(self, sample: dict, lines: list[dict]) -> None:
         from crewai.memory.unified_memory import Memory
@@ -377,9 +422,12 @@ class CrewAISystem(System):
         self.memory.read_only = True
 
     async def answer(self, item: dict) -> str:
-        conv = await CrewAIConversation.open(self.client, INSTRUCTIONS, [], max_steps=2, memory=self.memory,
+        # Memory.recall as CrewAI documents it for direct use: its agents' own recall is fixed at 5 memories
+        hits = self.memory.recall(item["question"], limit=HITS)
+        best = fit((h.record.content for h in hits), self.budget)
+        conv = await CrewAIConversation.open(self.client, INSTRUCTIONS, [], max_steps=2,
                                              goal="Answer the question from your memories.")
-        return await conv.turn(item["prompt"])
+        return await conv.turn("Relevant memories:\n" + "\n".join(best) + "\n\n" + item["prompt"])
 
     async def close(self) -> None:
         try:
@@ -397,13 +445,15 @@ def make_system(name: str, client: ModelClient, args: Any) -> System:
     if name == "polis":
         return PolisSystem(client, args.memory_budget)
     if name == "langgraph":
-        return LangGraphSystem(client, args.memory_k, emb)
+        return LangGraphSystem(client, args.memory_budget, emb)
     if name == "autogen":
-        return AutoGenSystem(client)
+        return AutoGenSystem(client, args.memory_budget)
     if name == "openai-agents":
         return AgentsSDKSystem(client)
     if name == "crewai":
-        return CrewAISystem(client, emb)
+        return CrewAISystem(client, args.memory_budget, emb)
+    if name == "search":
+        return SearchSystem(client, args.memory_budget)
     raise SystemExit(f"unknown LoCoMo system {name!r}; have {', '.join(SYSTEMS)}")
 
 

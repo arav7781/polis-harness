@@ -37,7 +37,7 @@ SAMPLE = {
     ],
 }
 
-ARGS = argparse.Namespace(memory_k=3, memory_budget=600, context_tokens=128000, embed="hash", concurrency=2,
+ARGS = argparse.Namespace(memory_budget=600, context_tokens=128000, embed="hash", concurrency=2,
                           max_steps=4)
 
 

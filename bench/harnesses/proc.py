@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import signal
 import subprocess
 import sys
@@ -81,6 +82,7 @@ def kill_group(pgid: int) -> None:
 def save(name: str, data: dict) -> Path:
     RESULTS.mkdir(parents=True, exist_ok=True)
     p = RESULTS / f"{name}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
     with open(p, "w") as f:
         json.dump(data, f, indent=1, default=str)
     return p
@@ -112,9 +114,10 @@ def selected(all_frameworks, frameworks=None) -> list:
     """The frameworks to run: all of them, or the ones named (aliases: a name
     selects itself and its variants, so ``polis`` also selects ``polis-core``
     and ``polis-nofence``)."""
-    if not frameworks:
-        return list(all_frameworks)
-    return [f for f in all_frameworks if any(f == x or f.startswith(x + "-") for x in frameworks)]
+    out = [f for f in all_frameworks if not frameworks or any(f == x or f.startswith(x + "-") for x in frameworks)]
+    if os.environ.get("BENCH_ORDER"):          # run_all: another order in every pass, so that none always goes first
+        random.Random(os.environ["BENCH_ORDER"]).shuffle(out)
+    return out
 
 
 def log(msg: str) -> None:
