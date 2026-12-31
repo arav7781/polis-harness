@@ -42,6 +42,7 @@ from .world import tokens
 NAME = "Polis"
 _CONFLICT = re.compile(r"the current version is (\d+)")
 HEADER = "Engram, the collective memory"
+PLAIN_HEADER = "What your team has found out (shared memory"
 
 
 class Adapter(Base):
@@ -181,11 +182,11 @@ class Adapter(Base):
         system = self._systems.pop(agent.id, "")
         if self.http:                       # the stub saw the system prompt as the first message
             system = self.seen.get(q.id, {}).get("input", "")
-        i = system.find(HEADER)
+        i = max(system.find(HEADER), system.find(PLAIN_HEADER))
         memory = ""
         if i >= 0:
             j = system.find("\n\nShared memory:\n- Memory facts", i)
-            memory = system[i:j if j > 0 else len(system)]
+            memory = system[i:j if j > 0 else len(system)].partition("\nQUESTION:")[0]
         return {"memory": memory, "memory_tokens": tokens(memory)}
 
     async def stop(self) -> None:
