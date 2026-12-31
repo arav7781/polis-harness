@@ -70,6 +70,7 @@ def _model_cls(adapter):
 
 class Adapter(Base):
     name = NAME
+    limit = FILL
 
     async def start(self, world, latency: float, workdir: str) -> None:
         from langchain_core.messages import SystemMessage
@@ -105,7 +106,7 @@ class Adapter(Base):
 
         def prompt(state):
             question = state["messages"][-1].content
-            hits = get_store().search((NS,), query=question, limit=FILL)
+            hits = get_store().search((NS,), query=question, limit=adapter.limit)
             lines = fit_head([h.value["text"] for h in hits])
             memory = "Relevant memories from the team store:\n" + "\n".join(lines)
             adapter._last_memory[question] = memory
@@ -136,6 +137,12 @@ class Adapter(Base):
 
     def notes(self) -> dict:
         return {"memory": "InMemoryStore, namespace per team, item key = fact key; index with Engram's offline "
-                          "hashing embedder; question agents: prompt function with store.search(limit=300), cut to budget",
+                          "hashing embedder; question agents: "
+                          f"prompt function with store.search(limit={self.limit}), cut to budget",
                 "verdict": "store.delete of a failed claim", "crash_recovery": "InMemorySaver checkpointer, "
                 "successor resumes the thread with ainvoke(None)"}
+
+
+class Top80Adapter(Adapter):
+    """Only the 80 best memories instead of as many as fit: less for a small model to read (small-model runs)."""
+    limit = 80

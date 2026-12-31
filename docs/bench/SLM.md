@@ -56,7 +56,15 @@ left out, prompt sections about tools go only to agents that have them, and
 versions are the harness's bookkeeping ([ENGRAM.md](../ENGRAM.md)). In the same
 20-writer test Polis then scored 0.89, level with LangGraph.
 
-**That fix was made while looking at this benchmark**, on seed 7, which the
+The first run at 200 writers then showed a second problem. Polis scored 0.86
+there, but 8 % of the needed facts were in memory and never reached the prompt,
+with most of the budget unused: a fact whose other words are common ("unit
+price of part ...") scored low next to better matches and was left out as weak.
+Memory now keeps the best hit for each rare thing a question names, however low
+it scores. Polis's rows in the first table are from after that change; every
+other harness's rows did not need another run, since nothing of theirs changed.
+
+**Those fixes were made while looking at this benchmark**, on seed 7, which the
 tables above also use. So the fair test of it is on worlds nobody looked at
 while tuning, with every harness on the same ones:
 

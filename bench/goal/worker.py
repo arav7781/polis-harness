@@ -30,7 +30,7 @@ from bench.harnesses.common import NET_ATTEMPTS, install_net_guard, peak_rss_mb
 from .world import BUDGET, Killed, make_world, score, tokens
 
 FRAMEWORKS = {"polis": "fw_polis", "polis-noresults": "fw_polis:NoResultsAdapter",
-              "polis-nodigests": "fw_polis:NoDigestsAdapter", "langgraph": "fw_langgraph", "autogen": "fw_autogen", "crewai": "fw_crewai",
+              "polis-nodigests": "fw_polis:NoDigestsAdapter", "langgraph": "fw_langgraph", "langgraph-top80": "fw_langgraph:Top80Adapter", "autogen": "fw_autogen", "crewai": "fw_crewai",
               "agents": "fw_agents", "plain": "fw_plain", "polis-http": "fw_polis:HttpAdapter",
               "opencode": "fw_opencode", "dsh": "fw_dsh"}
 CONCURRENCY = 64
@@ -184,7 +184,7 @@ def main(argv=None) -> int:
         ok = False
     mod = importlib.import_module(f"bench.goal.{FRAMEWORKS[a.framework].partition(':')[0]}")
     name = mod.NAME + {"polis-noresults": " (no result records)", "polis-nodigests": " (no digests)",
-                       "polis-http": " (HTTP)"}.get(
+                       "polis-http": " (HTTP)", "langgraph-top80": " (80 best memories)"}.get(
         a.framework, "")
     res.update({"framework": name, "fw": a.framework, "ok": ok, "net_attempts": list(NET_ATTEMPTS),
                 "elapsed_s": round(time.time() - t0, 2), "pid": os.getpid()})

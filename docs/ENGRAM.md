@@ -147,8 +147,9 @@ needs per token. Two consequences:
   cancelled`, with a warning only when the fact is doubtful (trust under 0.6).
   `context_style` forces either form (`cited`, `plain`; default `auto`).
 * **The budget is a ceiling, not a target.** Hits that score under 15 % of the
-  best one (`min_relevance`) matched only common words and are left out. When
-  strong hits already cover every rare term of the question, digests add only
+  best one (`min_relevance`) matched only common words and are left out, except the best
+  hit for each rare term of the question that nothing else covers. When
+  the hits already cover every rare term of the question, digests add only
   their open items and how-to.
 
 The last two rules came from running a real 1.5B model
