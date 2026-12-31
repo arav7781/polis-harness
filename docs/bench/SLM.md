@@ -49,6 +49,37 @@ several rounds while looking at this kind of task (next section), which the
 others can't have. That is an advantage for Polis that no protocol removes.
 
 <!-- slm-setups:start -->
+
+| harness | setup | found | answers right |  |
+|---|---|---|---|---|
+| Polis | Engram's automatic context, all settings at their defaults | 0.996 | 0.945 | **used** |
+| LangGraph | Store, one item per team and key, semantic search; the best hits that fit the budget | 0.973 | 0.531 |  |
+| LangGraph | the same, the 80 best hits | 0.789 | 0.551 |  |
+| LangGraph | the same, the 120 best hits | 0.902 | 0.606 | **used** |
+| AutoGen | ListMemory, every finding; the newest that fit the budget | 0.859 | 0.406 |  |
+| AutoGen | ListMemory, a correction replaces the old entry of the same team and key; the newest that fit | 0.930 | 0.586 |  |
+| AutoGen | ChromaDBVectorMemory (autogen-ext), a correction replaces the old entry; its 140 best hits, about what fits the budget | 0.953 | 0.613 | **used** |
+| CrewAI | Memory, recalled by the agent itself (CrewAI fixes that at 5 memories) | 0.152 | 0.117 |  |
+| CrewAI | Memory.recall(question, limit=300) put into the task's context, a correction replaces the old memory; the best hits that fit the budget | 0.914 | 0.551 | **used** |
+| CrewAI | the same, the 80 best hits | 0.742 | 0.543 |  |
+| OpenAI Agents SDK | notes in the shared run context, shown by dynamic instructions; the newest that fit the budget | 0.852 | 0.395 |  |
+| OpenAI Agents SDK | the same, a correction replaces the old note of the same team and key | 0.945 | 0.516 | **used** |
+| OpenAI Agents SDK | the same, only the 80 newest notes | 0.519 | 0.289 |  |
+| OpenCode | an instructions file with the newest notes that fit the budget | 0.856 | 0.449 |  |
+| OpenCode | the same, a correction replaces the old note of the same team and key | 0.914 | 0.465 | **used** |
+| OpenCode | the same, only the 80 newest notes | 0.527 | 0.297 |  |
+| DeepSeek Harness | AGENTS.md with the newest notes that fit the budget | 0.840 | 0.297 |  |
+| DeepSeek Harness | the same, a correction replaces the old note of the same team and key | 0.918 | 0.406 | **used** |
+| DeepSeek Harness | the same, only the 80 newest notes | 0.531 | 0.355 |  |
+| Plain asyncio | a shared Python list; the newest notes that fit the budget | 0.863 | 0.375 |  |
+| Plain asyncio | the same, a correction replaces the old note of the same team and key | 0.926 | 0.531 | **used** |
+| Plain asyncio | the same, only the 80 newest notes | 0.535 | 0.309 |  |
+| Keyword search, no harness | a shared Python list with one note per team and key, ranked by BM25 (rank_bm25); the best that fit | 0.996 | 0.906 | **used** |
+| Keyword search, no harness | the same, the 40 best notes | 0.875 | 0.820 |  |
+| Keyword search, no harness | the same, the 20 best notes | 0.875 | 0.805 |  |
+
+One world (seed 7), 200 writers, 32 question agents, the small model. The setup with the most right answers runs from here on. Polis's row is its code after the last change; the setups of the others were chosen on the same world.
+
 <!-- slm-setups:end -->
 
 ## How Polis changed while this was built

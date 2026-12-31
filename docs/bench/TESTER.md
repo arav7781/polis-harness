@@ -48,7 +48,7 @@ report it.
 | LongMemEval_S, retrieval | run once in full and looked at; nothing was tuned on it. There is no unseen part left, so a new run only confirms it |
 | MemoryAgentBench, single-hop conflict resolution | retrieval looked at for all systems on the 6k pool, for Polis on all pools; nothing was tuned on it. No model answers were looked at |
 | BFCL v3 | only a scripted model that knows the answers, to test the scoring |
-| deep research, seed `dev` (24 questions of each set) | writing the prompts, with the no-harness baselines, and one look at all harnesses. Other seeds can't draw these questions |
+| deep research, seed `dev` (24 questions of each set) | writing the prompts, mostly with the no-harness baselines, and a look at all harnesses, during which the question was repeated after the context for everybody because DeepSeek Harness puts memory between the two. Other seeds can't draw these questions |
 | swarm experiment, seeds 7 and 11 | changing Polis |
 
 ## Which memory each adapter uses
@@ -89,10 +89,12 @@ Public benchmarks: `bench/official/locomo_qa.py` (LoCoMo and MemoryAgentBench) a
   others store the key and the text; none has a field for it.
 * **Polis can miss the second step in deep research.** Its automatic context keeps only
   what is relevant to the question and leaves the rest of the budget empty. "X was born
-  in Y" does not mention the film the question asks about, so it can be left out. In a
-  scripted trial with 24 short findings Polis showed a third fewer of them than the harnesses that simply
-  fill the budget; it was the only one to lose any. We saw this before the freeze and left
-  it, because no other harness got changes for this task.
+  in Y" does not mention the film the question asks about, so it can be left out. On 8
+  development questions Polis showed 0.76 of the team's own findings, every other harness
+  all of them; its answers were in the middle. We saw this before the freeze and left it,
+  because no other harness got changes for this task.
+* **Deep research, no team.** One search and one answer by the same model did as well as
+  the best team in our trial. Report that row.
 * **Deep research, small teams.** While all findings fit 1,500 tokens, a plain list loses
   nothing. Raise `--projects` to see what happens when they don't.
 * **One embedder.** LangGraph, CrewAI, AutoGen and Polis all get Polis's hashing
@@ -140,7 +142,8 @@ Check it first: `python -m pytest -q` (all green) and
 export PY=$PWD/benchenv/bin/python POLIS_BENCHDATA=/somewhere/outside/the/repo
 
 # 1. the two headline measures with the real small model, then deep research and the public benchmarks (LoCoMo, MemoryAgentBench,
-#    BFCL, LongMemEval). About 40 minutes per world at 50 writers and 80 at 200; the public ones about 2 hours.
+#    BFCL, LongMemEval). About 40 minutes per world at 50 writers and 80 at 200; deep research about 80 minutes per
+#    seed (PROJECTS=16; RESEARCH_SEEDS to give it fewer); the other public ones 2 hours.
 SEEDS=<your worlds, comma separated> SAMPLE=<a number for the question samples> bench/slm/run_all.sh
 
 # 2. the same task with the scripted model, up to 1,000 writers, with and without crashes (1 to 2 hours)

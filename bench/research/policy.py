@@ -18,16 +18,21 @@ SEARCH = {"type": "function", "function": {
         "type": "object", "properties": {"query": {"type": "string", "description": "a few words"}}, "required": ["query"]}}}
 LEAD = "You lead research projects. Use only the context you are given."
 ASK = {
-    "plan1": "\n\nNothing has been looked up yet. A researcher will search the library for you. Give the researcher one or two "
+    "plan1": "\nNothing has been looked up yet. A researcher will search the library for you. Give the researcher one or two "
              "short questions to look up first, each on its own line and ending with a question mark. Do not answer them.",
-    "plan2": "\n\nYour context has what the department found out so far, for this and other projects. A researcher will search "
+    "plan2": "\nYour context has what the department found out so far, for this and other projects. A researcher will search "
              "the library for you one last time. Give the researcher one or two short questions about what is still missing "
              "to answer this question. Use the names you already know from the context. Write each on its own line, ending "
              "with a question mark. Do not answer them.",
-    "answer": "\n\nYour context has what the department found out, for this and other projects. Answer this question from "
+    "answer": "\nYour context has what the department found out, for this and other projects. Answer this question from "
               "it. Write only the answer itself, in a few words, with no explanation. If the context does not give the "
               "answer, write only: unknown"}
 REPAIRS = 2
+
+
+def again(world, q) -> str:
+    """The question once more, right before the instruction: some harnesses put memory after it, others before."""
+    return f"\n\nThe question again: {world.items[q.project].question}"
 
 
 class ResearchPolicy(ModelPolicy):
@@ -39,7 +44,7 @@ class ResearchPolicy(ModelPolicy):
         if qm:
             q = self.world.asks[qm.group(1)]
             res = await self._complete([{"role": "system", "content": LEAD},
-                                        {"role": "user", "content": full_input + ASK[q.kind]}], None, q.kind,
+                                        {"role": "user", "content": full_input + again(self.world, q) + ASK[q.kind]}], None, q.kind,
                                        48 if q.kind == "answer" else 96)
             text = (res.content or "").strip()
             adapter.seen[q.id] = {"input": full_input, "answer": text}

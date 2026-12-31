@@ -2433,6 +2433,97 @@
    "wall_with_startup_s": 530.95,
    "expected_calls": 652,
    "from": "tuning_b.json"
+  },
+  {
+   "n": 200,
+   "seed": 7,
+   "crash": 0.0,
+   "latency": null,
+   "budget": 1500,
+   "k": 8,
+   "teams": 4,
+   "questions": 32,
+   "writers": 200,
+   "facts": 170,
+   "corrected": 20,
+   "disputed": 10,
+   "coverage": 0.5352,
+   "stale_rate": 0.0,
+   "wrong_rate": 0.0,
+   "accuracy": 0.3086,
+   "goal_completion": 0.0,
+   "goal_complete": false,
+   "counts": {
+    "needed": 256,
+    "fresh": 137,
+    "correct": 79,
+    "stale_n": 47,
+    "wrong_n": 43,
+    "questions": 32
+   },
+   "memory_tokens_avg": 693.0,
+   "memory_tokens_max": 693,
+   "over_budget": 0,
+   "context_tokens_avg": 698.0,
+   "doomed": 0,
+   "killed": 0,
+   "facts_lost": 0,
+   "facts_lost_by_role": {},
+   "reports_reread": 0,
+   "tasks_unshared": 0,
+   "duplicate_shares": 0,
+   "model_calls": 632,
+   "seconds": {
+    "phase1": 1.194,
+    "phase2": 0.123,
+    "settle": 0.0,
+    "questions": 411.068,
+    "total": 412.386
+   },
+   "stats": {},
+   "errors": [],
+   "notes": {
+    "memory": "shared Python list; question agents get the newest notes that fit the budget",
+    "verdict": "failed claim's note removed from the list",
+    "crash_recovery": "none (fresh run)"
+   },
+   "peak_rss_mb": 56.7,
+   "agents_in_flight": 64,
+   "model": {
+    "writer_calls": 800,
+    "input_tokens": 397045,
+    "output_tokens": 19327,
+    "text_instead_of_tool": 200,
+    "repairs": 200,
+    "question_calls": 32,
+    "answers_unparsed": 62,
+    "latency_s": {
+     "mean": 9.653,
+     "p50": 0.09,
+     "p95": 0.108,
+     "max": 411.034
+    },
+    "model_calls": 832,
+    "name": "ollama/qwen2.5-1.5b-instruct-q8_0",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "concurrency": 8
+   },
+   "model_answers_sample": {
+    "q0000": "sup00016: SUSPENDED-9fc2d0, prt00045: unknown, sup00056: ACTIVE-86a74a, inv00083: DUE-8aa424, prt00089: unknown, prt00105: unknown, prt00117: e8f6e0, inv00147: DUE-7e736d",
+    "q0004": "sup00056: ACTIVE-86a74a, svc00082: DB-13d531, svc00090: unknown, prt00125: INR-0fcf31, prt00141: INR-794ec9, inv00143: DUE-41023a, prt00169: INR-e8f6e0",
+    "q0007": "sup00068: PROVISIONAL-a268aa, sup00076: SUSPENDED-c1d3fc, inv00079: DUE-41023a, prt00089: INR-794ec9, svc00098: DB-13d531, svc00130: QUEUE-e91457, inv00155: DUE-13a539"
+   },
+   "framework": "Plain asyncio",
+   "fw": "plain@keyed80",
+   "setup": "keyed80",
+   "ok": true,
+   "net_attempts": [],
+   "elapsed_s": 412.48,
+   "pid": 32107,
+   "watchdog_peak_rss_mb": 56.9,
+   "wall_with_startup_s": 412.84,
+   "expected_calls": 652,
+   "from": "tuning_b.json"
   }
  ]
 }

@@ -11,7 +11,7 @@ It is kept so that anybody can see what was tried. Don't quote it.
 | `goal_seed101.json` | seed 101, 50 writers, first setups; looked at once | after |
 | `goal_seed101_before.json` | the same for Polis only | before the two memory fixes |
 | `tuning.json` | every setup of every harness, seed 7, 200 writers: this is where `CHOSEN` in `bench/goal/setups.py` comes from | after |
-| `research_dev.json` | deep research on its 24 development questions | after |
+| `research_dev.json` | deep research: 8 development questions, HotpotQA on every harness, MuSiQue on three rows; and a first try with other prompts | after |
 
 In the runs of `goal_seed7.json` and `goal_seed101.json` the memory tokens of Polis
 are recorded as 0. That was a counting bug in the adapter, fixed since. The answers

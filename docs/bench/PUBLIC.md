@@ -24,7 +24,7 @@ that row. "Keyword search, no harness" is about 20 lines around BM25.
 | [LongMemEval](#longmemeval-finding-the-evidence) | does memory find the evidence among ~48 chat sessions? | all of LongMemEval_S that has evidence | none | yes, its retrieval metrics |
 | [LoCoMo](#locomo-answering-from-long-conversations) | answers from conversations that span months | 100 questions, 2 of 10 conversations | small | yes, token F1 |
 | [MemoryAgentBench](#memoryagentbench-facts-that-change) | facts that contradict each other; the newest wins | 50 of 100 questions per pool | small | yes, substring match |
-| [Deep research](#deep-research-in-a-team) | a team looks things up step by step and answers from shared memory | HotpotQA and MuSiQue, 16 questions per sample, all documents of both dev sets | small | yes, answer F1 and exact match |
+| [Deep research](#deep-research-in-a-team) | a team looks things up step by step and answers from shared memory | HotpotQA, 16 questions per sample, all documents of its dev set | small | yes, answer F1 and exact match |
 | [BFCL v3](#bfcl-calling-the-right-function) | the right function with the right arguments | 100 questions, 4 categories | small | yes, its AST checker |
 
 ## LongMemEval: finding the evidence
@@ -39,6 +39,53 @@ that can be scored, the official metrics, and no setting of Engram was tuned on
 this data.
 
 <!-- longmemeval:start -->
+
+**Whole sessions indexed**
+
+| system | any evidence @5 | all evidence @5 | nDCG@5 | any evidence @10 | all evidence @10 | nDCG@10 |
+|---|---|---|---|---|---|---|
+| **Polis (Engram)** | 0.955 | 0.845 | 0.881 | 0.974 | 0.916 | 0.896 |
+| BM25, Engram's tokenizer | 0.948 | 0.831 | 0.867 | 0.967 | 0.897 | 0.882 |
+| BM25, the benchmark's own baseline | 0.888 | 0.742 | 0.771 | 0.926 | 0.823 | 0.794 |
+| LangGraph store, same embedder | 0.778 | 0.496 | 0.546 | 0.881 | 0.654 | 0.595 |
+| Newest first | 0.251 | 0.055 | 0.102 | 0.434 | 0.127 | 0.147 |
+| Random | 0.148 | 0.041 | 0.065 | 0.325 | 0.098 | 0.104 |
+
+**Turns indexed, session found**
+
+| system | any evidence @5 | all evidence @5 | nDCG@5 | any evidence @10 | all evidence @10 | nDCG@10 |
+|---|---|---|---|---|---|---|
+| **Polis (Engram)** | 0.890 | 0.726 | 0.697 | 0.919 | 0.804 | 0.718 |
+| BM25, Engram's tokenizer | 0.864 | 0.685 | 0.665 | 0.904 | 0.773 | 0.688 |
+| BM25, the benchmark's own baseline | 0.742 | 0.527 | 0.540 | 0.833 | 0.644 | 0.572 |
+| LangGraph store, same embedder | 0.647 | 0.394 | 0.433 | 0.749 | 0.484 | 0.466 |
+| Newest first | 0.174 | 0.033 | 0.033 | 0.394 | 0.103 | 0.062 |
+| Random | 0.041 | 0.005 | 0.015 | 0.105 | 0.014 | 0.025 |
+
+**Turns indexed, exact turn found**
+
+| system | any evidence @5 | all evidence @5 | nDCG@5 | any evidence @10 | all evidence @10 | nDCG@10 |
+|---|---|---|---|---|---|---|
+| **Polis (Engram)** | 0.876 | 0.652 | 0.682 | 0.912 | 0.757 | 0.712 |
+| BM25, Engram's tokenizer | 0.835 | 0.613 | 0.649 | 0.890 | 0.721 | 0.680 |
+| BM25, the benchmark's own baseline | 0.716 | 0.489 | 0.531 | 0.804 | 0.592 | 0.564 |
+| LangGraph store, same embedder | 0.618 | 0.358 | 0.423 | 0.699 | 0.444 | 0.455 |
+| Newest first | 0.029 | 0.007 | 0.010 | 0.081 | 0.024 | 0.022 |
+| Random | 0.041 | 0.005 | 0.015 | 0.096 | 0.009 | 0.024 |
+
+**All evidence @5 by question type** (whole sessions indexed)
+
+| type | questions | Polis (Engram) | BM25, same tokenizer | BM25, its own baseline | LangGraph store |
+|---|---|---|---|---|---|
+| knowledge-update | 72 | 0.972 | 0.972 | 0.958 | 0.681 |
+| multi-session | 121 | 0.727 | 0.703 | 0.562 | 0.281 |
+| single-session-assistant | 5 | 1.000 | 1.000 | 0.800 | 0.800 |
+| single-session-preference | 30 | 0.800 | 0.700 | 0.700 | 0.367 |
+| single-session-user | 64 | 1.000 | 1.000 | 0.938 | 0.781 |
+| temporal-reasoning | 127 | 0.811 | 0.811 | 0.701 | 0.472 |
+
+Left out, as the official script does: 30 abstention questions and 51 with no marked user turn. Index: rust. Run 2026-12-31T12:27:56Z.
+
 <!-- longmemeval:end -->
 
 How to read it. Engram is ahead of the benchmark's own BM25 baseline and of
@@ -81,22 +128,20 @@ every memory may hand over about 1,200 tokens.
 
 ![Deep research](public_research.png)
 
-Questions that no single document answers, from two public sets with official
-answers and official scoring: [HotpotQA](https://hotpotqa.github.io) (Yang et al.,
-EMNLP 2018; two documents per question) and
-[MuSiQue](https://github.com/StonyBrookNLP/musique) (Trivedi et al., TACL 2022;
-two to four steps, built so that steps can't be skipped).
+Questions that no single document answers, with official answers and official
+scoring: [HotpotQA](https://hotpotqa.github.io) (Yang et al., EMNLP 2018), two
+documents per question.
 
 A department works on 16 questions at once, with one shared memory. For each
 question a lead decides what to look up first; researchers search once each and
 share what they found, with its source; the lead decides again from what the harness puts in
 front of it; researchers fill the gaps; the lead answers from memory. Every harness
 gets the same search tool (BM25, three paragraphs a search, over every document of
-the whole dev set: 66,635 and 21,100), model, prompts, step limits, order of phases
+the whole dev set, 66,635 of them), model, prompts, step limits, order of phases
 and 1,500 tokens of memory. The harness decides one thing: which findings reach the
 lead.
 
-* **Answer F1, exactly right**: the two projects' own metrics.
+* **Answer F1, exactly right**: HotpotQA's own metrics.
 * **Right evidence read**: gold documents that the question's researchers got to see.
 * **Own findings at hand**: findings of the question's own team that were in the
   lead's context at the end. This is the memory measure.
@@ -109,8 +154,8 @@ lead.
 that does not beat it gains nothing from its team here.
 
 The adapters use the setups chosen on the goal benchmark. **No harness was tuned on
-this task, Polis included.** The authors tried it on 24 development questions per
-set, which no other sample can contain.
+this task, Polis included.** The authors tried it on development questions that
+no other sample can contain.
 
 ## BFCL: calling the right function
 
@@ -135,6 +180,7 @@ leaderboard's checker, and every harness hands over the same function schemas.
 | tau-bench, tau2-bench | needs a model that can hold a policy, 16 tools and a long dialogue, plus a second model playing the customer. The runner is built and works offline ([OFFICIAL.md](OFFICIAL.md)); with this model the score would only show that the model is too small |
 | [BrowseComp-Plus](https://github.com/texttron/BrowseComp-Plus) (deep research over 100,000 fixed documents) | scored by an LLM judge (Qwen3-32B), and made to be hard for the largest models. Plan for a model of 30B or more, on a GPU |
 | [FRAMES](https://huggingface.co/datasets/google/frames-benchmark) (multi-step questions over Wikipedia) | official scoring is an LLM rater; needs all the linked articles in a long context |
+| [MuSiQue](https://github.com/StonyBrookNLP/musique) (research in two to four steps) | the runner has it (`python -m bench.research.run --sets musique`), but the 1.5B model got none of 8 development questions right, with a team or without. It needs a larger model; we have not measured which size is enough |
 | SWE-bench, Terminal-Bench | need a container per task and a strong coding model |
 | GAIA | the dataset is gated behind terms its reader must accept, and it needs open web access |
 | WebArena, OSWorld | need hosted web sites or virtual machines |

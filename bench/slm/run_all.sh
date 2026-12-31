@@ -13,7 +13,7 @@ LONG="$M --base-url http://127.0.0.1:11435/v1 --seed $SAMPLE"
 trap 'bench/slm/serve.sh stop' EXIT
 bench/slm/serve.sh start
 "$PY" -m bench.slm.run_goal $M --seeds "$SEEDS" --sizes "${SIZES:-50,200}" --append
-"$PY" -m bench.research.run $M --seeds "$SEEDS" --projects "${PROJECTS:-16}" --append
+"$PY" -m bench.research.run $M --seeds "${RESEARCH_SEEDS:-$SEEDS}" --projects "${PROJECTS:-16}" --append
 bench/slm/serve.sh stop; sleep 3
 bench/slm/serve.sh start-long
 "$PY" -m bench.slm.run_mab $LONG

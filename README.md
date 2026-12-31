@@ -125,7 +125,7 @@ alone). [Samples, charts, and which popular benchmarks could not run
 here](docs/bench/PUBLIC.md).
 
 **Deep research in a team.** Agents plan, search a fixed library, share what they
-find and answer from shared memory, on two public question sets:
+find and answer from shared memory, on public questions that need two documents:
 
 <!-- research:start -->
 

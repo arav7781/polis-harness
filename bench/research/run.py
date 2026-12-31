@@ -1,6 +1,6 @@
 """Deep research in teams: every harness runs the same research projects over the same documents.
 
-    python -m bench.research.run --model ollama/<served name> --seeds <a,b,c>              # both question sets
+    python -m bench.research.run --model ollama/<served name> --seeds <a,b,c>              # HotpotQA
     python -m bench.research.run --model ollama/<served name> --seeds dev --projects 6 --only polis,plain
 
 A run is a department of ``--projects`` questions at once, with one shared memory. For each question a lead plans,
@@ -56,7 +56,7 @@ async def one_run(fw: str, name: str, seed: str, projects: int, model: str, base
                   data=None, client=None) -> dict:
     from bench.official.llm import local_client
 
-    from .policy import ASK, LEAD, ResearchPolicy
+    from .policy import ASK, LEAD, ResearchPolicy, again
     items, docs = data or load(name)
     chosen = pick(items, seed, projects)
     library = Library(docs)
@@ -71,7 +71,8 @@ async def one_run(fw: str, name: str, seed: str, projects: int, model: str, base
             world.found[p] = set(ids)
             q = Ask(opaque(seed, "answer", p), p, "answer")
             full = library.show(ids) + "\n" + world.question_prompt(q)
-            r = await client.complete([{"role": "system", "content": LEAD}, {"role": "user", "content": full + ASK["answer"]}],
+            r = await client.complete([{"role": "system", "content": LEAD},
+                                       {"role": "user", "content": full + again(world, q) + ASK["answer"]}],
                                       None, purpose="answer", max_tokens=48)
             answers[p], contexts[p] = (r.content or "").strip(), full
         await asyncio.gather(*(alone(p) for p in range(projects)))
@@ -173,7 +174,8 @@ def main(argv=None) -> int:
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--base-url", default=DEFAULT_URL)
     ap.add_argument("--only", default=",".join(HARNESSES))
-    ap.add_argument("--sets", default=",".join(FILES))
+    ap.add_argument("--sets", default="hotpot", help=f"comma list of {', '.join(FILES)}; the 1.5B model gets nothing "
+                                                       "right on musique, with or without a team")
     ap.add_argument("--seeds", required=True, help=f"comma list; each draws other questions. '{DEV}' is the development "
                                                    "sample, which no other seed can draw from")
     ap.add_argument("--projects", type=int, default=16, help="questions a department works on at once")
