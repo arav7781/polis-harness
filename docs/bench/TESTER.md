@@ -43,7 +43,7 @@ report it.
 | what | used for |
 |---|---|
 | goal benchmark, seeds 7, 11, 13 | changing Polis (scripted model); 7 also with the small model, and for choosing the other harnesses' setups |
-| goal benchmark, seed 9 | quick checks with the scripted model |
+| goal benchmark, seed 9 | quick checks with the scripted model, and one rehearsal with the small model at 20 writers |
 | goal benchmark, seed 101 | a full small-model run at 50 writers was looked at; Polis did not change after it |
 | goal benchmark, seed 102 | started, stopped before it was looked at |
 | LoCoMo conversations conv-26, conv-30, conv-41 | tuning four retrieval weights of Polis |
