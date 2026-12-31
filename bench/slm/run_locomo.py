@@ -30,6 +30,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from bench.harnesses.common import install_net_guard, machine_info
+from bench.memory.longmemeval import interval
 
 from .common import (
     DEFAULT_MODEL,
@@ -51,6 +52,7 @@ def summarize(rows: list) -> dict:
     if not rows:
         return {"questions": 0}
     out = {"questions": len(rows), "f1": round(statistics.mean(r["f1"] for r in rows), 4),
+           "f1_ci95": round(interval([r["f1"] for r in rows]), 4),
            "errors": sum(1 for r in rows if r.get("error")),
            "input_tokens_avg": round(statistics.mean(r["usage"]["input_tokens"] for r in rows), 1),
            "output_tokens_avg": round(statistics.mean(r["usage"]["output_tokens"] for r in rows), 1),

@@ -1,0 +1,117 @@
+# Public benchmarks
+
+Popular benchmarks for agent memory and tool use that can be run and scored here
+without paying for a model, on official data with official scoring. Where a
+benchmark needs a language model, it is a small one that runs on this machine
+([SLM.md](SLM.md) says which and how).
+
+**Read these numbers for what they are.** Each is a comparison of harnesses
+under one small model, on the sample the chart states. None is comparable with
+a leaderboard or with a published score, which use large models, whole
+datasets and sometimes another metric. This comparison was made by Polis's own
+authors; the runners are short and corrections are welcome.
+
+| benchmark | what it asks | data used | model | official scoring |
+|---|---|---|---|---|
+| [LongMemEval](#longmemeval-finding-the-evidence) | does memory find the evidence among ~48 chat sessions? | all of LongMemEval_S that has evidence | none | yes, its retrieval metrics |
+| [LoCoMo](#locomo-answering-from-long-conversations) | answers from conversations that span months | 100 questions, 2 of 10 conversations | small | yes, token F1 |
+| [MemoryAgentBench](#memoryagentbench-facts-that-change) | facts that contradict each other; the newest wins | 50 of 100 questions per pool | small | yes, substring match |
+| [BFCL v3](#bfcl-calling-the-right-function) | the right function with the right arguments | 100 questions, 4 categories | small | yes, its AST checker |
+
+## LongMemEval: finding the evidence
+
+![LongMemEval retrieval](public_longmemeval.png)
+
+[LongMemEval](https://github.com/xiaowu0162/LongMemEval) (Wu et al., ICLR 2025)
+hides the answer to a question in one or more of about 48 chat sessions. Its
+retrieval evaluation asks whether memory brings that evidence up. It needs no
+model and no judge, so it is the cleanest number on this page: every question
+that can be scored, the official metrics, and no setting of Engram was tuned on
+this data.
+
+<!-- longmemeval:start -->
+<!-- longmemeval:end -->
+
+How to read it. Engram is ahead of the benchmark's own BM25 baseline and of
+LangGraph's store at every level. Most of that lead over the official BM25 is
+better word splitting: BM25 with Engram's tokenizer comes close to Engram, and
+at session level the two are within each other's interval. LangGraph's store
+ranks by vectors alone, and here it gets the same offline hashing embedder that
+Engram uses. A learned embedding model would lift it (and Engram); none was used.
+
+## LoCoMo: answering from long conversations
+
+![LoCoMo QA](public_locomo.png)
+
+[LoCoMo](https://github.com/snap-research/locomo) (Maharana et al., ACL 2024),
+question answering with the official prompts and token F1. The questions come
+from the two shortest conversations of the seven that Engram's retrieval
+settings were *not* tuned on.
+
+<!-- locomo:start -->
+<!-- locomo:end -->
+
+<!-- locomo-notes -->
+
+AutoGen is missing: its `ListMemory` puts the whole conversation after the
+question, so the model server can reuse nothing from one question to the next,
+and 100 of them would take hours on this CPU. The retrieval side of LoCoMo, on
+all ten conversations, is in [MEMORY.md](MEMORY.md).
+
+## MemoryAgentBench: facts that change
+
+![MemoryAgentBench](public_memoryagentbench.png)
+
+[MemoryAgentBench](https://github.com/HUST-AI-HYZ/MemoryAgentBench) (Hu et al.,
+ICLR 2026), the conflict-resolution task with single-hop questions: a pool of
+numbered facts contradicts itself, and the fact with the largest number is the
+current one. Official prompt and metric. Two things are ours, the same for every
+system: each fact is stored as one memory (the paper feeds larger chunks), and
+every memory may hand over about 1,200 tokens.
+
+<!-- mab:start -->
+<!-- mab:end -->
+
+<!-- mab-notes -->
+
+## BFCL: calling the right function
+
+![BFCL](public_bfcl.png)
+
+The [Berkeley Function Calling Leaderboard](https://github.com/ShishirPatil/gorilla/tree/main/berkeley-function-call-leaderboard)
+v3, single-turn Python categories. This one measures the model more than the
+harness; the question is whether a harness leaves the model as good at calling
+functions as it is alone. The harness's first model call is scored with the
+leaderboard's checker, and every harness hands over the same function schemas.
+
+<!-- bfcl:start -->
+<!-- bfcl:end -->
+
+<!-- bfcl-notes -->
+
+## Popular benchmarks that did not run here
+
+| benchmark | why not |
+|---|---|
+| LongMemEval, answers | scored by GPT-4o as the judge, a paid call |
+| [BEAM](https://arxiv.org/abs/2510.27246) (memory over 1M to 10M tokens) | answers are scored by an LLM judge; a 1.5B model judging itself would mean nothing |
+| [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935) | milestones, planning and communication are scored by an LLM |
+| tau-bench, tau2-bench | needs a model that can hold a policy, 16 tools and a long dialogue, plus a second model playing the customer. The runner is built and works offline ([OFFICIAL.md](OFFICIAL.md)); with this model the score would only show that the model is too small |
+| SWE-bench, Terminal-Bench | need a container per task and a strong coding model |
+| GAIA | the dataset is gated behind terms its reader must accept, and it needs open web access |
+| WebArena, OSWorld | need hosted web sites or virtual machines |
+
+The first four can run with your own model and key; see
+[OFFICIAL.md](OFFICIAL.md) for the ones that are wired up.
+
+## Running them
+
+```bash
+bench/slm/serve.sh build && bench/slm/serve.sh fetch       # once
+PY=/path/to/benchenv/bin/python bench/slm/run_all.sh       # everything here and in SLM.md
+python -m bench.memory.longmemeval                         # LongMemEval alone: two minutes, no model
+```
+
+Datasets are downloaded to `$POLIS_BENCHDATA` (default `~/benchdata`), outside
+the repository, and checked against a recorded SHA-256. Raw results:
+`bench/results/slm/` and `bench/results/memory/longmemeval.json`.

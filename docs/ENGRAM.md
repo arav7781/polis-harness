@@ -141,6 +141,21 @@ needs per token. Two consequences:
   key and version, trust. About 5 tokens shorter than the earlier
   `[m_ab12.. | scope | kind | key vN | trust x]`.
 
+* **An agent with no memory tools gets plain lines.** A citation is useful to
+  an agent that can `pin` or `recall` it. To one that cannot, it is noise, and
+  a small model copies noise into its answer. Such an agent sees `sup27 status:
+  cancelled`, with a warning only when the fact is doubtful (trust under 0.6).
+  `context_style` forces either form (`cited`, `plain`; default `auto`).
+* **The budget is a ceiling, not a target.** Hits that score under 15 % of the
+  best one (`min_relevance`) matched only common words and are left out. When
+  strong hits already cover every rare term of the question, digests add only
+  their open items and how-to.
+
+The last two rules came from running a real 1.5B model
+([bench/SLM.md](bench/SLM.md)): the first version of this section filled its
+budget with well-cited context that a scripted reader handled perfectly and a
+small model did not.
+
 Search fuses its channels as described in `polis/engram/index.py`. In short:
 BM25 (IDF over the records being ranked when a scope filter names them) and
 an IDF-weighted hashing vector channel, plus a temporal cue (a month or year
@@ -149,6 +164,38 @@ named in the query matches `valid_from`); an entity named in the query
 ranked records (a speaker who said half a conversation barely counts, a
 supplier id on three records counts a lot), instead of adding a fixed bonus
 that let the wrong speaker's lines outrank a better match.
+
+## The compiled core
+
+Python is a good language for the rules above and a slow one for arithmetic
+over every record. Profiling the goal benchmark with 1,000 writers showed about
+two thirds of the CPU time inside the index's search. So that part has a second
+implementation in Rust (`rust/polis-core`), and Python keeps the rules.
+
+It is PySpark's arrangement, a Python API in front of a compiled engine that
+holds the data, with one difference: PySpark talks to its JVM over a socket and
+pays for every value that crosses it, while this core is loaded into the Python
+process (PyO3), so a call costs about a microsecond. Its long loops run with
+Python's global lock released, on every CPU.
+
+| in Rust | in Python |
+|---|---|
+| postings and BM25, vectors and dot products, the IVF lists and k-means distances, status / scope / kind filters, the hashing embedder | tokenizing, stems, weights, fusion, priors, trust, versions, key chains, the link graph, snapshots, everything in the engine and the plugin |
+
+* **Same answers, to the last bit.** Vectors are integers, BM25 adds the same
+  64-bit floats in the same order, ties break the same way.
+  `tests/engram/test_core.py` runs random histories (adds, removals, revivals,
+  supersessions) and queries through both and compares ids, order, scores and
+  each score's parts with `==`. Snapshots written by one load in the other.
+* **Optional.** `pip install ./rust/polis-core` (needs a Rust toolchain) and
+  Engram uses it; without it the Python index runs as before. `POLIS_CORE=python`
+  forces the Python one, `POLIS_CORE=rust` fails if the core is missing.
+* **Where it stops.** The agent loop was profiled too (2,000 agents at once): no
+  single part of it takes more than about an eighth of the time (JSON, the session log,
+  telemetry), so rewriting any one of them would gain little. It stays in Python.
+
+<!-- core:start -->
+<!-- core:end -->
 
 ## Records
 
@@ -166,15 +213,16 @@ Kinds follow how people remember:
 * `social`: what one agent knows about another (reliability, skills), fed by CVs.
 * `digest`: a consolidated summary of a scope (the context pyramid).
 
-## Why this is ahead
+## What it is built for
 
-Existing memory layers (Mem0, Letta/MemGPT, Zep/Graphiti, LangMem, Cognee) were
-designed for one assistant talking to one user. They store memories in a
-database row and retrieve top-k. Engram is designed for a *society* of agents:
-scoped, hierarchical context; push as well as pull; commutative merges plus
-compare-and-set; fencing against zombies; signed provenance; trust learned
-from verified outcomes; capsules for crash handoff; and an immutable log that
-replicates to object storage.
+Most memory layers (Mem0, Letta/MemGPT, Zep/Graphiti, LangMem, Cognee) start
+from an assistant that should remember its user, and many now support several
+agents. Engram starts from the other end, a large team of agents working on one
+problem, and that decides its features: scoped, hierarchical context; push as
+well as pull; commutative merges plus compare-and-set; fencing against zombies;
+signed provenance; trust learned from verified outcomes; capsules for crash
+handoff; and an immutable log that replicates to object storage. We have not
+benchmarked it against those products.
 
 ## Tests that matter
 
@@ -191,7 +239,12 @@ replicates to object storage.
 `polis/plugins/engram.py` puts Engram in every profile. Each agent turn gets a
 prompt section with its scope chain's digests (outermost first), the memories
 that fit its task, and anything its interests pushed to it, within a token
-budget (1,200 by default). Agents also get `recall`, `remember`, `pin`,
-`open_item`, `close_item`, `inbox` and `interest` tools. Writes made for a
+budget (1,200 by default); an agent without memory tools gets them as plain
+lines. Agents also get `recall`, `remember`, `pin`,
+`open_item`, `close_item`, `inbox` and `interest` tools. A keyed `remember` that
+meets a newer version shows the agent the current value; sending the same write
+again replaces exactly that version, and if somebody else wrote in between, the
+agent is shown the new value instead, so versions are the harness's bookkeeping
+and not the model's. Writes made for a
 board task carry the lease's fence; a lost lease saves a capsule that the next
 claimant restores. Measured results are in [ENGRAM_BENCH.md](ENGRAM_BENCH.md).
