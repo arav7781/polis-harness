@@ -40,7 +40,7 @@ a plain `pytest` never starts worker processes. `POLIS_CHAOS_SEEDS` sets the
 seeds per test (default 10) and `POLIS_CHAOS_STALL` how many seconds a month
 of work may take before the board test calls it stuck (default 120).
 
-Timings on a 4-core Linux VM, Python 3.13: the default suite (1,296 tests,
+Timings on a 4-core Linux VM, Python 3.13: the default suite (1,297 tests,
 52 more skipped) takes 1 min 55 s, or 1 min 11 s with branch coverage and `-n 3`; the property suite
 with the `ci` profile 2 min; 50 chaos seeds per test with `-n 2` 4 min 20 s.
 
