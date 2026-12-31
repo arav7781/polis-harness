@@ -191,6 +191,8 @@ def make_world(n: int, seed: int = 7, questions: Optional[int] = None, teams: Op
     for q in range(questions):
         team = names[q % teams]
         outside = [f.idx for f in facts if f.team != team]
+        if len(outside) < k:
+            raise ValueError(f"{n} writers are too few: a question needs {k} facts of other teams, there are {len(outside)}")
         need: set = set()
         cands_c = [i for i in corrected if facts[i].team != team]
         cands_d = [i for i in disputed if facts[i].team != team]

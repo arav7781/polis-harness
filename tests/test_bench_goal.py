@@ -2,6 +2,8 @@
 
 import asyncio
 
+import pytest
+
 from bench.goal.world import (FieldReports, GONE, answer, fit_head, fit_tail, make_world, read_values, score,
                               tokens, writer_step)
 
@@ -71,3 +73,8 @@ def test_plain_end_to_end_small():
     assert r["accuracy"] is not None and r["killed"] == r["doomed"] == 5
     assert r["facts_lost"] == 5                   # plain asyncio keeps nothing of a dead run
     assert r["tasks_unshared"] == 5 and r["over_budget"] == 0
+
+
+def test_a_world_that_is_too_small_says_so():
+    with pytest.raises(ValueError, match="too few"):
+        make_world(10, 9)

@@ -26,10 +26,15 @@ serve() {        # slots, context per slot, extra arguments
   setsid "$SERVER" -m "$SLM_DIR/$FILE" -a "${FILE%.gguf}" --host 127.0.0.1 --port 11435 \
     -np "$np" -c "$((np * ctx))" -t "${SLM_THREADS:-4}" --jinja "$@" > "$SLM_DIR/server.log" 2>&1 < /dev/null &
   echo $! > "$SLM_DIR/server.pid"
-  for _ in $(seq 120); do
-    curl -s --noproxy 127.0.0.1 "$UP/health" | grep -q ok && break
+  wait_for "$UP"
+}
+
+wait_for() {     # address: up to 2 minutes
+  for _ in $(seq 240); do
+    curl -s --noproxy 127.0.0.1 "$1/health" | grep -q ok && return 0
     sleep 0.5
   done
+  echo "no answer from $1; see the logs in $SLM_DIR"; return 1
 }
 
 halt() {         # one pid file
@@ -58,12 +63,13 @@ case "${1:-status}" in
     setsid "$PY" -m bench.slm.gateway --upstream "$UP" --cache "$SLM_DIR/answers.jsonl" --concurrency 8 \
       > "$SLM_DIR/gateway.log" 2>&1 < /dev/null &
     echo $! > "$SLM_DIR/gateway.pid"
+    wait_for http://127.0.0.1:11434
     ;;
   start-long)
     serve 4 32768 --cache-ram 512
     ;;
   status)
-    curl -s --noproxy 127.0.0.1 "$UP/v1/models" || echo "not running"
+    curl -s --noproxy 127.0.0.1 "$UP/v1/models" && echo || echo "not running"
     ;;
   stop)
     halt "$SLM_DIR/gateway.pid"

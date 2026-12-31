@@ -137,7 +137,8 @@ bench/slm/serve.sh build && bench/slm/serve.sh fetch       # llama.cpp at a pinn
 ```
 
 Check it first: `python -m pytest -q` (all green) and
-`python -m bench.goal.run --quick --seeds <a throwaway seed>` (every harness finishes).
+`python -m bench.goal.run --quick --seeds <a throwaway seed>` (every harness finishes). If AutoGen
+fails with "No module named 'chromadb'", `BENCH_CHROMADB` is not set.
 
 ## Running
 
