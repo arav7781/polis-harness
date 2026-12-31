@@ -46,7 +46,7 @@ PER_PLAN = 2
 def lookups(text: str, fallback: str | None) -> list[str]:
     out = []
     for line in (text or "").splitlines():
-        line = re.sub(r"^[\s\-*\d.)]+", "", line).strip()
+        line = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", line).strip(' "')
         if len(line.split()) >= 3 and not re.match(r"done\b", line, re.I):
             out.append(line[:300])
     return list(dict.fromkeys(out))[:PER_PLAN] or ([fallback] if fallback else [])

@@ -31,12 +31,12 @@ SHARE = {"type": "function", "function": {
         "required": ["finding", "source"]}}}
 LEAD = "You lead research projects. Use only the context you are given."
 ASK = {
-    "plan1": "\n\nNothing has been looked up yet. What should be looked up first to answer this question? Write one or two "
-             "short questions, each on its own line. If one fact is needed before another can be looked up, write only "
-             "the first. Write nothing else.",
-    "plan2": "\n\nYour context has what the department found out so far, for this and other projects. What still has to be "
-             "looked up to answer this question? Write one or two short questions, each on its own line, with the names "
-             "you already know. If nothing is missing, write only DONE.",
+    "plan1": "\n\nNothing has been looked up yet. A researcher will search the library for you. Give the researcher one or two "
+             "short questions to look up first, each on its own line and ending with a question mark. Do not answer them.",
+    "plan2": "\n\nYour context has what the department found out so far, for this and other projects. A researcher will search "
+             "the library for you once more. Give the researcher one or two short questions about what is still missing, "
+             "with the names you already know, each on its own line and ending with a question mark. Do not answer them. "
+             "If nothing is missing, write only DONE.",
     "answer": "\n\nYour context has what the department found out, for this and other projects. Answer this question from "
               "it. Write only the answer itself, in a few words, with no explanation. If the context does not give the "
               "answer, write only: unknown"}
@@ -75,7 +75,7 @@ class ResearchPolicy(ModelPolicy):
         searched = sum(n == "search" for n, _ in hist)
         tools = [SEARCH] if not searched else [SHARE] if searched >= MAX_SEARCHES else [SEARCH, SHARE]
         for _ in range(REPAIRS + 1):
-            res = await self._complete(msgs, tools, "researcher", 200)
+            res = await self._complete(msgs, tools, "researcher", 160)
             call = None
             if res.tool_calls:
                 fn = res.tool_calls[0].get("function") or {}

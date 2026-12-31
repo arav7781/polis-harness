@@ -77,6 +77,11 @@ Public benchmarks: `bench/official/locomo_qa.py` (LoCoMo and MemoryAgentBench) a
 * **Unequal effort.** Polis's code changed in several rounds while its authors
   looked at this kind of task. The others got three setups each and no code
   changes.
+* **The baseline that matters is keyword search.** On the tuning world (200 writers, small
+  model) about 20 lines of BM25 over a shared list got 0.91 of the answers right, Polis
+  0.95, the best other harness 0.61. Most of the distance between Polis and the other
+  harnesses is word matching, not coordination. Report this row next to Polis in every
+  headline, and don't write "ahead of everything" unless Polis clears it too.
 * **Ids.** Every fact has an id that the question names. This suits memories that
   match words (Polis, keyword search). Real questions are vaguer.
 * **Polis gets the entity.** Its `remember` takes the thing a fact is about, and the

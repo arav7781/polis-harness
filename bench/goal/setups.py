@@ -1,7 +1,7 @@
 """How each harness is set up in the goal benchmark, and which setups were tried for it.
 
 Every harness gets the same number of tries: its first setup and two more, each built on the harness's own way
-to share knowledge, chosen with the small model on the tuning seed only (docs/bench/PROTOCOL.md). ``CHOSEN`` is
+to share knowledge, chosen with the small model on the tuning seed only (docs/bench/TESTER.md). ``CHOSEN`` is
 what the published runs use. A setup may use anything the framework offers (or, where it has no shared memory,
 anything the application writes into the place the framework reads), but not the shape of the benchmark: no
 adapter may parse the question or the ids in it.
