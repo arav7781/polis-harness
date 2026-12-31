@@ -313,7 +313,7 @@ class EngramService:
 
     def opt(self, agent: Any, name: str, default: Any) -> Any:
         """A per-agent override of a retrieval option, from ``spec.meta["engram.<name>"]``
-        (``wide``, ``push``, ``trust``, ``digests``): for ablations and special agents."""
+        (``wide``, ``push``, ``trust``, ``digests``, ``style``): for ablations and special agents."""
         spec_meta = getattr(getattr(agent, "spec", None), "meta", None) or {}
         v = spec_meta.get(f"engram.{name}")
         return default if v is None else v
@@ -893,7 +893,7 @@ class EngramService:
 
     # -- what the reader needs, and no more ------------------------------------------------
     def plain(self, agent: Any) -> bool:
-        """Does this agent get plain lines? (``context_style``; an ``engram.style`` in its meta wins)."""
+        """Does this agent get plain lines? (``context_style``; ``engram.style`` in its spec's meta wins)."""
         style = str(self.opt(agent, "style", self.cfg.context_style) or "auto")
         if style != "auto":
             return style == "plain"
