@@ -91,7 +91,7 @@ Public benchmarks: `bench/official/locomo_qa.py` (LoCoMo and MemoryAgentBench) a
   what is relevant to the question and leaves the rest of the budget empty. "X was born
   in Y" does not mention the film the question asks about, so it can be left out. In a
   scripted trial with 24 short findings Polis showed a third fewer of them than the harnesses that simply
-  fill the budget. CrewAI's recall does the same. We saw this before the freeze and left
+  fill the budget; it was the only one to lose any. We saw this before the freeze and left
   it, because no other harness got changes for this task.
 * **Deep research, small teams.** While all findings fit 1,500 tokens, a plain list loses
   nothing. Raise `--projects` to see what happens when they don't.

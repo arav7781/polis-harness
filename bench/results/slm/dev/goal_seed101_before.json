@@ -1,0 +1,183 @@
+{
+ "development": "DEVELOPMENT RUN, NOT A RESULT: made while Polis was being changed and the other harnesses' setups were being chosen.",
+ "kind": "goal-slm",
+ "model": "ollama/qwen2.5-1.5b-instruct-q8_0",
+ "server": {
+  "base_url": "http://127.0.0.1:11434/v1",
+  "model": "ollama/qwen2.5-1.5b-instruct-q8_0",
+  "checked_at": "2026-12-31 15:49:25 UTC",
+  "server_version": null,
+  "details": {
+   "family": null,
+   "parameter_size": null,
+   "quantization": null,
+   "format": null,
+   "parameter_count": null,
+   "trained_context_length": null,
+   "capabilities": null
+  },
+  "loaded": [],
+  "served_models": [
+   "qwen2.5-1.5b-instruct-q8_0"
+  ],
+  "server_env": {}
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpus": 4,
+  "ram_gb": 15.7,
+  "python": "3.13.18",
+  "os": "Linux 6.18.44-fc-v5796",
+  "hostname_hash": 9621
+ },
+ "packages": {
+  "polis-harness": "0.4.0",
+  "langgraph": "1.3.6",
+  "langgraph-checkpoint": "4.4.2",
+  "langgraph-prebuilt": "1.2.0",
+  "langchain-core": "1.9.8",
+  "autogen-agentchat": "0.7.5",
+  "autogen-core": "0.7.5",
+  "autogen-ext": "0.7.5",
+  "crewai": "1.15.56",
+  "openai-agents": "0.20.0",
+  "openai": "2.54.0",
+  "pydantic": "2.14.4",
+  "matplotlib": "3.11.2",
+  "psutil": "7.2.2",
+  "starlette": "1.11.2",
+  "uvicorn": "0.58.0",
+  "httpx": "0.28.1",
+  "@opencode-ai/sdk": "1.19.6",
+  "opencode-ai": "1.19.6",
+  "node": "v22.24.0",
+  "@deepseek-ai/dsh": "0.4.0-rc.2",
+  "@deepseek-ai/dsh-sdk-client": "0.4.0-rc.2",
+  "node (dsh)": "v24.24.0"
+ },
+ "seed": 101,
+ "temperature": 0.0,
+ "plan": [
+  [
+   "polis",
+   50
+  ]
+ ],
+ "model_concurrency": 8,
+ "agents_in_flight": 64,
+ "run_minutes": 60.0,
+ "questions": 32,
+ "total_hours": 9.0,
+ "note": "",
+ "started": "2026-12-31 15:49:25 UTC",
+ "runs": [
+  {
+   "n": 50,
+   "seed": 101,
+   "crash": 0.0,
+   "latency": null,
+   "budget": 1500,
+   "k": 8,
+   "teams": 4,
+   "questions": 32,
+   "writers": 50,
+   "facts": 43,
+   "corrected": 5,
+   "disputed": 2,
+   "coverage": 0.7891,
+   "stale_rate": 1.0,
+   "wrong_rate": 0.0,
+   "accuracy": 0.6992,
+   "goal_completion": 0.0,
+   "goal_complete": false,
+   "counts": {
+    "needed": 256,
+    "fresh": 202,
+    "correct": 179,
+    "wrong_n": 36,
+    "stale_n": 54,
+    "stale": 54,
+    "questions": 32
+   },
+   "memory_tokens_avg": 875.0,
+   "memory_tokens_max": 983,
+   "over_budget": 0,
+   "context_tokens_avg": 1168.8,
+   "doomed": 0,
+   "killed": 0,
+   "facts_lost": 0,
+   "facts_lost_by_role": {},
+   "reports_reread": 0,
+   "tasks_unshared": 5,
+   "duplicate_shares": 0,
+   "model_calls": 190,
+   "seconds": {
+    "phase1": 108.503,
+    "phase2": 31.245,
+    "settle": 0.093,
+    "questions": 492.225,
+    "total": 632.066
+   },
+   "stats": {},
+   "errors": [],
+   "notes": {
+    "ablation": {
+     "record_results": true,
+     "digests": true
+    },
+    "memory": "Engram (engram plugin): automatic context section, budget 1,500; writers use the remember tool (keyed, compare-and-set)",
+    "verdict": "engram.on_verdict (what the board's verifier triggers): trust + dispute collapse",
+    "crash_recovery": "ctx.agents.resume(session_id) + run(None)",
+    "model": "llm_scripted policy in process",
+    "settle": {
+     "written": 59,
+     "unchanged": 0,
+     "ticks": 1,
+     "remaining": 0
+    },
+    "engram_report": {
+     "records": 281
+    }
+   },
+   "peak_rss_mb": 69.2,
+   "agents_in_flight": 64,
+   "model": {
+    "writer_calls": 218,
+    "input_tokens": 175884,
+    "output_tokens": 8218,
+    "text_instead_of_tool": 65,
+    "repairs": 65,
+    "writer_gave_up_format": 1,
+    "writer_step_limit": 4,
+    "question_calls": 32,
+    "answers_unparsed": 17,
+    "latency_s": {
+     "mean": 58.017,
+     "p50": 0.133,
+     "p95": 383.825,
+     "max": 491.932
+    },
+    "model_calls": 250,
+    "name": "ollama/qwen2.5-1.5b-instruct-q8_0",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "concurrency": 8
+   },
+   "model_answers_sample": {
+    "q0006": "svc00006: LEDGER-415789\ninv00023: DUE-6e89aa\ninv00031: DUE-ad02f1\nprt00033: INR-bcfbc3\nsvc00034: CACHE-14cae3\nprt00037: INR-0eb7e2\ninv00039: DUE-47b5a8",
+    "q0003": "sup00000: CANCELLED-d8dcb3\nsvc00002: LEDGER-0c6bdf\nprt00009: INR-c94983\ninv00011: DUE-355108\nsvc00014: DB-dbdefb\nsvc00022: QUEUE-4316b7\nsup00028: PROVISIONAL-b0eaa3",
+    "q0002": "svc00002: CACHE-14cae3\nsvc00006: LEDGER-415789\nsup00008: ACTIVE-5dd3ec\nsvc00022: QUEUE-4316b7\ninv00023: DUE-6e89aa\ninv00031: DUE-ad02f1\nsvc00034: CACHE-14cae3\ninv00039: DUE-47b5a8"
+   },
+   "framework": "Polis",
+   "fw": "polis",
+   "ok": true,
+   "net_attempts": [],
+   "elapsed_s": 632.28,
+   "pid": 13027,
+   "watchdog_peak_rss_mb": 69.5,
+   "wall_with_startup_s": 632.5,
+   "expected_calls": 187
+  }
+ ],
+ "finished": "2026-12-31 15:59:58 UTC",
+ "seconds": 632.5
+}

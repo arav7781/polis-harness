@@ -29,13 +29,10 @@ class Scripted:
     async def complete(self, messages, tools, purpose="", max_tokens=0):
         text, calls = "", []
         user = messages[1]["content"]
-        if purpose == "researcher":
-            if messages[-1]["role"] != "tool":
-                q = user.split("Look this up in the library: ")[1].split("\n")[0]
-                calls = [("search", {"query": q})]
-            else:
-                first = messages[-1]["content"].splitlines()[0]
-                calls = [("share", {"finding": first.split(": ", 1)[1], "source": 1})]
+        if purpose == "search":
+            calls = [("search", {"query": user.split("Look this up in the library: ")[1].split("\n")[0]})]
+        elif purpose == "finding":
+            text = messages[-1]["content"].splitlines()[0].split(": ", 1)[1]
         else:
             film = user.rsplit("director of Film ", 1)[1].split()[0]
             who = user.split(f"Film {film} was directed by ")

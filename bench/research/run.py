@@ -176,7 +176,7 @@ def main(argv=None) -> int:
     ap.add_argument("--sets", default=",".join(FILES))
     ap.add_argument("--seeds", required=True, help=f"comma list; each draws other questions. '{DEV}' is the development "
                                                    "sample, which no other seed can draw from")
-    ap.add_argument("--projects", type=int, default=24, help="questions a department works on at once")
+    ap.add_argument("--projects", type=int, default=16, help="questions a department works on at once")
     ap.add_argument("--model-concurrency", type=int, default=8)
     ap.add_argument("--run-minutes", type=float, default=60.0)
     ap.add_argument("--append", action="store_true", help="resume: keep the finished runs in the results file")

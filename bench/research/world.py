@@ -30,8 +30,8 @@ FILES = {
                 "musique/dev.jsonl", "15fa63794d18a94ce12411aca6e2327e65b6e83b0b1490efab3f1962e48abf3b")}
 #: questions looked at while this benchmark was built: ``pick(items, DEV, DEV_N)``. Never in another sample.
 DEV, DEV_N = "dev", 24
-TOP = 4                    # paragraphs per search
-PASSAGE_CHARS = 700        # of each paragraph
+TOP = 3                    # paragraphs per search
+PASSAGE_CHARS = 1000       # of each paragraph
 
 
 # -- scoring, as the two official scripts ----------------------------------------------------
@@ -121,7 +121,7 @@ class Library:
         return self.cache[q]
 
     def show(self, ids: list[int]) -> str:
-        return "\n".join(f"[{i + 1}] {self.docs[d][0]}: {self.docs[d][1][:PASSAGE_CHARS]}" for i, d in enumerate(ids)) \
+        return "\n".join(f"{self.docs[d][0]}: {self.docs[d][1][:PASSAGE_CHARS]}" for d in ids) \
             or "nothing found"
 
 

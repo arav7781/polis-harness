@@ -49,8 +49,9 @@ SETUPS: dict = {
         "top20": "the same, the 20 best notes"},
 }
 
-FIRST = {fw: next(iter(s)) for fw, s in SETUPS.items()}
-CHOSEN = dict(FIRST)
+#: the setup with the most right answers on the tuning world (bench/results/slm/dev/tuning.json)
+CHOSEN = {"polis": "default", "langgraph": "top120", "autogen": "vector", "crewai": "recall", "agents": "keyed",
+          "opencode": "keyed", "dsh": "keyed", "plain": "keyed", "search": "fill"}
 
 
 def split(fw: str) -> tuple:

@@ -24,7 +24,7 @@ that row. "Keyword search, no harness" is about 20 lines around BM25.
 | [LongMemEval](#longmemeval-finding-the-evidence) | does memory find the evidence among ~48 chat sessions? | all of LongMemEval_S that has evidence | none | yes, its retrieval metrics |
 | [LoCoMo](#locomo-answering-from-long-conversations) | answers from conversations that span months | 100 questions, 2 of 10 conversations | small | yes, token F1 |
 | [MemoryAgentBench](#memoryagentbench-facts-that-change) | facts that contradict each other; the newest wins | 50 of 100 questions per pool | small | yes, substring match |
-| [Deep research](#deep-research-in-a-team) | a team looks things up step by step and answers from shared memory | HotpotQA and MuSiQue, 24 questions per sample, all documents of both dev sets | small | yes, answer F1 and exact match |
+| [Deep research](#deep-research-in-a-team) | a team looks things up step by step and answers from shared memory | HotpotQA and MuSiQue, 16 questions per sample, all documents of both dev sets | small | yes, answer F1 and exact match |
 | [BFCL v3](#bfcl-calling-the-right-function) | the right function with the right arguments | 100 questions, 4 categories | small | yes, its AST checker |
 
 ## LongMemEval: finding the evidence
@@ -87,11 +87,11 @@ EMNLP 2018; two documents per question) and
 [MuSiQue](https://github.com/StonyBrookNLP/musique) (Trivedi et al., TACL 2022;
 two to four steps, built so that steps can't be skipped).
 
-A department works on 24 questions at once, with one shared memory. For each
-question a lead decides what to look up first; researchers search and share what
-they found, with its source; the lead decides again from what the harness puts in
+A department works on 16 questions at once, with one shared memory. For each
+question a lead decides what to look up first; researchers search once each and
+share what they found, with its source; the lead decides again from what the harness puts in
 front of it; researchers fill the gaps; the lead answers from memory. Every harness
-gets the same search tool (BM25, four paragraphs a search, over every document of
+gets the same search tool (BM25, three paragraphs a search, over every document of
 the whole dev set: 66,635 and 21,100), model, prompts, step limits, order of phases
 and 1,500 tokens of memory. The harness decides one thing: which findings reach the
 lead.
