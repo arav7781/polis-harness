@@ -8,7 +8,8 @@ which worlds (seeds) to use: pick your own, and write them down before you start
 The frozen version is the tag `frozen-for-testing`. `git diff frozen-for-testing -- polis rust bench`
 must show only files under `bench/results/` when you are done, and two report programs changed on
 1 January (`bench/slm/report.py`: the chart caption names every seed; `bench/readme.py`: the word for
-unfinished parts).
+unfinished parts), and `polis/demo.py`, the crash demo's script, which could pick its victims too early and stop
+with an error. No benchmark uses it.
 
 ## What is asked
 

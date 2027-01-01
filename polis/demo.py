@@ -178,10 +178,19 @@ def run(workers: int = 16, suppliers: int = 48, months: int = 2, lease: float = 
                 ids.append(board.post("gst.reconcile", payload, task_id=gst.task_id(g, p)))
             _log(f"posted {len(ids)} tasks for {p}")
             if mi == 0:
-                # wait for a moment when many tasks are in flight, then inject faults
-                wait_for(lambda: len(holders(board)) >= 3, 10)
-                h = holders(board)
-                cands = [a for a in h if a not in (sloppy, dup, crasher)]
+                # wait for a moment when many tasks are in flight and two of the agents that
+                # have no fault of their own hold one, then inject faults
+                spared = (sloppy, dup, crasher)
+                seen: dict = {}
+
+                def ready():
+                    seen.clear()
+                    seen.update(holders(board))
+                    return len(seen) >= 3 and sum(a not in spared for a in seen) >= 2
+                if not wait_for(ready, 30):
+                    raise RuntimeError("the workers did not pick up enough tasks within 30 s")
+                h = dict(seen)
+                cands = [a for a in h if a not in spared]
                 killed, frozen = cands[0], cands[1]
                 frozen_task = h[frozen]
                 fence_at_freeze = board.task(frozen_task)["fence"]
