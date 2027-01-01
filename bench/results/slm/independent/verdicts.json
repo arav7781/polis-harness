@@ -1,0 +1,42 @@
+{
+ "goal/50/clean": {
+  "DeepSeek Harness": "too close to call",
+  "Keyword search, no harness": "too close to call",
+  "Plain asyncio": "too close to call",
+  "OpenCode": "too close to call",
+  "CrewAI": "too close to call",
+  "AutoGen": "too close to call",
+  "LangGraph": "too close to call",
+  "OpenAI Agents SDK": "too close to call"
+ },
+ "goal/50/goal_completion": {
+  "DeepSeek Harness": "Polis ahead",
+  "Keyword search, no harness": "too close to call",
+  "Plain asyncio": "Polis ahead",
+  "OpenCode": "Polis ahead",
+  "CrewAI": "Polis ahead",
+  "AutoGen": "Polis ahead",
+  "LangGraph": "Polis ahead",
+  "OpenAI Agents SDK": "Polis ahead"
+ },
+ "goal/200/clean": {
+  "Keyword search, no harness": "too close to call",
+  "DeepSeek Harness": "Polis ahead",
+  "AutoGen": "Polis ahead",
+  "OpenAI Agents SDK": "Polis ahead",
+  "OpenCode": "Polis ahead",
+  "CrewAI": "Polis ahead",
+  "Plain asyncio": "Polis ahead",
+  "LangGraph": "Polis ahead"
+ },
+ "goal/200/goal_completion": {
+  "Keyword search, no harness": "too close to call",
+  "DeepSeek Harness": "Polis ahead",
+  "AutoGen": "Polis ahead",
+  "OpenAI Agents SDK": "Polis ahead",
+  "OpenCode": "Polis ahead",
+  "CrewAI": "Polis ahead",
+  "Plain asyncio": "Polis ahead",
+  "LangGraph": "Polis ahead"
+ }
+}

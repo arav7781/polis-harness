@@ -11,8 +11,9 @@ a leaderboard or with a published score, which use large models, whole
 datasets and sometimes another metric.
 
 **The same rules for everybody.** The runners and every adapter were written by
-Polis's authors; the numbers come from an independent run of the frozen code
-([TESTER.md](TESTER.md)). Every memory gets the same question and hands over its
+Polis's authors; the numbers are to come from an independent run of the frozen code
+([TESTER.md](TESTER.md)). **That run is pending.** Only LongMemEval has numbers below, from
+the authors' own run of 31 December 2026. Every memory gets the same question and hands over its
 best hits that fit 1,200 tokens. LangGraph, CrewAI and AutoGen use their own
 stores with the same offline embedder as Polis. The OpenAI Agents SDK has no
 searchable memory, so its session carries everything, where that fits the model.
@@ -97,7 +98,9 @@ Engram uses. A learned embedding model would lift it (and Engram); none was used
 
 ## LoCoMo: answering from long conversations
 
-![LoCoMo QA](public_locomo.png)
+_Pending._
+
+<!-- ![LoCoMo QA](public_locomo.png) -->
 
 [LoCoMo](https://github.com/snap-research/locomo) (Maharana et al., ACL 2024),
 question answering with the official prompts and token F1. The questions come
@@ -112,7 +115,9 @@ all ten conversations, is in [MEMORY.md](MEMORY.md).
 
 ## MemoryAgentBench: facts that change
 
-![MemoryAgentBench](public_memoryagentbench.png)
+_Pending._
+
+<!-- ![MemoryAgentBench](public_memoryagentbench.png) -->
 
 [MemoryAgentBench](https://github.com/HUST-AI-HYZ/MemoryAgentBench) (Hu et al.,
 ICLR 2026), the conflict-resolution task with single-hop questions: a pool of
@@ -126,7 +131,9 @@ every memory may hand over about 1,200 tokens.
 
 ## Deep research in a team
 
-![Deep research](public_research.png)
+_Pending._
+
+<!-- ![Deep research](public_research.png) -->
 
 Questions that no single document answers, with official answers and official
 scoring: [HotpotQA](https://hotpotqa.github.io) (Yang et al., EMNLP 2018), two
@@ -159,7 +166,9 @@ no other sample can contain.
 
 ## BFCL: calling the right function
 
-![BFCL](public_bfcl.png)
+_Pending._
+
+<!-- ![BFCL](public_bfcl.png) -->
 
 The [Berkeley Function Calling Leaderboard](https://github.com/ShishirPatil/gorilla/tree/main/berkeley-function-call-leaderboard)
 v3, single-turn Python categories. This one measures the model more than the

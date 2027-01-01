@@ -13,9 +13,11 @@ reader is in [SLM.md](SLM.md).
 
 This benchmark was designed by Polis's own authors, around the problem Polis is
 built for: facts spread over many agents, corrected and disputed. Polis was
-improved in several rounds while looking at its results (below). So the published
-tables come from an independent run on worlds (seeds) the authors had not looked
-at, with the code frozen first; see [TESTER.md](TESTER.md).
+improved in several rounds while looking at its results (below). So the code was
+frozen for an independent run on worlds (seeds) the authors had not looked at; see
+[TESTER.md](TESTER.md). **That run is pending.** The tables and charts on this page are still
+the authors' run of 30 December 2026, on seeds used while changing Polis and with the
+first setup of every harness (CrewAI's is its weakest). Don't quote them.
 
 Systems: Polis (plus two ablations and the same harness with its model over
 HTTP), LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK, OpenCode and DeepSeek

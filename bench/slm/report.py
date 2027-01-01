@@ -108,6 +108,11 @@ def by_seed(doc: dict) -> dict:
     return out
 
 
+def seeds_of(doc: dict) -> str:
+    """Every seed in the file; a resumed run's own argument names only the last ones."""
+    return ", ".join(dict.fromkeys(str(r["seed"]) for r in doc.get("runs", []) if r.get("ok")))
+
+
 def mean(rs: list, key: str) -> float:
     return sum(r[key] or 0.0 for r in rs) / len(rs)
 
@@ -142,7 +147,7 @@ def charts_goal(doc, out: Path) -> list:
         fig.suptitle(title, fontsize=13, x=0.01, ha="left")
         axes[0].set_xlabel(textwrap.fill(label, 60), loc="left")
         r0 = next(iter(runs.values()))[0]
-        ps.save(fig, str(out / f"fair_{name}.png"), note(doc, f"Worlds (seeds) {doc.get('seeds')}, the same for every harness; "
+        ps.save(fig, str(out / f"fair_{name}.png"), note(doc, f"Worlds (seeds) {seeds_of(doc)}, the same for every harness; "
                          f"{r0['questions']} question agents x 8 facts each. Bar: mean. Dots: each world. The benchmark was "
                          "designed by Polis's authors, who also wrote every adapter."))
         made.append(f"fair_{name}.png")
@@ -424,7 +429,7 @@ def chart_research(doc, out: Path) -> list:
         ax.set_title(RESEARCH_SETS[s], fontsize=11)
         ax.set_xlabel("official answer F1 (0 to 1)")
     fig.suptitle("Deep research in a team", fontsize=13, x=0.01, ha="left")
-    ps.save(fig, str(out / "public_research.png"), note(doc, f"Question samples (seeds) {doc.get('seeds')}, {doc['projects']} questions "
+    ps.save(fig, str(out / "public_research.png"), note(doc, f"Question samples (seeds) {seeds_of(doc)}, {doc['projects']} questions "
                                                              "each, the same for every harness. Bar: mean. Dots: each sample."))
     return ["public_research.png"]
 

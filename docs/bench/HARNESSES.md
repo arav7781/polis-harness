@@ -1,5 +1,8 @@
 # Polis compared with other agent harnesses
 
+_The authors' own runs, 30 and 31 December 2026. An independent run of the frozen code is
+pending._
+
 This compares what a harness itself controls: how much time and memory it
 adds per agent and per step, how far it scales in one process, how it fans
 out to sub-agents, whether shared state survives many agents writing at

@@ -87,8 +87,13 @@ and the rest come after that.
 
 * **Who tested.** Polis's authors built the benchmark programs and wrote every
   adapter, Polis's and the others'. That is a conflict of interest. So the code
-  was frozen first, and the numbers below come from an independent run on worlds
-  the authors hadn't seen ([TESTER.md](docs/bench/TESTER.md)).
+  was frozen first, and a separate AI session that had not worked on Polis reviewed
+  it, picked unseen worlds, fixed the rules for a win in advance and ran it
+  ([review](docs/bench/TEST_REVIEW.md), [rules](docs/bench/TEST_PROTOCOL.md)).
+* **Where this stands (1 January 2027).** That test has finished memory and tasks
+  with a real small model, the next section. Deep research, the public benchmarks,
+  the 1,000-writer runs and the speed and crash runs are still pending. The speed,
+  crash and retrieval numbers further down are the authors' own earlier runs.
 * **The same for everyone.** Model, tasks, tools, output limits, memory budget,
   time limits and machine; the harnesses run in a shuffled order. Each uses its
   own memory feature, in the best of three setups
@@ -106,6 +111,57 @@ Machine: Intel Xeon Processor @ 2.10GHz, 4 virtual CPUs, 15.7 GB RAM, Python 3.1
 
 <!-- machine:end -->
 
+### Memory and tasks with a real small model
+
+Writer agents each find a fact with a tool and share it; some facts are corrected
+later, some claims are refuted. Then question agents have to answer eight
+questions each from what their harness puts in front of them. The same small model
+makes every tool call and writes every answer. We designed this one around the
+problem Polis is built for, so weigh it accordingly. [Method and all
+tables](docs/bench/SLM.md).
+
+* **Tasks finished:** Polis is ahead of all six harnesses at both sizes. Against
+  plain keyword search over a shared list, with no harness at all, it is **too
+  close to call**: the average is higher, but the ranges overlap.
+* **Memory:** at 200 writers Polis is ahead of all six harnesses and level with
+  keyword search (0.999 and 1.000). At 50 writers everybody is level.
+* So Polis does not lead overall. The questions name exact ids, which suits word
+  matching, and that is what Polis's memory and keyword search have in common.
+
+<p align="center"><img src="docs/bench/fair_tasks.png" alt="Question tasks with all 8 answers right, per harness, at 50 and 200 writers" width="760"></p>
+
+<!-- slm:start -->
+
+| 50 writer agents, 4 worlds, small model | memory: needed facts found, up to date and clean | tasks finished, all answers right | single answers right |
+|---|---|---|---|
+| **Polis** | 0.99 (0.97-1.00) | 0.59 (0.47-0.72) | 0.91 (0.86-0.95) |
+| LangGraph | 0.99 (0.97-1.00) | 0.21 (0.16-0.28) | 0.82 (0.78-0.85) |
+| AutoGen | 0.99 (0.97-1.00) | 0.20 (0.16-0.25) | 0.78 (0.75-0.80) |
+| CrewAI | 0.96 (0.90-1.00) | 0.09 (0.00-0.16) | 0.74 (0.70-0.79) |
+| OpenAI Agents SDK | 0.99 (0.97-1.00) | 0.09 (0.00-0.19) | 0.74 (0.68-0.80) |
+| OpenCode | 0.99 (0.97-1.00) | 0.07 (0.03-0.16) | 0.71 (0.66-0.75) |
+| DeepSeek Harness | 0.99 (0.97-1.00) | 0.03 (0.00-0.06) | 0.61 (0.58-0.66) |
+| Plain asyncio | 0.99 (0.97-1.00) | 0.13 (0.03-0.28) | 0.78 (0.73-0.81) |
+| Keyword search, no harness | 0.99 (0.97-1.00) | 0.52 (0.38-0.66) | 0.89 (0.85-0.94) |
+
+| 200 writer agents, 4 worlds, small model | memory: needed facts found, up to date and clean | tasks finished, all answers right | single answers right |
+|---|---|---|---|
+| **Polis** | 1.00 (1.00-1.00) | 0.66 (0.62-0.69) | 0.94 (0.94-0.95) |
+| LangGraph | 0.94 (0.92-0.95) | 0.01 (0.00-0.03) | 0.59 (0.54-0.67) |
+| AutoGen | 0.97 (0.96-0.98) | 0.08 (0.06-0.12) | 0.63 (0.55-0.71) |
+| CrewAI | 0.96 (0.95-0.97) | 0.03 (0.00-0.06) | 0.55 (0.49-0.61) |
+| OpenAI Agents SDK | 0.91 (0.88-0.93) | 0.01 (0.00-0.03) | 0.48 (0.41-0.58) |
+| OpenCode | 0.90 (0.88-0.92) | 0.00 (0.00-0.00) | 0.41 (0.36-0.45) |
+| DeepSeek Harness | 0.92 (0.91-0.94) | 0.02 (0.00-0.03) | 0.46 (0.38-0.53) |
+| Plain asyncio | 0.92 (0.88-0.95) | 0.00 (0.00-0.00) | 0.50 (0.46-0.53) |
+| Keyword search, no harness | 1.00 (1.00-1.00) | 0.45 (0.31-0.66) | 0.89 (0.86-0.93) |
+
+<!-- slm:end -->
+
+Mean over 4 worlds, lowest and highest in brackets, 32 question agents in each.
+LangGraph, AutoGen and CrewAI were also run with a learned embedder; none did better
+with it ([table](docs/bench/SLM.md#with-a-learned-embedder)).
+
 ### Public benchmarks
 
 Official data and scoring, with a small open model (Qwen2.5-1.5B, on the CPU)
@@ -114,7 +170,7 @@ them.
 
 <!-- public:start -->
 
-_Not run yet._
+_Pending: the run on the frozen version has not finished yet._
 
 <!-- public:end -->
 
@@ -129,27 +185,12 @@ find and answer from shared memory, on public questions that need two documents:
 
 <!-- research:start -->
 
-_Not run yet._
+_Pending: the run on the frozen version has not finished yet._
 
 <!-- research:end -->
 
 Official answer scores. "Own findings at hand" is the memory measure: what the team
 found that the harness put in front of the agent who answers.
-
-### Memory and tasks with a real small model
-
-Writer agents each find a fact with a tool and share it; some facts are corrected
-later, some claims are refuted. Then question agents have to answer eight
-questions each from what their harness puts in front of them. The same small model
-makes every tool call and writes every answer. We designed this one around the
-problem Polis is built for, so weigh it accordingly. [Method and all
-tables](docs/bench/SLM.md).
-
-<!-- slm:start -->
-
-_Not run yet._
-
-<!-- slm:end -->
 
 ### The same task at 1,000 writers (scripted model)
 
@@ -158,11 +199,13 @@ table](docs/bench/GOAL.md).
 
 <!-- goal:start -->
 
-_Not run yet._
+_Pending: the run on the frozen version has not finished yet._
 
 <!-- goal:end -->
 
 ### Coordination under crashes and races
+
+_The authors' own run of 31 December 2026; the independent one is pending._
 
 <!-- coordination:start -->
 
@@ -181,6 +224,8 @@ append-only memory. In the others the application brings its own lock.
 <p align="center"><img src="docs/bench/crash_recovery.png" alt="Tasks done twice after a crash and restart" width="640"></p>
 
 ### Speed and scale
+
+_The authors' own run of 30 December 2026; the independent one is pending._
 
 Wall time for N agents running at once (2 model calls of 50 ms plus 1 tool call
 each). Polis keeps a durable session log, signed identities and shared memory on
@@ -214,7 +259,7 @@ same results, which the tests check.
 
 <!-- core:start -->
 
-_Not run yet._
+_Pending: the run on the frozen version has not finished yet._
 
 <!-- core:end -->
 
@@ -223,6 +268,8 @@ Building it takes a Rust toolchain: `pip install maturin`, then
 Without it everything works, slower ([docs/ENGRAM.md](docs/ENGRAM.md)).
 
 ### Memory: LoCoMo retrieval and thousands of agents
+
+_The authors' own runs; the independent ones are pending._
 
 <!-- memory:start -->
 

@@ -6,7 +6,9 @@ and reports what comes out. This page is all that person needs. Nothing here say
 which worlds (seeds) to use: pick your own, and write them down before you start.
 
 The frozen version is the tag `frozen-for-testing`. `git diff frozen-for-testing -- polis rust bench`
-must show only files under `bench/results/` when you are done.
+must show only files under `bench/results/` when you are done, and two report programs changed on
+1 January (`bench/slm/report.py`: the chart caption names every seed; `bench/readme.py`: the word for
+unfinished parts).
 
 ## What is asked
 

@@ -1,0 +1,13 @@
+{
+ "first host": {
+  "cpu": "Intel Xeon 2.60GHz (Ice Lake, AVX-512 VNNI), 4 vCPU",
+  "runs": "goal.json: 229505 and 288629 at 50 writers, 229505 at 200"
+ },
+ "first host's build on the second machine": {
+  "runs": "goal_learned.json: 229505 langgraph and crewai"
+ },
+ "second machine": {
+  "cpu": "Intel Xeon 2.10GHz (Sapphire Rapids, AMX), 4 vCPU, llama.cpp rebuilt there with the same commit and flags",
+  "runs": "everything else"
+ }
+}

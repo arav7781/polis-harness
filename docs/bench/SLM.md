@@ -37,10 +37,68 @@ harnesses in a shuffled order in each.
   and model together, and a 1.5B model gets one of eight wrong easily, so *answers
   right* is shown too, and *reports filed right* for the writers.
 
+These numbers come from the independent test: unseen worlds, rules fixed in advance
+([review](TEST_REVIEW.md), [rules](TEST_PROTOCOL.md)). The cloud machine was replaced
+during the runs; each world at each size ran whole on one of the two
+(`bench/results/slm/independent/hosts.json`), and the one run that was cut off by it was
+set aside and repeated (`discarded.json` there).
+
 <!-- slm-goal:start -->
+
+**50 writer agents, 32 question agents, 4 worlds**
+
+| harness | memory: found and clean | found | outdated value shown | refuted value shown | Polis is | tasks finished | answers right | reports filed right | Polis is | context tokens per question |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Polis | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) |  | 0.59 (0.47-0.72) | 0.91 (0.86-0.95) | 0.99 (0.98-1.00) |  | 191 |
+| LangGraph | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.21 (0.16-0.28) | 0.82 (0.78-0.85) | 0.99 (0.98-1.00) | ahead | 382 |
+| AutoGen | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.20 (0.16-0.25) | 0.78 (0.75-0.80) | 0.99 (0.98-1.00) | ahead | 443 |
+| CrewAI | 0.96 (0.90-1.00) | 0.96 (0.90-1.00) | 0.11 (0.00-0.23) | 0.00 (0.00-0.00) | too close to call | 0.09 (0.00-0.16) | 0.74 (0.70-0.79) | 0.96 (0.94-0.98) | ahead | 448 |
+| OpenAI Agents SDK | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.09 (0.00-0.19) | 0.74 (0.68-0.80) | 0.99 (0.98-1.00) | ahead | 382 |
+| OpenCode | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.07 (0.03-0.16) | 0.71 (0.66-0.75) | 0.99 (0.98-1.00) | ahead | 483 |
+| DeepSeek Harness | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.03 (0.00-0.06) | 0.61 (0.58-0.66) | 0.99 (0.98-1.00) | ahead | 541 |
+| Plain asyncio | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.13 (0.03-0.28) | 0.78 (0.73-0.81) | 0.99 (0.98-1.00) | ahead | 379 |
+| Keyword search, no harness | 0.99 (0.97-1.00) | 0.99 (0.97-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.52 (0.38-0.66) | 0.89 (0.85-0.94) | 0.99 (0.98-1.00) | too close to call | 380 |
+
+**200 writer agents, 32 question agents, 4 worlds**
+
+| harness | memory: found and clean | found | outdated value shown | refuted value shown | Polis is | tasks finished | answers right | reports filed right | Polis is | context tokens per question |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Polis | 1.00 (1.00-1.00) | 1.00 (1.00-1.00) | 0.00 (0.00-0.02) | 0.00 (0.00-0.00) |  | 0.66 (0.62-0.69) | 0.94 (0.94-0.95) | 1.00 (0.99-1.00) |  | 141 |
+| LangGraph | 0.94 (0.92-0.95) | 0.94 (0.92-0.95) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | ahead | 0.01 (0.00-0.03) | 0.59 (0.54-0.67) | 1.00 (0.99-1.00) | ahead | 1,040 |
+| AutoGen | 0.97 (0.96-0.98) | 0.97 (0.96-0.98) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | ahead | 0.08 (0.06-0.12) | 0.63 (0.55-0.71) | 1.00 (0.99-1.00) | ahead | 1,377 |
+| CrewAI | 0.96 (0.95-0.97) | 0.96 (0.95-0.97) | 0.05 (0.00-0.17) | 0.00 (0.00-0.00) | ahead | 0.03 (0.00-0.06) | 0.55 (0.49-0.61) | 0.96 (0.95-0.97) | ahead | 1,388 |
+| OpenAI Agents SDK | 0.91 (0.88-0.93) | 0.91 (0.88-0.93) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | ahead | 0.01 (0.00-0.03) | 0.48 (0.41-0.58) | 1.00 (0.99-1.00) | ahead | 1,322 |
+| OpenCode | 0.90 (0.88-0.92) | 0.90 (0.88-0.92) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | ahead | 0.00 (0.00-0.00) | 0.41 (0.36-0.45) | 1.00 (0.99-1.00) | ahead | 1,421 |
+| DeepSeek Harness | 0.92 (0.91-0.94) | 0.92 (0.91-0.94) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | ahead | 0.02 (0.00-0.03) | 0.46 (0.38-0.53) | 1.00 (0.99-1.00) | ahead | 1,483 |
+| Plain asyncio | 0.92 (0.88-0.95) | 0.92 (0.88-0.95) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | ahead | 0.00 (0.00-0.00) | 0.50 (0.46-0.53) | 1.00 (0.99-1.00) | ahead | 1,319 |
+| Keyword search, no harness | 1.00 (1.00-1.00) | 1.00 (1.00-1.00) | 0.00 (0.00-0.00) | 0.00 (0.00-0.00) | too close to call | 0.45 (0.31-0.66) | 0.89 (0.86-0.93) | 1.00 (0.99-1.00) | too close to call | 1,321 |
+
+Mean over the worlds, lowest and highest in brackets. "Ahead" or "behind" only when the two ranges do not overlap. Runs that failed or were skipped: 0.
+
 <!-- slm-goal:end -->
 
+## With a learned embedder
+
+LangGraph, AutoGen and CrewAI rank by vectors, and the adapters give them Polis's
+offline hashing embedder. The tester called that the largest handicap in the setup
+and ran the three again with all-MiniLM-L6-v2, a small learned model, on the same
+worlds at 200 writers. All three found fewer of these exact-id facts with it, so the
+tables above keep their better rows.
+
+| harness | embedder | memory: found and clean | tasks finished | answers right |
+|---|---|---|---|---|
+| LangGraph | Polis's hashing embedder | 0.94 (0.92-0.95) | 0.01 (0.00-0.03) | 0.59 (0.54-0.67) |
+| LangGraph | all-MiniLM-L6-v2 | 0.77 (0.76-0.78) | 0.00 (0.00-0.00) | 0.46 (0.46-0.47) |
+| AutoGen | Polis's hashing embedder | 0.97 (0.96-0.98) | 0.08 (0.06-0.12) | 0.63 (0.55-0.71) |
+| AutoGen | all-MiniLM-L6-v2 | 0.87 (0.85-0.89) | 0.02 (0.00-0.03) | 0.53 (0.44-0.62) |
+| CrewAI | Polis's hashing embedder | 0.96 (0.95-0.97) | 0.03 (0.00-0.06) | 0.55 (0.49-0.61) |
+| CrewAI | all-MiniLM-L6-v2 | 0.88 (0.84-0.91) | 0.00 (0.00-0.00) | 0.47 (0.45-0.51) |
+
+Raw results: `bench/results/slm/independent/goal_learned.json`.
+
 ## The setups tried
+
+_Development results, used only to choose the setups._
 
 Every harness was tried in three setups on its own memory feature, with this
 model, on one tuning world (seed 7, 200 writers), and keeps the one with the most
@@ -137,8 +195,13 @@ All development runs, from before and after each change, are in
   tasks (facts spread over many agents, corrected and disputed) are the ones Polis
   is built for. [PUBLIC.md](PUBLIC.md) has benchmarks others designed.
 * Every fact has an id that the question names. That suits memories that match
-  words (Polis, keyword search) more than ones that match meaning, and the only
-  embedder here, the same for every harness, is a hashing one without a model.
+  words (Polis, keyword search) more than ones that match meaning.
+* Polis's search was changed after seeing it miss facts on this kind of task (above).
+  The others got three setups each, not code.
+* Polis is told which thing a fact is about as a separate field; the others have it
+  only in the text.
+* OpenCode and DeepSeek Harness are coding agents without a shared memory store. Their
+  rows measure a notes file cut to its newest 1,500 tokens.
 * An application can beat its framework's plain memory with code of its own. One
   that split the question and searched the store once per item would find nearly
   everything in any harness; the adapters are not allowed to use the question's

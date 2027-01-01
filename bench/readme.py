@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[1]
 RESULTS = REPO / "bench" / "results"
 README = REPO / "README.md"
 ORDER = ["polis", "langgraph", "autogen", "crewai", "agents", "opencode", "dsh", "plain", "search"]
-NOT_YET = "_Not run yet._"
+NOT_YET = "_Pending: the run on the frozen version has not finished yet._"
 NAMES = {"polis": "**Polis**", "langgraph": "LangGraph", "autogen": "AutoGen", "crewai": "CrewAI",
          "agents": "OpenAI Agents SDK", "opencode": "OpenCode", "dsh": "DeepSeek Harness", "plain": "Plain asyncio",
          "search": "Keyword search, no harness"}
