@@ -62,6 +62,7 @@ from typing import Any, Awaitable, Callable, Optional
 from polis.kernel import Context, Plugin as _BasePlugin
 from polis.kernel.services import Tool, ToolInvocation
 from polis.kernel.types import ToolResult
+from polis.plugins._proc import exited
 
 log = logging.getLogger("polis.mcp")
 
@@ -335,7 +336,7 @@ class StdioClient:
                         p.terminate()
                     elif step == "kill":
                         p.kill()
-                    await asyncio.wait_for(p.wait(), grace)
+                    await asyncio.wait_for(exited(p), grace)
                     break
                 except ProcessLookupError:
                     break

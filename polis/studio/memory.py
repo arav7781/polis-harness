@@ -32,8 +32,10 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import logging
+import random
 import re
 import threading
+import time
 from typing import Any, Iterable, Optional
 
 from polis.engram.consolidate import DIGEST_KEY
@@ -48,7 +50,7 @@ __all__ = ["EngramMemory", "packed_to_dict", "parent_scope"]
 API_READER = Actor(agent_id="human:studio", caps=frozenset({"mem:*"}))
 #: who writes digests
 CONSOLIDATOR = Actor(agent_id="engram:studio-consolidator", caps=frozenset({"mem:*"}))
-CAS_RETRIES = 8
+CAS_RETRIES = 12
 MAX_PARENTS = 32
 
 # ids of the records the current agent was given by its last recall
@@ -229,6 +231,7 @@ class EngramMemory:
                 except Conflict:
                     if attempt == CAS_RETRIES - 1:
                         raise
+                    time.sleep(random.uniform(0, min(0.001 * 2 ** attempt, 0.05)))     # writers that collide step apart
         run_id = meta.get("run_id")
         if run_id:
             with self._lock:

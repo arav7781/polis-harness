@@ -62,6 +62,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from polis.kernel import Context, KernelError, Plugin as BasePlugin, ToolDenied
+from polis.plugins._proc import exited
 
 log = logging.getLogger("polis.plugins.sandbox")
 
@@ -260,7 +261,7 @@ class SandboxService:
                 finally:
                     proc.stdin.close()
             try:
-                await asyncio.wait_for(proc.wait(), timeout=max(0.0, limit - (time.monotonic() - start)))
+                await asyncio.wait_for(exited(proc), timeout=max(0.0, limit - (time.monotonic() - start)))
             except asyncio.TimeoutError:
                 timed_out = True
                 await self._kill_group(pgid, proc)
@@ -294,7 +295,7 @@ class SandboxService:
             await asyncio.sleep(0.02)
         _killpg(pgid, signal.SIGKILL)
         try:
-            await asyncio.wait_for(proc.wait(), timeout=5.0)
+            await asyncio.wait_for(exited(proc), timeout=5.0)
         except asyncio.TimeoutError:  # pragma: no cover - the kernel did not reap it
             log.warning("process %s did not exit after SIGKILL", proc.pid)
 

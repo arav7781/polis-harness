@@ -81,6 +81,7 @@ from typing import Any, Optional
 
 from polis.kernel import AgentStop, Plugin as _BasePlugin, ToolDenied
 from polis.kernel.types import Message, ToolResult
+from polis.plugins._proc import exited
 
 log = logging.getLogger("polis.plugins.hooks")
 
@@ -293,7 +294,7 @@ async def run_hook(spec: HookSpec, payload: dict, cwd: str, env: dict) -> HookOu
     except asyncio.TimeoutError:
         _kill(proc)
         try:
-            await asyncio.wait_for(proc.wait(), timeout=5)
+            await asyncio.wait_for(exited(proc), timeout=5)
         except asyncio.TimeoutError:  # pragma: no cover
             pass
         o.timed_out = True

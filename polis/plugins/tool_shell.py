@@ -52,6 +52,7 @@ from typing import Any, Iterable, Optional
 from polis.kernel import Plugin as _Plugin
 from polis.kernel.services import Tool, ToolDenied, ToolInvocation
 from polis.kernel.types import ToolResult
+from polis.plugins._proc import exited
 
 DEFAULT_DENY = [
     r"rm\s+-rf\s+/(\s|$)",
@@ -166,11 +167,11 @@ async def run_command(command: str, cwd: str, timeout: float, env: Optional[dict
     timed_out = False
     try:
         try:
-            await asyncio.wait_for(proc.wait(), timeout)
+            await asyncio.wait_for(exited(proc), timeout)
         except asyncio.TimeoutError:
             timed_out = True
             _kill_group(proc.pid)
-            await proc.wait()
+            await exited(proc)
         # grandchildren may still hold the pipes open; give them a moment
         _, pending = await asyncio.wait(readers, timeout=drain_timeout)
         if pending or kill_stragglers:
@@ -185,7 +186,7 @@ async def run_command(command: str, cwd: str, timeout: float, env: Optional[dict
                 r.cancel()
         if proc.returncode is None:
             try:
-                await asyncio.shield(proc.wait())
+                await asyncio.shield(exited(proc))
             except BaseException:
                 pass
     return {"exit_code": proc.returncode, "stdout": out.text(), "stderr": err.text(),
@@ -387,7 +388,7 @@ class Plugin(_Plugin):
             job.ring.add(dec.decode(chunk))
 
     async def _wait_job(self, job: Job) -> None:
-        code = await job.proc.wait()
+        code = await exited(job.proc)
         job.exit_code = code
         job.finished = time.time()
         if job.reader is not None and not job.reader.done():
@@ -447,14 +448,14 @@ class Plugin(_Plugin):
             job.killed = True
             _kill_group(job.proc.pid, signal.SIGTERM)
             try:
-                await asyncio.wait_for(asyncio.shield(job.proc.wait()), grace)
+                await asyncio.wait_for(asyncio.shield(exited(job.proc)), grace)
             except asyncio.TimeoutError:
                 pass
         if sweep:  # grandchildren may survive the leader
             _kill_group(job.proc.pid, signal.SIGKILL)
         if job.proc.returncode is None:
             try:
-                await asyncio.wait_for(job.proc.wait(), 5.0)
+                await asyncio.wait_for(exited(job.proc), 5.0)
             except asyncio.TimeoutError:  # pragma: no cover
                 pass
         if job.exit_code is None:
