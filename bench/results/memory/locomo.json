@@ -2034,9 +2034,9 @@
   "bm25": "rank_bm25 BM25Okapi(k1=1.5, b=0.75, epsilon=0.25), one index per conversation",
   "packing": "baselines: greedy in rank order, line '[D<s>:<t>] [date] speaker: text', cost ceil((len+1)/4); Engram: polis.engram.recall (MMR, near-duplicate drop, citation per line, its own token accounting)"
  },
- "ingest_seconds": 2.11,
- "ingest_records_per_s": 2788.8,
- "consolidate_seconds": 0.43,
+ "ingest_seconds": 1.22,
+ "ingest_records_per_s": 4802.1,
+ "consolidate_seconds": 0.61,
  "turns_via_digest": {
   "1000": 16394,
   "2000": 16236,
@@ -2044,28 +2044,28 @@
  },
  "latency_ms": {
   "engram_search_k100": {
-   "p50": 13.43,
-   "p95": 16.01,
+   "p50": 4.42,
+   "p95": 7.01,
    "n": 1982
   },
   "bm25_rank": {
-   "p50": 1.52,
-   "p95": 2.21,
+   "p50": 1.71,
+   "p95": 2.76,
    "n": 1982
   },
   "engram_recall_1000": {
-   "p50": 17.41,
-   "p95": 20.09,
+   "p50": 8.6,
+   "p95": 13.92,
    "n": 1982
   },
   "engram_recall_2000": {
-   "p50": 25.95,
-   "p95": 28.97,
+   "p50": 17.18,
+   "p95": 27.51,
    "n": 1982
   },
   "engram_recall_4000": {
-   "p50": 52.6,
-   "p95": 56.59,
+   "p50": 44.5,
+   "p95": 70.26,
    "n": 1982
   }
  },
@@ -2099,7 +2099,7 @@
   "engram_digests@4000": 3993.4
  },
  "quick": false,
- "utc": "2026-12-30T20:33:22Z",
+ "utc": "2027-01-02T04:52:52Z",
  "machine": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cpus": 4,
@@ -2110,13 +2110,13 @@
  },
  "argv": [
   "--full",
+  "--fresh",
   "--only",
-  "locomo,swarm",
-  "--fresh"
+  "locomo"
  ],
  "loadavg": [
-  1.11,
-  1.33,
-  1.37
+  2.01,
+  2.07,
+  2.53
  ]
 }

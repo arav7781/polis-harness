@@ -68,12 +68,18 @@ def scale_charts() -> list[str]:
             ("peak_rss_mb", "scale_memory.png", "peak RSS (MB, log scale)", "Peak memory for N concurrent agents")):
         fig, ax = ps.setup(7.6, 4.4)
         for fw in ORDER:
-            rows = [r for r in d["results"].get(fw, []) if r.get("ok")]
+            done = [r for r in d["results"].get(fw, []) if r.get("ok")]
+            rows = [r for r in done if not r.get("failures") and not r.get("wrong")]      # a wrong answer isn't a finished run
             if not rows:
                 continue
             xs = [r["n"] for r in rows]
             ys = [r[metric] for r in rows]
             _line(ax, fw, xs, ys)
+            bad = next((r for r in done if r not in rows), None)
+            if bad:
+                ax.annotate(f"wrong answers from N={bad['n']:,}", (xs[-1], ys[-1]), xytext=(-4, 9) if xs[-1] < 5000 else (6, 5),
+                            textcoords="offset points", ha="right" if xs[-1] < 5000 else "left", va="bottom", fontsize=8,
+                            color=ps.TEXT_2)
             stop = next((r for r in d["results"].get(fw, []) if not r.get("ok") and r.get("stopped")), None)
             if stop:   # say where a framework hit the 10 min / 12 GB limit
                 ax.annotate(f"N={stop['n']:,}: {stop['stopped']}", (xs[-1], ys[-1]), xytext=(6, 0),

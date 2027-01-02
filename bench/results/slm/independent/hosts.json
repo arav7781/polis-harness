@@ -8,6 +8,12 @@
  },
  "second machine": {
   "cpu": "Intel Xeon 2.10GHz (Sapphire Rapids, AMX), 4 vCPU, llama.cpp rebuilt there with the same commit and flags",
-  "runs": "everything else"
- }
+  "runs": "all other goal runs, deep research, MemoryAgentBench 6k, and 32k for Polis"
+ },
+ "third machine (from 21:22 UTC, Jan 1)": {
+  "cpu": "Model name: Intel(R) Xeon(R) Processor @ 2.30GHz;Model: 167;Stepping: 1;",
+  "note": "also has AMX; the same llama.cpp binary",
+  "runs": "the rest"
+ },
+ "model server threads": "4 everywhere; 2 from 23:36 UTC, Jan 1 while CrewAI loaded the 262k pool on the other two cores. No public benchmark score depends on time."
 }

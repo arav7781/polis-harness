@@ -19,6 +19,7 @@ import textwrap
 from pathlib import Path
 
 from .common import REPO, RESULTS
+from .runs import RESEARCH_SETS, mean, research_runs
 
 sys.path.insert(0, str(REPO / "bench"))
 import plotstyle as ps
@@ -111,10 +112,6 @@ def by_seed(doc: dict) -> dict:
 def seeds_of(doc: dict) -> str:
     """Every seed in the file; a resumed run's own argument names only the last ones."""
     return ", ".join(dict.fromkeys(str(r["seed"]) for r in doc.get("runs", []) if r.get("ok")))
-
-
-def mean(rs: list, key: str) -> float:
-    return sum(r[key] or 0.0 for r in rs) / len(rs)
 
 
 def ahead(a: list, b: list, key: str) -> str:
@@ -397,18 +394,6 @@ def bfcl_table(doc) -> str:
             [f"{sysd[k]['by_category'][c]:.2f}" for c in cats] + [f"{sysd[k]['input_tokens_avg']:,.0f}", sysd[k]["errors"]]
             for k in PUBLIC_NAMES if k in sysd]
     return table(["system", "right ± 95%"] + [f"{c} ({doc['sample'][c]})" for c in cats] + ["input tokens", "errors"], rows)
-
-
-RESEARCH_SETS = {"hotpot": "HotpotQA (2 steps)", "musique": "MuSiQue (2 to 4 steps)"}
-
-
-def research_runs(doc: dict) -> dict:
-    """(question set, harness) -> its finished runs, one per question sample."""
-    out: dict = {}
-    for r in doc.get("runs", []):
-        if r.get("ok"):
-            out.setdefault((r["set"], r["fw"].split("@")[0]), []).append(r)
-    return out
 
 
 def chart_research(doc, out: Path) -> list:

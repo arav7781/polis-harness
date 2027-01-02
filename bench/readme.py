@@ -100,15 +100,17 @@ def scale() -> str:
         rs = {r["n"]: r for r in d["results"].get(fw, [])}
         if not rs:
             continue
-        ok = [r for r in rs.values() if r.get("ok")]
+        bad = {n: (r.get("failures") or 0) + (r.get("wrong") or 0) for n, r in rs.items()}
+        ok = [r for r in rs.values() if r.get("ok") and not bad[r["n"]]]
         top = max(ok, key=lambda r: r["n"]) if ok else None
-        rows.append([NAMES[fw]] + [f"{rs[n]['wall_s']:,.1f}" if rs.get(n, {}).get("ok") else "did not finish"
+        rows.append([NAMES[fw]] + [f"{rs[n]['wall_s']:,.1f}" + (" (broken runs)" if bad[n] else "") if rs.get(n, {}).get("ok") else "did not finish"
                                    if n in rs and not rs[n].get("skipped") else "not run" for n in sizes] +
                     [f"{top['peak_rss_mb']:,.0f} MB (N = {top['n']:,})" if top else "-"])
     def wall(fw, n):
-        return next((r["wall_s"] for r in d["results"].get(fw, []) if r["n"] == n and r.get("ok")), float("inf"))
+        return next((r["wall_s"] for r in d["results"].get(fw, []) if r["n"] == n and r.get("ok") and not r.get("failures")
+                     and not r.get("wrong")), float("inf"))
     faster = [NAMES[fw] for fw in ORDER if fw not in ("polis", "plain") and all(wall(fw, n) < wall("polis", n) for n in sizes)]
-    return table(["seconds"] + [f"N = {n:,}" for n in sizes] + ["peak memory at the largest finished size"], rows) + \
+    return table(["seconds"] + [f"N = {n:,}" for n in sizes] + ["peak memory at the largest size without errors"], rows) + \
         (f"\n\nFaster than Polis at all three sizes: {', '.join(faster)}." if faster else "")
 
 
@@ -150,7 +152,7 @@ def research() -> str:
     d = load("slm/research.json")
     if not d:
         return NOT_YET
-    from bench.slm.report import RESEARCH_SETS, mean, research_runs
+    from bench.slm.runs import RESEARCH_SETS, mean, research_runs
     runs = research_runs(d)
     span = lambda rs, k: f"{mean(rs, k):.2f} ({min(r[k] or 0 for r in rs):.2f}-{max(r[k] or 0 for r in rs):.2f})"  # noqa: E731
     sets = [s for s in RESEARCH_SETS if (s, "polis") in runs]

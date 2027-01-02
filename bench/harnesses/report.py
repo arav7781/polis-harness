@@ -526,6 +526,10 @@ def losses_section() -> str:
 
 TEXT_TOP = """# Polis compared with other agent harnesses
 
+_Who ran what: overhead, scale, fan-out and shared state are the independent tester's runs of the frozen code
+(2 January 2027). Crash recovery and the late writer are still the authors' own runs of 30 and 31 December 2026; the
+independent ones are pending._
+
 This compares what a harness itself controls: how much time and memory it
 adds per agent and per step, how far it scales, how it fans out to
 sub-agents, whether shared state survives many agents writing at once, what a
