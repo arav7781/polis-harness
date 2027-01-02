@@ -8,7 +8,7 @@ pixel of the owl is one agent.
 
 The story, in one loop:
 
-1. fourteen teams of agents drift like constellations, passing messages along faint lines;
+1. eighteen teams of agents drift like constellations, passing messages along faint lines;
 2. the lead agent (a pixel of the owl's eye) calls; the call spreads as a ring;
 3. as it reaches each team, its agents fly in and settle, branch and feet first, eyes last;
 4. one agent freezes on the way. Another takes over its place. The frozen one wakes late, and the owl
@@ -32,11 +32,12 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 from polis.mascot import PALETTE, SPRITE, word_grid  # noqa: E402
 
-W, H, FPS = 1680, 480, 20
-TEAMS = 14
-CELL = 19                                 # one sprite pixel, assembled
-OX, OY = 176, 50                           # the owl's top left corner
-WX, WY, WCELL = 680, 106, 28              # the wordmark
+W, H, FPS = 1680, 720, 20
+ROWS, PER_ROW = 3, 6
+TEAMS = ROWS * PER_ROW
+CELL = 28                                 # one sprite pixel, assembled
+OX, OY = 84, 80                           # the owl's top left corner
+WX, WY, WCELL = 732, 212, 30              # the wordmark
 SKY = (20, 13, 28)
 PANEL = (30, 20, 41)
 CREAM, AMBER, GREY, RED = (250, 238, 214), (246, 185, 43), (112, 104, 120), (222, 84, 74)
@@ -64,11 +65,11 @@ class Agent:
 
     def __init__(self, rng, color, tx, ty, size, team, order):
         self.color, self.tx, self.ty, self.size, self.team = color, tx, ty, size, team
-        self.r = 16 + 88 * math.sqrt(rng.random())
+        self.r = 20 + 96 * math.sqrt(rng.random())
         self.a = rng.random() * math.tau
         self.turn = rng.choice((-1, 1))                  # whole turns per loop, so the loop closes
         self.bob = rng.random() * math.tau
-        self.small = rng.choice((5, 6, 6, 7))
+        self.small = rng.choice((7, 8, 8, 10))
         self.start = T_FLY + order
         self.dur = 0.95 + 0.35 * rng.random()
         self.bend = rng.uniform(-1, 1) * 120
@@ -94,9 +95,8 @@ class Agent:
 
 
 def build(rng):
-    half = TEAMS // 2
-    hubs = [(205 + 205 * (i % half) + (45 if i >= half else -30) + rng.uniform(-26, 26),
-             (138 if i < half else 344) + rng.uniform(-28, 28)) for i in range(TEAMS)]
+    hubs = [(236 + 232 * (i % PER_ROW) + (26 if i // PER_ROW % 2 else -26) + rng.uniform(-24, 24),
+             150 + 210 * (i // PER_ROW) + rng.uniform(-22, 22)) for i in range(TEAMS)]
     owl, eyes = [], []
     n = len(SPRITE)
     for y, row in enumerate(SPRITE):
@@ -158,7 +158,7 @@ def frame(i: int, hubs, owl, eyes, word, font, stars) -> Image.Image:
         ring = members[::step]
         for j in range(len(ring)):
             (a, p), (_, q) = ring[j], ring[(j + 1) % len(ring)]
-            if math.hypot(p[0] - q[0], p[1] - q[1]) < 180:
+            if math.hypot(p[0] - q[0], p[1] - q[1]) < 210:
                 d.line((p[0], p[1], q[0], q[1]), fill=mix(PANEL, (150, 118, 176), 0.32))
                 f = (t * 0.9 + a.bob) % 1.0
                 px(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, 2, mix(PANEL, AMBER, 0.8))
@@ -278,7 +278,7 @@ def frame(i: int, hubs, owl, eyes, word, font, stars) -> Image.Image:
         d.text((WX + 2, WY + 7 * WCELL + 34), line[:n], font=font, fill=mix(PANEL, (205, 184, 214), fade))
         if n <= len(line) + 6 and int(t * 6) % 2 == 0 and fade == 1:
             x = WX + 6 + d.textlength(line[:n], font=font)
-            d.rectangle((x, WY + 7 * WCELL + 42, x + 15, WY + 7 * WCELL + 78), fill=AMBER)
+            d.rectangle((x, WY + 7 * WCELL + 42, x + 17, WY + 7 * WCELL + 84), fill=AMBER)
     return im
 
 
@@ -289,9 +289,9 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     rng = random.Random(29)
     hubs, owl, eyes, word = build(rng)
-    font = ImageFont.truetype("DejaVuSansMono.ttf", 40)
+    font = ImageFont.truetype("DejaVuSansMono.ttf", 44)
     stars = [(rng.randrange(16, W - 16), rng.randrange(14, H - 14), (rng.random() * math.tau, rng.choice((1, 2))))
-             for _ in range(150)]
+             for _ in range(220)]
     frames = [frame(i, hubs, owl, eyes, word, font, stars) for i in range(FRAMES)]
     out = Path(a.out)
     still = frames[round(8.2 * FPS)]
