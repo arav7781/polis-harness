@@ -6,25 +6,394 @@
   1000
  ],
  "results": {
-  "polis": [
+  "agents": [
    {
     "k": 10,
     "latency": 0.05,
-    "wall_s": 0.2599584759991558,
+    "wall_s": 0.25088773099923856,
     "children_returned": 10,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 48.296875,
+    "peak_rss_mb": 118.375,
+    "framework": "OpenAI Agents SDK",
+    "fw": "agents",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 2.2538108825683594,
+    "pid": 6125,
+    "watchdog_peak_rss_mb": 118.671875,
+    "wall_with_startup_s": 2.83180570602417,
+    "args": [
+     "agents",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.25088773099923856,
+     0.2582684579974739,
+     0.25081363400022383
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.4753984409981058,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 123.7890625,
+    "framework": "OpenAI Agents SDK",
+    "fw": "agents",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 2.4094698429107666,
+    "pid": 21581,
+    "watchdog_peak_rss_mb": 124.0,
+    "wall_with_startup_s": 3.0331294536590576,
+    "args": [
+     "agents",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.4452551049980684,
+     0.527440983998531,
+     0.4753984409981058
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 4.008490307998727,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 175.24609375,
+    "framework": "OpenAI Agents SDK",
+    "fw": "agents",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 5.63376522064209,
+    "pid": 16403,
+    "watchdog_peak_rss_mb": 175.4609375,
+    "wall_with_startup_s": 6.270378589630127,
+    "args": [
+     "agents",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     3.66334578399983,
+     4.008490307998727,
+     4.026291172001947
+    ]
+   }
+  ],
+  "opencode": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 1.7969495530014683,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 630.02734375,
+    "harness_rss_peak_mb": 630.02734375,
+    "stub_stats": {
+     "mcp_initialize": 1,
+     "mcp_tools/list": 1,
+     "model_agent": 24,
+     "prompt_tokens": 4645,
+     "mcp_tools/call": 11
+    },
+    "network": {
+     "proxy_attempts": [
+      "CONNECT registry.npmjs.org:443"
+     ],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@opencode-ai/sdk": "1.19.6",
+     "opencode-ai": "1.19.6",
+     "node": "v24.24.0"
+    },
+    "opencode_startup_ms": 1338.8244459999999,
+    "framework": "OpenCode",
+    "fw": "opencode",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 6.524916172027588,
+    "pid": 21102,
+    "watchdog_peak_rss_mb": 688.58984375,
+    "wall_with_startup_s": 6.878008842468262,
+    "args": [
+     "opencode",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     1.6758528409991413,
+     1.8059069890005048,
+     1.7969495530014683
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 12.77716811999926,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 814.15625,
+    "harness_rss_peak_mb": 814.15625,
+    "stub_stats": {
+     "mcp_initialize": 1,
+     "mcp_tools/list": 1,
+     "model_agent": 204,
+     "prompt_tokens": 41749,
+     "mcp_tools/call": 101
+    },
+    "network": {
+     "proxy_attempts": [
+      "CONNECT registry.npmjs.org:443"
+     ],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@opencode-ai/sdk": "1.19.6",
+     "opencode-ai": "1.19.6",
+     "node": "v24.24.0"
+    },
+    "opencode_startup_ms": 1149.691719,
+    "framework": "OpenCode",
+    "fw": "opencode",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 17.185326099395752,
+    "pid": 11691,
+    "watchdog_peak_rss_mb": 869.01953125,
+    "wall_with_startup_s": 17.4037184715271,
+    "args": [
+     "opencode",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     13.964150236999558,
+     12.77716811999926,
+     12.622533278998162
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 65.79585339500045,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 1928.31640625,
+    "harness_rss_peak_mb": 1928.31640625,
+    "stub_stats": {
+     "mcp_initialize": 1,
+     "mcp_tools/list": 1,
+     "model_agent": 2004,
+     "prompt_tokens": 415024,
+     "mcp_tools/call": 1001
+    },
+    "network": {
+     "proxy_attempts": [
+      "CONNECT registry.npmjs.org:443"
+     ],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@opencode-ai/sdk": "1.19.6",
+     "opencode-ai": "1.19.6",
+     "node": "v24.24.0"
+    },
+    "opencode_startup_ms": 1132.5004549999999,
+    "framework": "OpenCode",
+    "fw": "opencode",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 70.13773965835571,
+    "pid": 21162,
+    "watchdog_peak_rss_mb": 1994.3984375,
+    "wall_with_startup_s": 70.3845694065094,
+    "args": [
+     "opencode",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     61.6757154529987,
+     67.40540836900254,
+     65.79585339500045
+    ]
+   }
+  ],
+  "polis-http": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.29239193700050237,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 53.6953125,
+    "stub_stats": {
+     "model_agent": 24,
+     "prompt_tokens": 22285
+    },
+    "llm_max_concurrency": 512,
+    "framework": "Polis (HTTP)",
+    "fw": "polis-http",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.2133352756500244,
+    "pid": 6242,
+    "watchdog_peak_rss_mb": 100.3671875,
+    "wall_with_startup_s": 1.414597511291504,
+    "args": [
+     "polis-http",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.29239193700050237,
+     0.2948882450000383,
+     0.28241030799836153
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.7616503300014301,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 62.859375,
+    "stub_stats": {
+     "model_agent": 204,
+     "prompt_tokens": 197515
+    },
+    "llm_max_concurrency": 512,
+    "framework": "Polis (HTTP)",
+    "fw": "polis-http",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.5477595329284668,
+    "pid": 6271,
+    "watchdog_peak_rss_mb": 106.51953125,
+    "wall_with_startup_s": 1.8199055194854736,
+    "args": [
+     "polis-http",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.7616503300014301,
+     0.8077758729996276,
+     0.7350159720008378
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 6.123896404998959,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 120.26953125,
+    "stub_stats": {
+     "model_agent": 2004,
+     "prompt_tokens": 1931027
+    },
+    "llm_max_concurrency": 512,
+    "framework": "Polis (HTTP)",
+    "fw": "polis-http",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 7.026287794113159,
+    "pid": 21436,
+    "watchdog_peak_rss_mb": 158.15234375,
+    "wall_with_startup_s": 7.27652382850647,
+    "args": [
+     "polis-http",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     6.006480030999228,
+     6.419110456001363,
+     6.123896404998959
+    ]
+   }
+  ],
+  "polis": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.26096476900056587,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 48.58203125,
     "framework": "Polis",
     "fw": "polis",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 0.5315310955047607,
-    "pid": 28472,
-    "watchdog_peak_rss_mb": 48.10546875,
-    "wall_with_startup_s": 0.8022189140319824,
+    "elapsed_s": 0.5455248355865479,
+    "pid": 11531,
+    "watchdog_peak_rss_mb": 48.96875,
+    "wall_with_startup_s": 0.8103592395782471,
     "args": [
      "polis",
      "fanout",
@@ -32,26 +401,31 @@
      "10",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     0.2556051440005831,
+     0.26096476900056587,
+     0.2646792209998239
     ]
    },
    {
     "k": 100,
     "latency": 0.05,
-    "wall_s": 0.5126688339987595,
+    "wall_s": 0.5753491889990983,
     "children_returned": 100,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 55.59375,
+    "peak_rss_mb": 55.75390625,
     "framework": "Polis",
     "fw": "polis",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 0.7814216613769531,
-    "pid": 28492,
-    "watchdog_peak_rss_mb": 55.7109375,
-    "wall_with_startup_s": 1.0028111934661865,
+    "elapsed_s": 0.8429300785064697,
+    "pid": 6505,
+    "watchdog_peak_rss_mb": 55.828125,
+    "wall_with_startup_s": 1.013476848602295,
     "args": [
      "polis",
      "fanout",
@@ -59,26 +433,31 @@
      "100",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     0.5753491889990983,
+     0.5611194819975935,
+     0.6300975179983652
     ]
    },
    {
     "k": 1000,
     "latency": 0.05,
-    "wall_s": 3.559381025002949,
+    "wall_s": 3.9787714820013207,
     "children_returned": 1000,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 117.9765625,
+    "peak_rss_mb": 110.4296875,
     "framework": "Polis",
     "fw": "polis",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 3.832193613052368,
-    "pid": 28534,
-    "watchdog_peak_rss_mb": 117.25390625,
-    "wall_with_startup_s": 4.207473993301392,
+    "elapsed_s": 4.323556423187256,
+    "pid": 6547,
+    "watchdog_peak_rss_mb": 111.0,
+    "wall_with_startup_s": 4.649040699005127,
     "args": [
      "polis",
      "fanout",
@@ -86,6 +465,244 @@
      "1000",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     3.9787714820013207,
+     3.8454256469995016,
+     4.112162267003441
+    ]
+   }
+  ],
+  "dsh": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.6061295309991692,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 258.96484375,
+    "harness_rss_peak_mb": 258.96484375,
+    "stub_stats": {
+     "mcp_server/discover": 2,
+     "mcp_initialize": 2,
+     "mcp_tools/list": 2,
+     "model_agent": 28,
+     "prompt_tokens": 13907,
+     "mcp_tools/call": 12
+    },
+    "network": {
+     "proxy_attempts": [],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@deepseek-ai/dsh": "0.4.0-rc.2",
+     "@deepseek-ai/dsh-sdk-client": "0.4.0-rc.2",
+     "node (dsh)": "v24.24.0"
+    },
+    "dsh_startup_ms": 802.739669,
+    "framework": "DeepSeek Harness",
+    "fw": "dsh",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 3.733356237411499,
+    "pid": 16267,
+    "watchdog_peak_rss_mb": 332.4453125,
+    "wall_with_startup_s": 4.048954963684082,
+    "args": [
+     "dsh",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.6817592449988297,
+     0.6061295309991692,
+     0.5465927719997126
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 2.9527607050004008,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 342.44140625,
+    "harness_rss_peak_mb": 342.48828125,
+    "stub_stats": {
+     "mcp_server/discover": 2,
+     "mcp_initialize": 2,
+     "mcp_tools/list": 2,
+     "model_agent": 209,
+     "prompt_tokens": 142162,
+     "mcp_tools/call": 102
+    },
+    "network": {
+     "proxy_attempts": [],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@deepseek-ai/dsh": "0.4.0-rc.2",
+     "@deepseek-ai/dsh-sdk-client": "0.4.0-rc.2",
+     "node (dsh)": "v24.24.0"
+    },
+    "dsh_startup_ms": 864.4174790000001,
+    "framework": "DeepSeek Harness",
+    "fw": "dsh",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 6.299901008605957,
+    "pid": 16307,
+    "watchdog_peak_rss_mb": 409.4453125,
+    "wall_with_startup_s": 6.477064847946167,
+    "args": [
+     "dsh",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     2.8912543000005826,
+     2.9527607050004008,
+     3.1206864019986824
+    ]
+   },
+   {
+    "error": "RuntimeError: dsh: pi-ai detected context overflow for model \"scripted\"",
+    "trace": "Traceback (most recent call last):\n  File \"/root/w/polis-harness/bench/harnesses/worker.py\", line 153, in main\n    res = asyncio.run(bench_fanout(adapter, a.k, a.latency))\n  File \"/usr/lib/python3.13/asyncio/runners.py\", line 196, in run\n    return runner.run(main)\n           ~~~~~~~~~~^^^^^^\n  File \"/usr/lib/python3.13/asyncio/runners.py\", line 119, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/usr/lib/python3.13/asyncio/base_events.py\", line 726, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"/root/w/polis-harness/bench/harnesses/worker.py\", line 107, in bench_fanout\n    outs = await a.fanout(k)\n           ^^^^^^^^^^^^^^^^^\n  File \"/root/w/polis-harness/bench/harnesses/fw_dsh.py\", line 89, in fanout\n    r = await self._run(\"tree\", text=f\"Fan out {k} jobs.\")\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/w/polis-harness/bench/harnesses/fw_dsh.py\", line 77, in _run\n    raise RuntimeError(f\"dsh: {r['error']}\")\nRuntimeError: dsh: pi-ai detected context overflow for model \"scripted\"\n",
+    "harness_rss_peak_mb": 630.890625,
+    "stub_stats": {},
+    "network": {},
+    "versions": {
+     "@deepseek-ai/dsh": "0.4.0-rc.2",
+     "@deepseek-ai/dsh-sdk-client": "0.4.0-rc.2",
+     "node (dsh)": "v24.24.0"
+    },
+    "dsh_startup_ms": 865.470416,
+    "framework": "DeepSeek Harness",
+    "fw": "dsh",
+    "bench": "fanout",
+    "ok": false,
+    "net_attempts": [],
+    "elapsed_s": 26.54593563079834,
+    "pid": 6674,
+    "watchdog_peak_rss_mb": 696.484375,
+    "wall_with_startup_s": 26.690410614013672,
+    "args": [
+     "dsh",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ],
+    "k": 1000
+   }
+  ],
+  "plain": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.20229557899801875,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 28.2421875,
+    "framework": "Plain asyncio",
+    "fw": "plain",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.3036789894104004,
+    "pid": 6715,
+    "watchdog_peak_rss_mb": 24.26171875,
+    "wall_with_startup_s": 0.40587759017944336,
+    "args": [
+     "plain",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.20229557899801875,
+     0.2031038940003782,
+     0.20225809200201184
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.2048525609970966,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 28.2421875,
+    "framework": "Plain asyncio",
+    "fw": "plain",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.30640745162963867,
+    "pid": 6716,
+    "watchdog_peak_rss_mb": 24.5625,
+    "wall_with_startup_s": 0.6077277660369873,
+    "args": [
+     "plain",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.2048525609970966,
+     0.20512043500275468,
+     0.20431059099792037
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 0.225440840000374,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 28.2421875,
+    "framework": "Plain asyncio",
+    "fw": "plain",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.3275926113128662,
+    "pid": 11530,
+    "watchdog_peak_rss_mb": 27.89453125,
+    "wall_with_startup_s": 0.6085982322692871,
+    "args": [
+     "plain",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ],
+    "passes": [
+     0.22689391400126624,
+     0.225440840000374,
+     0.22085466399948928
     ]
    }
   ],
@@ -93,21 +710,21 @@
    {
     "k": 10,
     "latency": 0.05,
-    "wall_s": 0.24656995000259485,
+    "wall_s": 0.2635293070015905,
     "children_returned": 10,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 82.546875,
+    "peak_rss_mb": 83.14453125,
     "framework": "LangGraph",
     "fw": "langgraph",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 1.3534467220306396,
-    "pid": 3307,
-    "watchdog_peak_rss_mb": 82.84375,
-    "wall_with_startup_s": 1.8040516376495361,
+    "elapsed_s": 1.3293015956878662,
+    "pid": 6718,
+    "watchdog_peak_rss_mb": 83.2265625,
+    "wall_with_startup_s": 1.6178803443908691,
     "args": [
      "langgraph",
      "fanout",
@@ -115,26 +732,31 @@
      "10",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     0.2635293070015905,
+     0.2557496860026731,
+     0.26700627299942425
     ]
    },
    {
     "k": 100,
     "latency": 0.05,
-    "wall_s": 0.6518540299985034,
+    "wall_s": 0.6725459010012855,
     "children_returned": 100,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 89.83203125,
+    "peak_rss_mb": 89.68359375,
     "framework": "LangGraph",
     "fw": "langgraph",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 1.4904189109802246,
-    "pid": 3315,
-    "watchdog_peak_rss_mb": 90.078125,
-    "wall_with_startup_s": 2.004352569580078,
+    "elapsed_s": 1.5164000988006592,
+    "pid": 6727,
+    "watchdog_peak_rss_mb": 90.015625,
+    "wall_with_startup_s": 2.023043632507324,
     "args": [
      "langgraph",
      "fanout",
@@ -142,26 +764,31 @@
      "100",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     0.6725459010012855,
+     0.6503559689990652,
+     0.7363297740012058
     ]
    },
    {
     "k": 1000,
     "latency": 0.05,
-    "wall_s": 4.871848275997763,
+    "wall_s": 5.1168356650014175,
     "children_returned": 1000,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 156.421875,
+    "peak_rss_mb": 157.1015625,
     "framework": "LangGraph",
     "fw": "langgraph",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 5.686870574951172,
-    "pid": 3325,
-    "watchdog_peak_rss_mb": 156.6796875,
-    "wall_with_startup_s": 6.0107104778289795,
+    "elapsed_s": 5.935567378997803,
+    "pid": 16432,
+    "watchdog_peak_rss_mb": 157.2265625,
+    "wall_with_startup_s": 6.2710936069488525,
     "args": [
      "langgraph",
      "fanout",
@@ -169,6 +796,11 @@
      "1000",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     4.835299686998042,
+     5.1168356650014175,
+     5.5579587840002205
     ]
    }
   ],
@@ -176,21 +808,21 @@
    {
     "k": 10,
     "latency": 0.05,
-    "wall_s": 0.2186001820009551,
+    "wall_s": 0.22045212800003355,
     "children_returned": 10,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 52.0703125,
+    "peak_rss_mb": 52.16796875,
     "framework": "AutoGen",
     "fw": "autogen",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 0.6300709247589111,
-    "pid": 3336,
-    "watchdog_peak_rss_mb": 52.0703125,
-    "wall_with_startup_s": 0.8026225566864014,
+    "elapsed_s": 0.694512128829956,
+    "pid": 6747,
+    "watchdog_peak_rss_mb": 52.51953125,
+    "wall_with_startup_s": 1.012260913848877,
     "args": [
      "autogen",
      "fanout",
@@ -198,26 +830,31 @@
      "10",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     0.22045212800003355,
+     0.22005744999842136,
+     0.22311613399870112
     ]
    },
    {
     "k": 100,
     "latency": 0.05,
-    "wall_s": 0.3038841620000312,
+    "wall_s": 0.3449470890009252,
     "children_returned": 100,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 55.2109375,
+    "peak_rss_mb": 55.37109375,
     "framework": "AutoGen",
     "fw": "autogen",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 0.7193667888641357,
-    "pid": 3415,
-    "watchdog_peak_rss_mb": 55.55078125,
-    "wall_with_startup_s": 1.0029308795928955,
+    "elapsed_s": 0.6962931156158447,
+    "pid": 6753,
+    "watchdog_peak_rss_mb": 55.796875,
+    "wall_with_startup_s": 1.0130643844604492,
     "args": [
      "autogen",
      "fanout",
@@ -225,26 +862,31 @@
      "100",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     0.3449470890009252,
+     0.31193065799743636,
+     0.3523911939992104
     ]
    },
    {
     "k": 1000,
     "latency": 0.05,
-    "wall_s": 1.4580159920005826,
+    "wall_s": 1.5624115270002221,
     "children_returned": 1000,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 88.5,
+    "peak_rss_mb": 88.46875,
     "framework": "AutoGen",
     "fw": "autogen",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 1.9341328144073486,
-    "pid": 3425,
-    "watchdog_peak_rss_mb": 88.7734375,
-    "wall_with_startup_s": 2.205026388168335,
+    "elapsed_s": 1.9779911041259766,
+    "pid": 6763,
+    "watchdog_peak_rss_mb": 88.87109375,
+    "wall_with_startup_s": 2.225656032562256,
     "args": [
      "autogen",
      "fanout",
@@ -252,6 +894,11 @@
      "1000",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     1.5624115270002221,
+     1.3982955520004907,
+     1.5666503489992465
     ]
    }
   ],
@@ -259,21 +906,21 @@
    {
     "k": 10,
     "latency": 0.05,
-    "wall_s": 0.4853872540006705,
+    "wall_s": 0.6345725739993213,
     "children_returned": 10,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 121.3046875,
+    "peak_rss_mb": 125.85546875,
     "framework": "CrewAI",
     "fw": "crewai",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 1.8138971328735352,
-    "pid": 3435,
-    "watchdog_peak_rss_mb": 121.46484375,
-    "wall_with_startup_s": 2.204129219055176,
+    "elapsed_s": 1.9385833740234375,
+    "pid": 16590,
+    "watchdog_peak_rss_mb": 125.99609375,
+    "wall_with_startup_s": 2.4273767471313477,
     "args": [
      "crewai",
      "fanout",
@@ -281,26 +928,31 @@
      "10",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     0.6395341399984318,
+     0.599703704003332,
+     0.6345725739993213
     ]
    },
    {
     "k": 100,
     "latency": 0.05,
-    "wall_s": 3.8621217260006233,
+    "wall_s": 4.229624191000767,
     "children_returned": 100,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 138.359375,
+    "peak_rss_mb": 144.24609375,
     "framework": "CrewAI",
     "fw": "crewai",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 5.031118154525757,
-    "pid": 3499,
-    "watchdog_peak_rss_mb": 138.65234375,
-    "wall_with_startup_s": 5.609358072280884,
+    "elapsed_s": 5.582530498504639,
+    "pid": 6833,
+    "watchdog_peak_rss_mb": 144.52734375,
+    "wall_with_startup_s": 6.062821865081787,
     "args": [
      "crewai",
      "fanout",
@@ -308,26 +960,31 @@
      "100",
      "--latency",
      "0.05"
+    ],
+    "passes": [
+     4.229624191000767,
+     3.819851676998951,
+     4.235013576999336
     ]
    },
    {
     "k": 1000,
     "latency": 0.05,
-    "wall_s": 50.42920908900123,
+    "wall_s": 54.63177475699922,
     "children_returned": 1000,
     "correct": true,
     "missing": 0,
     "extra_or_wrong": 0,
-    "peak_rss_mb": 325.52734375,
+    "peak_rss_mb": 329.8671875,
     "framework": "CrewAI",
     "fw": "crewai",
     "bench": "fanout",
     "ok": true,
     "net_attempts": [],
-    "elapsed_s": 51.61363172531128,
-    "pid": 3927,
-    "watchdog_peak_rss_mb": 325.671875,
-    "wall_with_startup_s": 52.67063117027283,
+    "elapsed_s": 56.505022287368774,
+    "pid": 17075,
+    "watchdog_peak_rss_mb": 330.171875,
+    "wall_with_startup_s": 57.80283832550049,
     "args": [
      "crewai",
      "fanout",
@@ -335,177 +992,14 @@
      "1000",
      "--latency",
      "0.05"
-    ]
-   }
-  ],
-  "agents": [
-   {
-    "k": 10,
-    "latency": 0.05,
-    "wall_s": 0.2440310390011291,
-    "children_returned": 10,
-    "correct": true,
-    "missing": 0,
-    "extra_or_wrong": 0,
-    "peak_rss_mb": 118.44140625,
-    "framework": "OpenAI Agents SDK",
-    "fw": "agents",
-    "bench": "fanout",
-    "ok": true,
-    "net_attempts": [],
-    "elapsed_s": 2.1211092472076416,
-    "pid": 7956,
-    "watchdog_peak_rss_mb": 118.84765625,
-    "wall_with_startup_s": 2.6049211025238037,
-    "args": [
-     "agents",
-     "fanout",
-     "--k",
-     "10",
-     "--latency",
-     "0.05"
-    ]
-   },
-   {
-    "k": 100,
-    "latency": 0.05,
-    "wall_s": 0.5015181160015345,
-    "children_returned": 100,
-    "correct": true,
-    "missing": 0,
-    "extra_or_wrong": 0,
-    "peak_rss_mb": 123.82421875,
-    "framework": "OpenAI Agents SDK",
-    "fw": "agents",
-    "bench": "fanout",
-    "ok": true,
-    "net_attempts": [],
-    "elapsed_s": 2.2207789421081543,
-    "pid": 7962,
-    "watchdog_peak_rss_mb": 124.12109375,
-    "wall_with_startup_s": 2.8059489727020264,
-    "args": [
-     "agents",
-     "fanout",
-     "--k",
-     "100",
-     "--latency",
-     "0.05"
-    ]
-   },
-   {
-    "k": 1000,
-    "latency": 0.05,
-    "wall_s": 4.25128906199825,
-    "children_returned": 1000,
-    "correct": true,
-    "missing": 0,
-    "extra_or_wrong": 0,
-    "peak_rss_mb": 175.10546875,
-    "framework": "OpenAI Agents SDK",
-    "fw": "agents",
-    "bench": "fanout",
-    "ok": true,
-    "net_attempts": [],
-    "elapsed_s": 5.963967561721802,
-    "pid": 7972,
-    "watchdog_peak_rss_mb": 175.328125,
-    "wall_with_startup_s": 6.6125874519348145,
-    "args": [
-     "agents",
-     "fanout",
-     "--k",
-     "1000",
-     "--latency",
-     "0.05"
-    ]
-   }
-  ],
-  "plain": [
-   {
-    "k": 10,
-    "latency": 0.05,
-    "wall_s": 0.2025085739987844,
-    "children_returned": 10,
-    "correct": true,
-    "missing": 0,
-    "extra_or_wrong": 0,
-    "peak_rss_mb": 27.765625,
-    "framework": "Plain asyncio",
-    "fw": "plain",
-    "bench": "fanout",
-    "ok": true,
-    "net_attempts": [],
-    "elapsed_s": 0.3041806221008301,
-    "pid": 7982,
-    "watchdog_peak_rss_mb": 24.14453125,
-    "wall_with_startup_s": 0.6027336120605469,
-    "args": [
-     "plain",
-     "fanout",
-     "--k",
-     "10",
-     "--latency",
-     "0.05"
-    ]
-   },
-   {
-    "k": 100,
-    "latency": 0.05,
-    "wall_s": 0.2050028800003929,
-    "children_returned": 100,
-    "correct": true,
-    "missing": 0,
-    "extra_or_wrong": 0,
-    "peak_rss_mb": 27.765625,
-    "framework": "Plain asyncio",
-    "fw": "plain",
-    "bench": "fanout",
-    "ok": true,
-    "net_attempts": [],
-    "elapsed_s": 0.3067293167114258,
-    "pid": 7983,
-    "watchdog_peak_rss_mb": 24.5546875,
-    "wall_with_startup_s": 0.6025834083557129,
-    "args": [
-     "plain",
-     "fanout",
-     "--k",
-     "100",
-     "--latency",
-     "0.05"
-    ]
-   },
-   {
-    "k": 1000,
-    "latency": 0.05,
-    "wall_s": 0.22519497199755278,
-    "children_returned": 1000,
-    "correct": true,
-    "missing": 0,
-    "extra_or_wrong": 0,
-    "peak_rss_mb": 27.90234375,
-    "framework": "Plain asyncio",
-    "fw": "plain",
-    "bench": "fanout",
-    "ok": true,
-    "net_attempts": [],
-    "elapsed_s": 0.3273186683654785,
-    "pid": 7984,
-    "watchdog_peak_rss_mb": 28.015625,
-    "wall_with_startup_s": 0.6028749942779541,
-    "args": [
-     "plain",
-     "fanout",
-     "--k",
-     "1000",
-     "--latency",
-     "0.05"
+    ],
+    "passes": [
+     55.300618282999494,
+     53.99252083100146,
+     54.63177475699922
     ]
    }
   ]
  },
- "rerun": {
-  "polis": "2026-12-30 20:14:25 UTC"
- }
+ "passes": 3
 }

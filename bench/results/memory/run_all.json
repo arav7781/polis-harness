@@ -4,10 +4,10 @@
   "swarm"
  ],
  "seconds": {
-  "swarm": 962.1,
-  "total": 962.1
+  "swarm": 585.0,
+  "total": 585.0
  },
- "utc": "2026-12-30T20:54:30Z",
+ "utc": "2027-01-02T08:41:15Z",
  "machine": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cpus": 4,
@@ -18,13 +18,13 @@
  },
  "argv": [
   "--full",
+  "--fresh",
   "--only",
-  "swarm",
-  "--fresh"
+  "swarm"
  ],
  "loadavg": [
-  0.94,
-  1.0,
-  1.08
+  1.13,
+  1.22,
+  1.1
  ]
 }

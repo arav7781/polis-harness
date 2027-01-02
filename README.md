@@ -32,7 +32,8 @@ across crashes and restarts.
   same results as the Python one, faster. In a test we wrote, with 5,000
   scripted agents, every question agent had every fact it needed in its prompt,
   with no stale or wrong values. See [docs/ENGRAM.md](docs/ENGRAM.md)
-  and [docs/ENGRAM_BENCH.md](docs/ENGRAM_BENCH.md).
+  and [docs/ENGRAM_BENCH.md](docs/ENGRAM_BENCH.md). In tests designed by others it is
+  mostly level with the other memories ([Benchmarks](#benchmarks)).
 * **Polis Studio, no code needed.** A Next.js web app (`studio/`) and an HTTP
   API where people connect their own models from 22 providers, draw agent
   flows (agents, swarms, routers, rules, approvals, memory), run them and watch
@@ -85,6 +86,15 @@ Two questions, asked of every harness on exactly the same tasks: **how well does
 it manage memory**, and **how many tasks does it finish**. Speed, crash handling
 and the rest come after that.
 
+**The result: Polis doesn't lead overall.** On the task its own authors designed it finishes far
+more tasks than every other harness. With a small model it isn't clearly ahead of plain keyword search there; with 1,000
+scripted agents it is. On
+benchmarks designed by others it is mostly too close to call. On deep research it
+scored lowest, clearly behind LangGraph and CrewAI.
+[The independent report](docs/bench/INDEPENDENT_TEST.md).
+
+<p align="center"><img src="docs/bench/independent_scorecard.png" alt="Polis against each other harness and keyword search, test by test: ahead, too close to call or behind" width="820"></p>
+
 * **Who tested.** Polis's authors built the benchmark programs and wrote every
   adapter, Polis's and the others'. That is a conflict of interest. So the code
   was frozen first, and the numbers below come from an independent run on worlds
@@ -95,7 +105,9 @@ and the rest come after that.
   ([which ones](bench/goal/setups.py)).
 * **Not the same.** Polis's own code was improved in several rounds while looking
   at this kind of task. The others got three setups each, not changes to their
-  code.
+  code. They also searched with Polis's simple embedder, so the tester ran them
+  again with a learned one and compared Polis with the better run. That changed one
+  verdict, from ahead to too close to call (LangGraph, MemoryAgentBench's largest pool).
 * **A win is only a win when the ranges don't overlap.** All runs, failures
   included, are in `bench/results/`. The tables are written from them by
   `python -m bench.readme`, and a test fails if they differ.
@@ -114,12 +126,23 @@ them.
 
 <!-- public:start -->
 
-_Not run yet._
+|  | LongMemEval: all the evidence in the top 5 (no model) | LoCoMo: answer F1 | MemoryAgentBench: right after facts changed (32k pool) | BFCL v3: right function call |
+|---|---|---|---|---|
+| **Polis** | 0.84 ± 0.03 | 0.24 ± 0.06 | 0.64 ± 0.13 | 0.84 ± 0.07 |
+| LangGraph | 0.50 ± 0.05 | 0.24 ± 0.07 | 0.58 ± 0.14 | 0.85 ± 0.07 |
+| AutoGen | - | 0.21 ± 0.07 | 0.38 ± 0.14 | 0.85 ± 0.07 |
+| CrewAI | - | 0.26 ± 0.07 | 0.56 ± 0.14 | 0.83 ± 0.07 |
+| OpenAI Agents SDK | - | 0.07 ± 0.04 | - | 0.85 ± 0.07 |
+| Keyword search, no harness | 0.74 ± 0.04 | 0.26 ± 0.07 | 0.50 ± 0.14 | 0.85 ± 0.07 |
 
 <!-- public:end -->
 
 ± is a 95% interval. Samples under a 1.5B model, not comparable with any
-leaderboard or published score. "Keyword search" is about 20 lines of code around
+leaderboard or published score. On LoCoMo and BFCL Polis is too close to call with everybody it can be compared with:
+on LoCoMo even no memory at all gets 0.18, and the model alone is as good at BFCL as any harness.
+MemoryAgentBench ran on three pools; Polis has the highest score on each, clearly ahead of AutoGen on two and of
+keyword search on two, and too close to call with LangGraph and CrewAI on all three. The OpenAI Agents SDK's LoCoMo score is not a fair
+one: 61 of its 100 questions didn't fit the small model's window. "Keyword search" is about 20 lines of code around
 BM25 (for LongMemEval, the benchmark's own BM25 baseline; for BFCL, the model
 alone). [Samples, charts, and which popular benchmarks could not run
 here](docs/bench/PUBLIC.md).
@@ -129,12 +152,26 @@ find and answer from shared memory, on public questions that need two documents:
 
 <!-- research:start -->
 
-_Not run yet._
+| 3 samples of 16 questions, small model | HotpotQA (2 steps): answer F1 | own findings at hand |
+|---|---|---|
+| **Polis** | 0.14 (0.00-0.21) | 0.78 (0.66-0.89) |
+| LangGraph | 0.32 (0.12-0.49) | 0.99 (0.98-1.00) |
+| AutoGen | 0.17 (0.12-0.23) | 1.00 (1.00-1.00) |
+| CrewAI | 0.29 (0.13-0.43) | 0.99 (0.98-1.00) |
+| OpenAI Agents SDK | 0.18 (0.06-0.28) | 0.76 (0.66-0.84) |
+| OpenCode | 0.20 (0.06-0.36) | 0.81 (0.78-0.84) |
+| DeepSeek Harness | 0.18 (0.06-0.33) | 0.92 (0.77-1.00) |
+| Plain asyncio | 0.15 (0.06-0.21) | 0.81 (0.77-0.84) |
+| Keyword search, no harness | 0.27 (0.12-0.41) | 0.99 (0.97-1.00) |
+| One search, one answer, no team | 0.29 (0.23-0.38) | - |
 
 <!-- research:end -->
 
 Official answer scores. "Own findings at hand" is the memory measure: what the team
-found that the harness put in front of the agent who answers.
+found that the harness put in front of the agent who answers. **Polis did worst here.** Compared question by
+question it is clearly behind LangGraph, CrewAI, keyword search and a single search without a team, and too close to
+call with the rest. Its automatic context leaves out findings that don't look related to
+the question, and the second step of a search often doesn't.
 
 ### Memory and tasks with a real small model
 
@@ -145,20 +182,61 @@ makes every tool call and writes every answer. We designed this one around the
 problem Polis is built for, so weigh it accordingly. [Method and all
 tables](docs/bench/SLM.md).
 
+<p align="center"><img src="docs/bench/fair_memory.png" alt="Memory: share of needed facts in front of the agent, up to date and clean, per harness" width="820"></p>
+<p align="center"><img src="docs/bench/fair_tasks.png" alt="Tasks finished: share of question agents with all eight answers right, per harness" width="820"></p>
+
+Polis finishes clearly more tasks than every other harness at both sizes, and its memory is clearly ahead at 200 writers and
+level at 50. Against keyword search without a harness both measures are too close to call. Much of the lead
+over the other harnesses comes from showing the small model less: about 140 tokens of memory at 200 writers, where most others show 1,000 to
+1,500. A larger model would mind the longer text less.
+
 <!-- slm:start -->
 
-_Not run yet._
+| 50 writer agents, 4 worlds, small model | memory: needed facts found, up to date and clean | tasks finished, all answers right | single answers right |
+|---|---|---|---|
+| **Polis** | 0.99 (0.97-1.00) | 0.59 (0.47-0.72) | 0.91 (0.86-0.95) |
+| LangGraph | 0.99 (0.97-1.00) | 0.21 (0.16-0.28) | 0.82 (0.78-0.85) |
+| AutoGen | 0.99 (0.97-1.00) | 0.20 (0.16-0.25) | 0.78 (0.75-0.80) |
+| CrewAI | 0.96 (0.90-1.00) | 0.09 (0.00-0.16) | 0.74 (0.70-0.79) |
+| OpenAI Agents SDK | 0.99 (0.97-1.00) | 0.09 (0.00-0.19) | 0.74 (0.68-0.80) |
+| OpenCode | 0.99 (0.97-1.00) | 0.07 (0.03-0.16) | 0.71 (0.66-0.75) |
+| DeepSeek Harness | 0.99 (0.97-1.00) | 0.03 (0.00-0.06) | 0.61 (0.58-0.66) |
+| Plain asyncio | 0.99 (0.97-1.00) | 0.13 (0.03-0.28) | 0.78 (0.73-0.81) |
+| Keyword search, no harness | 0.99 (0.97-1.00) | 0.52 (0.38-0.66) | 0.89 (0.85-0.94) |
+
+| 200 writer agents, 4 worlds, small model | memory: needed facts found, up to date and clean | tasks finished, all answers right | single answers right |
+|---|---|---|---|
+| **Polis** | 1.00 (1.00-1.00) | 0.66 (0.62-0.69) | 0.94 (0.94-0.95) |
+| LangGraph | 0.94 (0.92-0.95) | 0.01 (0.00-0.03) | 0.59 (0.54-0.67) |
+| AutoGen | 0.97 (0.96-0.98) | 0.08 (0.06-0.12) | 0.63 (0.55-0.71) |
+| CrewAI | 0.96 (0.95-0.97) | 0.03 (0.00-0.06) | 0.55 (0.49-0.61) |
+| OpenAI Agents SDK | 0.91 (0.88-0.93) | 0.01 (0.00-0.03) | 0.48 (0.41-0.58) |
+| OpenCode | 0.90 (0.88-0.92) | 0.00 (0.00-0.00) | 0.41 (0.36-0.45) |
+| DeepSeek Harness | 0.92 (0.91-0.94) | 0.02 (0.00-0.03) | 0.46 (0.38-0.53) |
+| Plain asyncio | 0.92 (0.88-0.95) | 0.00 (0.00-0.00) | 0.50 (0.46-0.53) |
+| Keyword search, no harness | 1.00 (1.00-1.00) | 0.45 (0.31-0.66) | 0.89 (0.86-0.93) |
 
 <!-- slm:end -->
 
 ### The same task at 1,000 writers (scripted model)
 
-A script stands in for the model, so only the harness counts. [Method and every
+A script stands in for the model, so only the harness counts. This is the one test where Polis is clearly ahead of everything,
+keyword search included. A script reads perfectly, and the task is ours. [Method and every
 table](docs/bench/GOAL.md).
 
 <!-- goal:start -->
 
-_Not run yet._
+| 1,000 writer agents, 3 worlds, scripted model | memory: needed facts found, up to date and clean | tasks finished, all answers right | single answers right |
+|---|---|---|---|
+| **Polis** | 1.00 (0.99-1.00) | 0.98 (0.93-1.00) | 1.00 (0.99-1.00) |
+| LangGraph | 0.45 (0.43-0.47) | 0.00 (0.00-0.00) | 0.45 (0.43-0.47) |
+| AutoGen | 0.46 (0.43-0.48) | 0.00 (0.00-0.00) | 0.46 (0.43-0.48) |
+| CrewAI | 0.49 (0.48-0.50) | 0.00 (0.00-0.00) | 0.49 (0.48-0.50) |
+| OpenAI Agents SDK | 0.26 (0.25-0.26) | 0.00 (0.00-0.00) | 0.26 (0.25-0.26) |
+| OpenCode | 0.26 (0.25-0.26) | 0.00 (0.00-0.00) | 0.26 (0.25-0.26) |
+| DeepSeek Harness | 0.26 (0.25-0.27) | 0.00 (0.00-0.00) | 0.26 (0.25-0.27) |
+| Plain asyncio | 0.26 (0.25-0.26) | 0.00 (0.00-0.00) | 0.26 (0.25-0.26) |
+| Keyword search, no harness | 0.94 (0.93-0.95) | 0.70 (0.69-0.72) | 0.94 (0.93-0.95) |
 
 <!-- goal:end -->
 
@@ -168,10 +246,10 @@ _Not run yet._
 
 |  | **Polis** | LangGraph | AutoGen | CrewAI | OpenAI Agents SDK | OpenCode | DeepSeek Harness |
 |---|---|---|---|---|---|---|---|
-| 1,000 agents add 1 to a shared counter, plain read then write: updates lost | 999 | 999 | 999 | 999 | 999 | - | - |
+| 1,000 agents add 1 to a shared counter, plain read then write: updates lost | 999 | 999 | 999 | 999 | 999 | - | 999 |
 | the same with the framework's own safe way | 0 | 0 | 0 | no such feature | no such feature | no such feature | no such feature |
 | a frozen worker wakes after its task moved on: stale result accepted | 0 of 3 | 3 of 3 | not measured | not measured | not measured | not measured | not measured |
-| a 200-task job killed half way: tasks done twice | 0.0 | 0.0 | 100.0 | 100.0 | 100.0 | - | - |
+| a 200-task job killed half way: tasks done twice | 0.3 | 0.3 | 100.0 | 100.0 | 100.0 | 3.0 | 2.0 |
 
 <!-- coordination:end -->
 
@@ -183,7 +261,7 @@ append-only memory. In the others the application brings its own lock.
 ### Speed and scale
 
 Wall time for N agents running at once (2 model calls of 50 ms plus 1 tool call
-each). Polis keeps a durable session log, signed identities and shared memory on
+each), the median of three passes. CrewAI finished 5,000 agents in one pass of the three. Polis keeps a durable session log, signed identities and shared memory on
 every step; LangGraph ran without a checkpointer here.
 
 <p align="center"><img src="docs/bench/scale_wall_time.png" alt="Wall time for N concurrent agents, log scale" width="720"></p>
@@ -192,16 +270,22 @@ every step; LangGraph ran without a checkpointer here.
 
 | seconds | N = 1,000 | N = 5,000 | N = 10,000 | peak memory at the largest finished size |
 |---|---|---|---|---|
-| **Polis** | 3.4 | 16.1 | 34.6 | 629 MB (N = 10,000) |
-| LangGraph | 3.8 | 27.4 | 60.0 | 710 MB (N = 10,000) |
-| AutoGen | 1.0 | 6.1 | 13.6 | 359 MB (N = 10,000) |
-| CrewAI | 43.3 | 568.9 | did not finish | 870 MB (N = 5,000) |
-| OpenAI Agents SDK | 2.8 | 24.0 | 51.3 | 630 MB (N = 10,000) |
+| **Polis** | 3.3 | 16.1 | 33.2 | 532 MB (N = 10,000) |
+| LangGraph | 3.8 | 28.4 | 61.1 | 726 MB (N = 10,000) |
+| AutoGen | 1.0 | 6.4 | 14.5 | 358 MB (N = 10,000) |
+| CrewAI | 51.3 | 574.5 | did not finish | 874 MB (N = 5,000) |
+| OpenAI Agents SDK | 2.9 | 24.7 | 50.0 | 631 MB (N = 10,000) |
+| OpenCode | 51.2 | 195.8 | 337.1 | 10,904 MB (N = 10,000) |
+| DeepSeek Harness | 15.2 | 132.7 | 488.8 | 3,153 MB (N = 10,000) |
 | Plain asyncio | 0.1 | 0.2 | 0.3 | 66 MB (N = 10,000) |
 
 Faster than Polis at all three sizes: AutoGen.
 
 <!-- scale:end -->
+
+Two rows are faster than they should be, because many of their agents failed: OpenCode gave 3,993 wrong answers at 5,000 agents and failed or answered wrong
+9,911 times at 10,000; DeepSeek Harness failed or answered wrong 6,101 times at 10,000 (it ran out of open files; the limit here was 20,000).
+Everybody else answered everything right.
 
 [Full tables, overhead per step and fan-out](docs/bench/HARNESSES.md).
 
@@ -214,7 +298,19 @@ same results, which the tests check.
 
 <!-- core:start -->
 
-_Not run yet._
+| what | Python | Rust, 1 thread | Rust, all cores | Python / Rust |
+|---|---|---|---|---|
+| 1,000 records: save a record (CPU) | 338 us | 107 us | 88 us | 3.8x |
+| 1,000 records: search all records, median | 4.04 ms | 0.42 ms | 0.33 ms | 12.2x |
+| 1,000 records: search one scope, median | 0.56 ms | 0.16 ms | 0.13 ms | 4.3x |
+| 10,000 records: save a record (CPU) | 327 us | 84 us | 75 us | 4.4x |
+| 10,000 records: search all records, median | 7.37 ms | 1.25 ms | 1.09 ms | 6.8x |
+| 10,000 records: search one scope, median | 3.43 ms | 0.44 ms | 0.40 ms | 8.5x |
+| 100,000 records: save a record (CPU) | 396 us | 83 us | 84 us | 4.7x |
+| 100,000 records: search all records, median | 26.01 ms | 3.68 ms | 3.93 ms | 6.6x |
+| 100,000 records: search one scope, median | 30.67 ms | 1.39 ms | 1.40 ms | 21.9x |
+| goal benchmark, 1,000 writers: wall time | 41.8 s | | 16.3 s | 2.6x |
+| goal benchmark, 1,000 writers: CPU time | 41.5 s | | 16.1 s | 2.6x |
 
 <!-- core:end -->
 
@@ -227,7 +323,7 @@ Without it everything works, slower ([docs/ENGRAM.md](docs/ENGRAM.md)).
 <!-- memory:start -->
 
 * **LoCoMo, retrieval only** (Maharana et al., ACL 2024): Engram finds 61.7% of the evidence in its top 10, BM25 53.4%.
-* **Swarm, 100 to 5,000 scripted agents**: Engram puts at least 100% of the needed facts in context, with an outdated or refuted value for at most 0% of the changed ones. Newest-first shared notes hold 90% at 100 agents and 2% at 5,000.
+* **Swarm, 100 to 5,000 scripted agents**: Engram puts at least 100% of the needed facts in context, with an outdated or refuted value for at most 0% of the changed ones. Newest-first shared notes hold 88% at 100 agents and 2% at 5,000.
 
 <!-- memory:end -->
 
@@ -239,7 +335,8 @@ is from the other 7. The swarm experiment is ours, with scripted agents.
 
 ### Testing
 
-1,297 tests (unit, property-based with Hypothesis, model-based state machines), with
+1,297 tests (1,321 passed and 33 were skipped in the independent run, which had the
+benchmark packages installed; unit, property-based with Hypothesis, model-based state machines), with
 87% of lines and branches covered. A separate crash suite kills and freezes real
 worker processes: over 50 seeds, 426 kills and 428 freezes, all 1,600 tasks were done
 exactly once and no stale write was accepted.
@@ -302,10 +399,10 @@ supplier's remembered filings.
 
 **Benchmark** (`polis.bench`, 200 tasks, 10% fault rate, 3 seeds): with
 fencing, 0 stale commits accepted, 0 tasks lost and 0 corrupted suppliers at
-8, 16, 32 and 64 workers. Plain locks accepted on average 9 to 58 stale commits per run
+8, 16, 32 and 64 workers. Plain locks accepted on average 11 to 82 stale commits per run
 and corrupted suppliers' memory in every configuration. CV routing raised the
-first-try pass rate from 0.86 to 0.97 at 32 workers. Details and limits in
-[docs/BENCHMARK.md](docs/BENCHMARK.md).
+first-try pass rate from 0.84 to 0.97 at 32 workers. (The independent run; details, limits and an
+earlier run in [docs/BENCHMARK.md](docs/BENCHMARK.md).)
 
 **Lex** (`polis.lex_demo`): the GST rules are seeded as governed
 definitions and month 1 runs with 12 workers, every task pinning
@@ -401,6 +498,8 @@ async with Polis(profile="headless") as p:
 
 ## Status and next steps
 
+* Deep research: Polis scored lowest in the independent test. Its automatic context has to keep
+  the findings of a second step that don't look related to the question.
 * Results with large models: none yet. The runners for LoCoMo question
   answering and tau-bench are built and tested offline, with a plan and cost
   estimates ([docs/bench/OFFICIAL.md](docs/bench/OFFICIAL.md),

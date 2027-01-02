@@ -12,6 +12,10 @@ Everything below was measured on one 4-core Linux VM, Python 3.13, with the
 SQLite files in the system temp directory on disk. Other jobs were running
 on the same machine at the same time, so treat absolute throughput as noisy.
 
+**The independent run** (January 2, 2027, frozen code, same command, nothing else running) came out the same way. Fenced: 0 tasks lost, 0 stale commits
+accepted and 0 corrupted suppliers at 8, 16, 32 and 64 workers. Plain locks: 11.3, 39.3, 42.7 and 81.7 stale commits accepted per run, 1 to 4.7
+suppliers corrupted. First-try pass rate with CV routing 0.99 at 16 workers and 0.97 at 32, at random 0.93 and 0.84. The tables below are the authors' earlier run.
+
 ## Setup
 
 ### Part A: coordination under faults

@@ -1,0 +1,3759 @@
+{
+ "kind": "mab-slm",
+ "model": "ollama/qwen2.5-1.5b-instruct-q8_0",
+ "server": {
+  "base_url": "http://127.0.0.1:11435/v1",
+  "model": "ollama/qwen2.5-1.5b-instruct-q8_0",
+  "checked_at": "2027-01-01 18:42:59 UTC",
+  "server_version": null,
+  "details": {
+   "family": null,
+   "parameter_size": null,
+   "quantization": null,
+   "format": null,
+   "parameter_count": null,
+   "trained_context_length": null,
+   "capabilities": null
+  },
+  "loaded": [],
+  "served_models": [
+   "qwen2.5-1.5b-instruct-q8_0"
+  ],
+  "server_env": {}
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpus": 4,
+  "ram_gb": 15.7,
+  "python": "3.13.18",
+  "os": "Linux 6.18.44-fc-v5796",
+  "hostname_hash": 4697
+ },
+ "seed": 963852,
+ "url": "https://huggingface.co/datasets/ai-hyz/MemoryAgentBench/resolve/main/data/Conflict_Resolution-00000-of-00001.parquet",
+ "sha256": "24d5c3f09ce0ce15625cb9f8a98f44f0d864ca6c94d7b4ad04eb697ca3a5ff45",
+ "questions": 50,
+ "of": 100,
+ "settings": {
+  "memory_budget": 1200,
+  "max_tokens": 48,
+  "temperature": 0.0
+ },
+ "note": "",
+ "systems": {
+  "langgraph": {
+   "6k": {
+    "n": 50,
+    "accuracy": 0.46,
+    "ci95": 0.1396,
+    "facts": 455,
+    "input_tokens_avg": 1352,
+    "errors": 0,
+    "seconds": 259.8
+   },
+   "32k": {
+    "n": 50,
+    "accuracy": 0.58,
+    "ci95": 0.1382,
+    "facts": 2310,
+    "input_tokens_avg": 1439,
+    "errors": 0,
+    "seconds": 284.7
+   },
+   "262k": {
+    "n": 50,
+    "accuracy": 0.4,
+    "ci95": 0.1372,
+    "facts": 18332,
+    "input_tokens_avg": 1471,
+    "errors": 0,
+    "seconds": 712.0
+   }
+  },
+  "autogen": {
+   "6k": {
+    "n": 50,
+    "accuracy": 0.34,
+    "ci95": 0.1326,
+    "facts": 455,
+    "input_tokens_avg": 1661,
+    "errors": 0,
+    "seconds": 330.0
+   },
+   "32k": {
+    "n": 50,
+    "accuracy": 0.38,
+    "ci95": 0.1359,
+    "facts": 2310,
+    "input_tokens_avg": 1752,
+    "errors": 0,
+    "seconds": 361.5
+   },
+   "262k": {
+    "n": 50,
+    "accuracy": 0.36,
+    "ci95": 0.1344,
+    "facts": 18332,
+    "input_tokens_avg": 1778,
+    "errors": 0,
+    "seconds": 1520.0
+   }
+  },
+  "crewai": {
+   "6k": {
+    "n": 50,
+    "accuracy": 0.52,
+    "ci95": 0.1399,
+    "facts": 455,
+    "input_tokens_avg": 1376,
+    "errors": 0,
+    "seconds": 323.4
+   },
+   "32k": {
+    "n": 50,
+    "accuracy": 0.6,
+    "ci95": 0.1372,
+    "facts": 2310,
+    "input_tokens_avg": 1463,
+    "errors": 0,
+    "seconds": 354.4
+   },
+   "262k": {
+    "n": 50,
+    "accuracy": 0.44,
+    "ci95": 0.139,
+    "facts": 18332,
+    "input_tokens_avg": 1495,
+    "errors": 0,
+    "seconds": 9372.3
+   }
+  }
+ },
+ "rows": {
+  "langgraph": {
+   "6k": [
+    {
+     "q": 0,
+     "prediction": "Ice hockey",
+     "right": false,
+     "input_tokens": 1249,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 2,
+     "prediction": "England",
+     "right": false,
+     "input_tokens": 1284,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 8,
+     "prediction": "Japanese",
+     "right": false,
+     "input_tokens": 1365,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 9,
+     "prediction": "Jonathan Rothschild",
+     "right": true,
+     "input_tokens": 1355,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 11,
+     "prediction": "Ellen Pompeo",
+     "right": true,
+     "input_tokens": 1375,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 12,
+     "prediction": "Center",
+     "right": false,
+     "input_tokens": 1318,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 13,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1435,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 15,
+     "prediction": "Europe",
+     "right": false,
+     "input_tokens": 1348,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 18,
+     "prediction": "Microsoft",
+     "right": true,
+     "input_tokens": 1381,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 20,
+     "prediction": "Peter Diamandis",
+     "right": true,
+     "input_tokens": 1321,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 21,
+     "prediction": "John Knox",
+     "right": true,
+     "input_tokens": 1316,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 22,
+     "prediction": "Rugby union",
+     "right": true,
+     "input_tokens": 1234,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "Ernst Heinkel",
+     "right": true,
+     "input_tokens": 1326,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Moscow",
+     "right": false,
+     "input_tokens": 1471,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 25,
+     "prediction": "Beaumont",
+     "right": true,
+     "input_tokens": 1385,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 27,
+     "prediction": "Israel",
+     "right": true,
+     "input_tokens": 1412,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 28,
+     "prediction": "Post-punk",
+     "right": true,
+     "input_tokens": 1359,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1260,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 33,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1358,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 34,
+     "prediction": "Jerusalem",
+     "right": false,
+     "input_tokens": 1327,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 36,
+     "prediction": "Madonna",
+     "right": true,
+     "input_tokens": 1371,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 40,
+     "prediction": "Bucharest",
+     "right": false,
+     "input_tokens": 1329,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 41,
+     "prediction": "American football",
+     "right": false,
+     "input_tokens": 1232,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 45,
+     "prediction": "Ursula K. Le Guin",
+     "right": false,
+     "input_tokens": 1420,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 47,
+     "prediction": "Charles Dickens",
+     "right": false,
+     "input_tokens": 1384,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 49,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1381,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 50,
+     "prediction": "Asia",
+     "right": false,
+     "input_tokens": 1349,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 52,
+     "prediction": "Donald Trump",
+     "right": false,
+     "input_tokens": 1344,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 53,
+     "prediction": "Atheism",
+     "right": true,
+     "input_tokens": 1388,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Australian hip hop",
+     "right": true,
+     "input_tokens": 1308,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 59,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1266,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 64,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1284,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "American football",
+     "right": false,
+     "input_tokens": 1260,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 66,
+     "prediction": "Politician",
+     "right": false,
+     "input_tokens": 1368,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 68,
+     "prediction": "North America",
+     "right": true,
+     "input_tokens": 1333,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 69,
+     "prediction": "Montreal",
+     "right": false,
+     "input_tokens": 1369,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "John Keats",
+     "right": true,
+     "input_tokens": 1428,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "Oscar Wilde",
+     "right": true,
+     "input_tokens": 1419,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 79,
+     "prediction": "Prague",
+     "right": true,
+     "input_tokens": 1397,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "Mikhail Gorbachev",
+     "right": false,
+     "input_tokens": 1431,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 82,
+     "prediction": "Germany",
+     "right": false,
+     "input_tokens": 1445,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 86,
+     "prediction": "Asia",
+     "right": false,
+     "input_tokens": 1341,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 87,
+     "prediction": "Kyiv",
+     "right": false,
+     "input_tokens": 1441,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 90,
+     "prediction": "association football",
+     "right": false,
+     "input_tokens": 1246,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "David Beckham",
+     "right": true,
+     "input_tokens": 1350,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 93,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1427,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 94,
+     "prediction": "Robert Jordan",
+     "right": false,
+     "input_tokens": 1425,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "Point guard",
+     "right": true,
+     "input_tokens": 1294,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 98,
+     "prediction": "Emma Darwin",
+     "right": false,
+     "input_tokens": 1412,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 99,
+     "prediction": "Wide receiver",
+     "right": true,
+     "input_tokens": 1282,
+     "calls": 1,
+     "error": null
+    }
+   ],
+   "32k": [
+    {
+     "q": 0,
+     "prediction": "Basketball",
+     "right": true,
+     "input_tokens": 1347,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 1,
+     "prediction": "Flanker",
+     "right": true,
+     "input_tokens": 1357,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 4,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1298,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 6,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1552,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 9,
+     "prediction": "Rome",
+     "right": true,
+     "input_tokens": 1384,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 10,
+     "prediction": "Ireland",
+     "right": false,
+     "input_tokens": 1468,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 12,
+     "prediction": "Apple Inc.",
+     "right": true,
+     "input_tokens": 1364,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 13,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1264,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 15,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1507,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 16,
+     "prediction": "Association football",
+     "right": true,
+     "input_tokens": 1311,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 17,
+     "prediction": "Emma Darwin",
+     "right": false,
+     "input_tokens": 1465,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 18,
+     "prediction": "Charles Dickens",
+     "right": false,
+     "input_tokens": 1471,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "The Red Badge of Courage",
+     "right": false,
+     "input_tokens": 1427,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Olga of Kiev",
+     "right": true,
+     "input_tokens": 1577,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 26,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1542,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 28,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1489,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 29,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1322,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "Apple Inc.",
+     "right": true,
+     "input_tokens": 1326,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 32,
+     "prediction": "Catholicism",
+     "right": true,
+     "input_tokens": 1263,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 33,
+     "prediction": "London",
+     "right": false,
+     "input_tokens": 1510,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 34,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1476,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 35,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1312,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 40,
+     "prediction": "American Broadcasting Company",
+     "right": true,
+     "input_tokens": 1404,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 41,
+     "prediction": "Tim Cook",
+     "right": false,
+     "input_tokens": 1375,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 42,
+     "prediction": "Rabbi",
+     "right": false,
+     "input_tokens": 1553,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 50,
+     "prediction": "Defensive end",
+     "right": true,
+     "input_tokens": 1345,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Japan",
+     "right": false,
+     "input_tokens": 1566,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 59,
+     "prediction": "Asia",
+     "right": true,
+     "input_tokens": 1343,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 60,
+     "prediction": "John Evelyn",
+     "right": true,
+     "input_tokens": 1516,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 62,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1433,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 63,
+     "prediction": "Dax Shepard",
+     "right": true,
+     "input_tokens": 1477,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "Catholic Church",
+     "right": true,
+     "input_tokens": 1337,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 69,
+     "prediction": "Pierre Beaumarchais",
+     "right": false,
+     "input_tokens": 1553,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 70,
+     "prediction": "Allen Ginsberg",
+     "right": true,
+     "input_tokens": 1523,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 73,
+     "prediction": "William Shakespeare",
+     "right": true,
+     "input_tokens": 1554,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "Jazz",
+     "right": false,
+     "input_tokens": 1457,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "Epic Games",
+     "right": true,
+     "input_tokens": 1412,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 76,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1423,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 80,
+     "prediction": "Iceland",
+     "right": false,
+     "input_tokens": 1488,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "Finland",
+     "right": false,
+     "input_tokens": 1536,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 82,
+     "prediction": "Sue Grafton",
+     "right": true,
+     "input_tokens": 1437,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 83,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1519,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 85,
+     "prediction": "Bob Bradley",
+     "right": true,
+     "input_tokens": 1361,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 88,
+     "prediction": "Mikael Agricola",
+     "right": false,
+     "input_tokens": 1512,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 91,
+     "prediction": "Rabri Devi",
+     "right": false,
+     "input_tokens": 1557,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "Ford Motor Company",
+     "right": false,
+     "input_tokens": 1369,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1515,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 96,
+     "prediction": "Constantinople",
+     "right": true,
+     "input_tokens": 1452,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 97,
+     "prediction": "Germany",
+     "right": true,
+     "input_tokens": 1501,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 99,
+     "prediction": "Midfielder",
+     "right": true,
+     "input_tokens": 1378,
+     "calls": 1,
+     "error": null
+    }
+   ],
+   "262k": [
+    {
+     "q": 1,
+     "prediction": "Salsa",
+     "right": true,
+     "input_tokens": 1529,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 2,
+     "prediction": "Israel",
+     "right": true,
+     "input_tokens": 1534,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 4,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1425,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 6,
+     "prediction": "English",
+     "right": true,
+     "input_tokens": 1402,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 8,
+     "prediction": "K\u016bkai",
+     "right": true,
+     "input_tokens": 1485,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 10,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1596,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 17,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1397,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 19,
+     "prediction": "Basketball",
+     "right": false,
+     "input_tokens": 1357,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 22,
+     "prediction": "United Kingdom",
+     "right": true,
+     "input_tokens": 1514,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "United Kingdom",
+     "right": false,
+     "input_tokens": 1504,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "association football",
+     "right": false,
+     "input_tokens": 1322,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 25,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1485,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 27,
+     "prediction": "Edi Rama",
+     "right": true,
+     "input_tokens": 1538,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 29,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1309,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "Madonna",
+     "right": true,
+     "input_tokens": 1502,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 32,
+     "prediction": "Antwerp",
+     "right": false,
+     "input_tokens": 1571,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 35,
+     "prediction": "American Broadcasting Company",
+     "right": false,
+     "input_tokens": 1440,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 36,
+     "prediction": "Colt's Manufacturing Company",
+     "right": false,
+     "input_tokens": 1462,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 45,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1384,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 48,
+     "prediction": "United Kingdom",
+     "right": false,
+     "input_tokens": 1536,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 49,
+     "prediction": "Providence",
+     "right": true,
+     "input_tokens": 1558,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 52,
+     "prediction": "University of California, Berkeley",
+     "right": false,
+     "input_tokens": 1351,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 53,
+     "prediction": "German",
+     "right": false,
+     "input_tokens": 1439,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Spanish",
+     "right": false,
+     "input_tokens": 1427,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 55,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1498,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 56,
+     "prediction": "Europe",
+     "right": false,
+     "input_tokens": 1374,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 57,
+     "prediction": "Basketball",
+     "right": true,
+     "input_tokens": 1320,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 58,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1389,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 60,
+     "prediction": "Bridget Jones's Diary",
+     "right": true,
+     "input_tokens": 1536,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 62,
+     "prediction": "North America",
+     "right": true,
+     "input_tokens": 1362,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 63,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1411,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "Stephen McNeil",
+     "right": false,
+     "input_tokens": 1439,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 70,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1545,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 71,
+     "prediction": "Finnish",
+     "right": true,
+     "input_tokens": 1468,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 72,
+     "prediction": "British Broadcasting Corporation",
+     "right": true,
+     "input_tokens": 1467,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 73,
+     "prediction": "Politician",
+     "right": false,
+     "input_tokens": 1670,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1500,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "Goalie",
+     "right": false,
+     "input_tokens": 1485,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 76,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1483,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 78,
+     "prediction": "Seattle",
+     "right": false,
+     "input_tokens": 1260,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 79,
+     "prediction": "Goalie",
+     "right": false,
+     "input_tokens": 1502,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1576,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 84,
+     "prediction": "Krysten Ritter",
+     "right": true,
+     "input_tokens": 1491,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 85,
+     "prediction": "London",
+     "right": false,
+     "input_tokens": 1543,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 88,
+     "prediction": "Peter Dutton",
+     "right": false,
+     "input_tokens": 1413,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 89,
+     "prediction": "L. Ron Hubbard",
+     "right": true,
+     "input_tokens": 1454,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "McDonald's",
+     "right": true,
+     "input_tokens": 1480,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 93,
+     "prediction": "Robert Hooke",
+     "right": false,
+     "input_tokens": 1581,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1582,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 96,
+     "prediction": "Charaka is famous for Charaka Samhita.",
+     "right": false,
+     "input_tokens": 1669,
+     "calls": 1,
+     "error": null
+    }
+   ]
+  },
+  "autogen": {
+   "6k": [
+    {
+     "q": 0,
+     "prediction": "Answer: association football",
+     "right": false,
+     "input_tokens": 1539,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 2,
+     "prediction": "England",
+     "right": false,
+     "input_tokens": 1574,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 8,
+     "prediction": "The official language of Japan is Japanese.",
+     "right": false,
+     "input_tokens": 1691,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 9,
+     "prediction": "Jonathan Rothschild",
+     "right": true,
+     "input_tokens": 1641,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 11,
+     "prediction": "The name of the current president of Russia is Vladimir Putin.",
+     "right": false,
+     "input_tokens": 1697,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 12,
+     "prediction": "The position that Robert Parish plays is center.",
+     "right": false,
+     "input_tokens": 1624,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 13,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of C\u00e9dric Klapisch?",
+     "right": false,
+     "input_tokens": 1769,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 15,
+     "prediction": "Europe",
+     "right": false,
+     "input_tokens": 1674,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 18,
+     "prediction": "The developer of Windows Phone was Microsoft.",
+     "right": true,
+     "input_tokens": 1699,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 20,
+     "prediction": "The chairperson of Harvard University is Peter Diamandis.",
+     "right": true,
+     "input_tokens": 1599,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 21,
+     "prediction": "The name of the current president of Russia is Vladimir Putin.",
+     "right": false,
+     "input_tokens": 1618,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 22,
+     "prediction": "Rugby union",
+     "right": true,
+     "input_tokens": 1516,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "The director of American Broadcasting Company is Bob Iger.",
+     "right": false,
+     "input_tokens": 1620,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Moscow",
+     "right": false,
+     "input_tokens": 1793,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 25,
+     "prediction": "The capital of Tang Empire is Chang'an.",
+     "right": false,
+     "input_tokens": 1719,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 27,
+     "prediction": "Israel",
+     "right": true,
+     "input_tokens": 1742,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 28,
+     "prediction": "Answer: jazz",
+     "right": false,
+     "input_tokens": 1669,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1550,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 33,
+     "prediction": "Answer: United States of America",
+     "right": false,
+     "input_tokens": 1672,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 34,
+     "prediction": "Answer: Jerusalem",
+     "right": false,
+     "input_tokens": 1629,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 36,
+     "prediction": "The Beatles performed Past Masters.",
+     "right": false,
+     "input_tokens": 1677,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 40,
+     "prediction": "Bucharest",
+     "right": false,
+     "input_tokens": 1607,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 41,
+     "prediction": "American football",
+     "right": false,
+     "input_tokens": 1514,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 45,
+     "prediction": "The author of A Wizard of Earthsea is Ursula K. Le Guin.",
+     "right": false,
+     "input_tokens": 1742,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 47,
+     "prediction": "The author of Our Mutual Friend is Charles Dickens.",
+     "right": false,
+     "input_tokens": 1694,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 49,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Hal Needham?",
+     "right": false,
+     "input_tokens": 1707,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 50,
+     "prediction": "Asia",
+     "right": false,
+     "input_tokens": 1675,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 52,
+     "prediction": "Donald Trump",
+     "right": false,
+     "input_tokens": 1626,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 53,
+     "prediction": "Imelda Marcos is affiliated with the religion of atheism.",
+     "right": true,
+     "input_tokens": 1702,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Answer: pop music",
+     "right": false,
+     "input_tokens": 1602,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 59,
+     "prediction": "Answer: association football",
+     "right": true,
+     "input_tokens": 1556,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 64,
+     "prediction": "baseball",
+     "right": true,
+     "input_tokens": 1578,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "Answer: association football",
+     "right": false,
+     "input_tokens": 1550,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 66,
+     "prediction": "The type of work that Stephen McNeil does is politician.",
+     "right": false,
+     "input_tokens": 1670,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 68,
+     "prediction": "Answer: North America",
+     "right": true,
+     "input_tokens": 1655,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 69,
+     "prediction": "Relevant memory content (in chronological order):\n1. 237. Canadair was founded in the city of Montreal.\n2. 265. Canadair was founded in the city of Tucson.\n3. ",
+     "right": true,
+     "input_tokens": 1691,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "The author of Endymion is John Keats.",
+     "right": true,
+     "input_tokens": 1742,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "The author of Lady Windermere's Fan is Oscar Wilde.",
+     "right": true,
+     "input_tokens": 1729,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 79,
+     "prediction": "The capital of Czech Republic is Prague.",
+     "right": true,
+     "input_tokens": 1715,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "Denis Sassou-Nguesso",
+     "right": false,
+     "input_tokens": 1733,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 82,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1783,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 86,
+     "prediction": "Asia",
+     "right": false,
+     "input_tokens": 1671,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 87,
+     "prediction": "Kyiv",
+     "right": false,
+     "input_tokens": 1767,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 90,
+     "prediction": "association football",
+     "right": false,
+     "input_tokens": 1536,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "Victoria Beckham is married to David Beckham.",
+     "right": true,
+     "input_tokens": 1672,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 93,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Charles Messier?",
+     "right": false,
+     "input_tokens": 1765,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 94,
+     "prediction": "Ferdowsi",
+     "right": true,
+     "input_tokens": 1739,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "point guard",
+     "right": true,
+     "input_tokens": 1592,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 98,
+     "prediction": "Charles Darwin is married to Emma Darwin.",
+     "right": false,
+     "input_tokens": 1734,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 99,
+     "prediction": "Irving Fryar plays the position of wide receiver.",
+     "right": true,
+     "input_tokens": 1580,
+     "calls": 1,
+     "error": null
+    }
+   ],
+   "32k": [
+    {
+     "q": 0,
+     "prediction": "Answer: Baseball",
+     "right": false,
+     "input_tokens": 1613,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 1,
+     "prediction": "Relevant memory content (in chronological order):\n1. 2153. Nick Rimando plays the position of flanker.\n2. 221. Nick Rimando plays the position of goalkeeper.\n3. 20",
+     "right": true,
+     "input_tokens": 1675,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 4,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1552,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 6,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Dan Christensen?",
+     "right": false,
+     "input_tokens": 1906,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 9,
+     "prediction": "The capital of Papal States is Rome.",
+     "right": true,
+     "input_tokens": 1694,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 10,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Edmund Burke?",
+     "right": false,
+     "input_tokens": 1802,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 12,
+     "prediction": "Relevant memory content (in chronological order):\n1. 775. Apple DOS was developed by Apple Inc..\n2. 1434. AppleScript was developed by Apple Inc..\n3. 610. The",
+     "right": true,
+     "input_tokens": 1678,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 13,
+     "prediction": "Answer: baseball",
+     "right": true,
+     "input_tokens": 1534,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 15,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1845,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 16,
+     "prediction": "Answer: association football",
+     "right": true,
+     "input_tokens": 1597,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 17,
+     "prediction": "Charles Darwin is married to Emma Darwin.",
+     "right": false,
+     "input_tokens": 1787,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 18,
+     "prediction": "The author of David Copperfield is Charles Dickens.",
+     "right": false,
+     "input_tokens": 1785,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "Stephen Crane is famous for The Red Badge of Courage.",
+     "right": false,
+     "input_tokens": 1741,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Nadezhda Krupskaya",
+     "right": false,
+     "input_tokens": 1919,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 26,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Renaud Lavillenie?",
+     "right": false,
+     "input_tokens": 1888,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 28,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1827,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 29,
+     "prediction": "baseball",
+     "right": true,
+     "input_tokens": 1612,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "Apple Inc.",
+     "right": true,
+     "input_tokens": 1612,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 32,
+     "prediction": "The religion that Catholic bishop is affiliated with is Christianity.",
+     "right": false,
+     "input_tokens": 1505,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 33,
+     "prediction": "Relevant memory content (in chronological order):\n1. 1496. Richard Stallman is a citizen of United States of America.\n2. 1509. Andrei Tupolev died in the city of Moscow",
+     "right": false,
+     "input_tokens": 1832,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 34,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1814,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 35,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1590,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 40,
+     "prediction": "The original broadcaster of The Drew Carey Show is American Broadcasting Company.",
+     "right": true,
+     "input_tokens": 1710,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 41,
+     "prediction": "Answer: Tim Cook",
+     "right": false,
+     "input_tokens": 1661,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 42,
+     "prediction": "The type of work that Sabbatai Zevi does is rabbi.",
+     "right": false,
+     "input_tokens": 1867,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 50,
+     "prediction": "Answer: tight end",
+     "right": false,
+     "input_tokens": 1667,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Tomoyasu Hotei?",
+     "right": false,
+     "input_tokens": 1916,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 59,
+     "prediction": "Asia",
+     "right": true,
+     "input_tokens": 1665,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 60,
+     "prediction": "The author of The Great Movies is John Evelyn.",
+     "right": true,
+     "input_tokens": 1838,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 62,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1751,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 63,
+     "prediction": "Relevant memory content (in chronological order):\n1. 1820. Kristen Bell is married to Dax Shepard.\n2. 811. Barbra Streisand is married to James Brolin.\n3.",
+     "right": true,
+     "input_tokens": 1815,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "The religion of Bahawalpur State is Islam.",
+     "right": false,
+     "input_tokens": 1611,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 69,
+     "prediction": "The author of The Marriage of Figaro is Pierre Beaumarchais.",
+     "right": false,
+     "input_tokens": 1867,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 70,
+     "prediction": "The author of The Age of Reason is Thomas Paine.",
+     "right": false,
+     "input_tokens": 1849,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 73,
+     "prediction": "The author of Malvolio was William Shakespeare.",
+     "right": true,
+     "input_tokens": 1884,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "The type of music that Nat King Cole plays is jazz.",
+     "right": false,
+     "input_tokens": 1759,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "Relevant memory content (in chronological order):\n1. 1577. Unreal Tournament 2004 was developed by Epic Games.\n2. 2070. Al-Ahli Saudi FC is associated with the",
+     "right": true,
+     "input_tokens": 1698,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 76,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1721,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 80,
+     "prediction": "Ilyushin",
+     "right": false,
+     "input_tokens": 1806,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "Based on the provided Knowledge Pool, which country was pes\u00e4pallo created in?",
+     "right": false,
+     "input_tokens": 1870,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 82,
+     "prediction": "The author of Rebecca is Daphne du Maurier.",
+     "right": false,
+     "input_tokens": 1751,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 83,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Madame du Barry?",
+     "right": false,
+     "input_tokens": 1861,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 85,
+     "prediction": "Andrea Pirlo",
+     "right": false,
+     "input_tokens": 1659,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 88,
+     "prediction": "The name of the current head of state in Finland is Anusuiya Uikey.",
+     "right": false,
+     "input_tokens": 1842,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 91,
+     "prediction": "Relevant memory content (in chronological order):\n1. 1927. Lalu Prasad Yadav is married to Rabri Devi.\n2. 2125. Lalu Prasad Yadav is married to",
+     "right": false,
+     "input_tokens": 1903,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "Answer: General Motors",
+     "right": false,
+     "input_tokens": 1655,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1857,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 96,
+     "prediction": "Rome",
+     "right": false,
+     "input_tokens": 1766,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 97,
+     "prediction": "Germany",
+     "right": true,
+     "input_tokens": 1827,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 99,
+     "prediction": "The position that David Seaman plays is midfielder.",
+     "right": true,
+     "input_tokens": 1696,
+     "calls": 1,
+     "error": null
+    }
+   ],
+   "262k": [
+    {
+     "q": 1,
+     "prediction": "The type of music that Tito Nieves plays is salsa.",
+     "right": true,
+     "input_tokens": 1811,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 2,
+     "prediction": "Israel",
+     "right": true,
+     "input_tokens": 1858,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 4,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1759,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 6,
+     "prediction": "English",
+     "right": true,
+     "input_tokens": 1744,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 8,
+     "prediction": "Relevant memory content (in chronological order):\n1. 10513. Shingon Buddhism was founded by William Waynflete.\n2. 8530. Shingon Buddhism was founded by K\u016bk",
+     "right": false,
+     "input_tokens": 1783,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 10,
+     "prediction": "The country of citizenship of Cy Young is United States of America.",
+     "right": false,
+     "input_tokens": 1942,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 17,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1727,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 19,
+     "prediction": "Association football",
+     "right": true,
+     "input_tokens": 1627,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 22,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1826,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "The country of citizenship of Tom Simpson is United Kingdom.",
+     "right": false,
+     "input_tokens": 1816,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Association football",
+     "right": false,
+     "input_tokens": 1564,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 25,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1783,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 27,
+     "prediction": "Edi Rama",
+     "right": true,
+     "input_tokens": 1836,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 29,
+     "prediction": "Answer: association football",
+     "right": false,
+     "input_tokens": 1551,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "Madonna",
+     "right": true,
+     "input_tokens": 1852,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 32,
+     "prediction": "Relevant memory content (in chronological order):\n1. 14005. Abraham Ortelius worked in the city of Berlin.\n2. 2649. Abraham Ortelius worked in the city of Antwerp",
+     "right": true,
+     "input_tokens": 1887,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 35,
+     "prediction": "The original broadcaster of The Wonder Years is American Broadcasting Company.",
+     "right": false,
+     "input_tokens": 1720,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 36,
+     "prediction": "The company that produced M1895 Colt-Browning machine gun is Colt's Manufacturing Company.",
+     "right": false,
+     "input_tokens": 1732,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 45,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1694,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 48,
+     "prediction": "United Kingdom",
+     "right": false,
+     "input_tokens": 1874,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 49,
+     "prediction": "New Providence",
+     "right": true,
+     "input_tokens": 1867,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 52,
+     "prediction": "University of Vienna",
+     "right": false,
+     "input_tokens": 1573,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 53,
+     "prediction": "Theodor Herzl speaks the language of German.",
+     "right": false,
+     "input_tokens": 1773,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Spanish",
+     "right": false,
+     "input_tokens": 1749,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 55,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1816,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 56,
+     "prediction": "Answer: Europe",
+     "right": false,
+     "input_tokens": 1676,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 57,
+     "prediction": "Answer: American football",
+     "right": false,
+     "input_tokens": 1580,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 58,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1631,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 60,
+     "prediction": "Helen Fielding is famous for Bridget Jones's Diary.",
+     "right": true,
+     "input_tokens": 1858,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 62,
+     "prediction": "Answer: North America",
+     "right": true,
+     "input_tokens": 1672,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 63,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1695,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "Stephen McNeil",
+     "right": false,
+     "input_tokens": 1693,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 70,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1875,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 71,
+     "prediction": "Finnish",
+     "right": true,
+     "input_tokens": 1802,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 72,
+     "prediction": "The origianl broadcaster of Fantasy Island is British Broadcasting Corporation.",
+     "right": true,
+     "input_tokens": 1757,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 73,
+     "prediction": "The name of the current head of the Andhra Pradesh government is N. Chandrababu Naidu.",
+     "right": false,
+     "input_tokens": 1990,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "The country of citizenship of George R. R. Martin is the United States of America.",
+     "right": false,
+     "input_tokens": 1818,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "Shay Given plays the position of goalkeeper.",
+     "right": false,
+     "input_tokens": 1831,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 76,
+     "prediction": "The country of citizenship of Glenn Miller is the United States of America.",
+     "right": false,
+     "input_tokens": 1806,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 78,
+     "prediction": "Seattle",
+     "right": false,
+     "input_tokens": 1470,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 79,
+     "prediction": "Relevant memory content (in chronological order):\n1. 7108. Jerzy Dudek plays the position of goalkeeper.\n2. 17090. Jerzy Dudek plays the position of defenceman.\n",
+     "right": true,
+     "input_tokens": 1836,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1906,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 84,
+     "prediction": "Based on the provided Knowledge Pool, Who performed Jessica Jones?",
+     "right": false,
+     "input_tokens": 1838,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 85,
+     "prediction": "Pune",
+     "right": false,
+     "input_tokens": 1877,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 88,
+     "prediction": "The Minister for Home Affairs is Sushma Swaraj.",
+     "right": false,
+     "input_tokens": 1671,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 89,
+     "prediction": "Relevant memory content (in chronological order):\n1. 17566. Purification Rundown was developed by L. Ron Hubbard.\n2. 17240. GNU Debugger was developed by Messersch",
+     "right": true,
+     "input_tokens": 1782,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "The company that produced Big Mac is McDonald's.",
+     "right": true,
+     "input_tokens": 1834,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 93,
+     "prediction": "The author of Micrographia is Robert Hooke.",
+     "right": false,
+     "input_tokens": 1899,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "Based on the provided Knowledge Pool, what is the country of citizenship of Lorenzo Lamas?",
+     "right": false,
+     "input_tokens": 1926,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 96,
+     "prediction": "Charaka is famous for Charaka Samhita.",
+     "right": false,
+     "input_tokens": 2013,
+     "calls": 1,
+     "error": null
+    }
+   ]
+  },
+  "crewai": {
+   "6k": [
+    {
+     "q": 0,
+     "prediction": "Ice hockey",
+     "right": false,
+     "input_tokens": 1273,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 2,
+     "prediction": "England",
+     "right": false,
+     "input_tokens": 1308,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 8,
+     "prediction": "Japanese",
+     "right": false,
+     "input_tokens": 1389,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 9,
+     "prediction": "Jonathan Rothschild",
+     "right": true,
+     "input_tokens": 1379,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 11,
+     "prediction": "Ellen Pompeo",
+     "right": true,
+     "input_tokens": 1399,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 12,
+     "prediction": "The position that Robert Parish plays is center.",
+     "right": false,
+     "input_tokens": 1342,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 13,
+     "prediction": "Malaysia",
+     "right": true,
+     "input_tokens": 1459,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 15,
+     "prediction": "Europe",
+     "right": false,
+     "input_tokens": 1372,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 18,
+     "prediction": "Microsoft",
+     "right": true,
+     "input_tokens": 1405,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 20,
+     "prediction": "Peter Diamandis",
+     "right": true,
+     "input_tokens": 1345,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 21,
+     "prediction": "John Knox",
+     "right": true,
+     "input_tokens": 1340,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 22,
+     "prediction": "Rugby union",
+     "right": true,
+     "input_tokens": 1258,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "Ernst Heinkel",
+     "right": true,
+     "input_tokens": 1350,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Moscow",
+     "right": false,
+     "input_tokens": 1495,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 25,
+     "prediction": "Beaumont",
+     "right": true,
+     "input_tokens": 1409,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 27,
+     "prediction": "Israel",
+     "right": true,
+     "input_tokens": 1436,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 28,
+     "prediction": "Post-punk",
+     "right": true,
+     "input_tokens": 1383,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "Japan",
+     "right": true,
+     "input_tokens": 1284,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 33,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1382,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 34,
+     "prediction": "Jerusalem",
+     "right": false,
+     "input_tokens": 1351,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 36,
+     "prediction": "Madonna",
+     "right": true,
+     "input_tokens": 1395,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 40,
+     "prediction": "Bucharest",
+     "right": false,
+     "input_tokens": 1353,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 41,
+     "prediction": "American football",
+     "right": false,
+     "input_tokens": 1256,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 45,
+     "prediction": "Ursula K. Le Guin",
+     "right": false,
+     "input_tokens": 1444,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 47,
+     "prediction": "Charles Dickens",
+     "right": false,
+     "input_tokens": 1408,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 49,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1405,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 50,
+     "prediction": "Asia",
+     "right": false,
+     "input_tokens": 1373,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 52,
+     "prediction": "Donald Trump",
+     "right": false,
+     "input_tokens": 1368,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 53,
+     "prediction": "Atheism",
+     "right": true,
+     "input_tokens": 1412,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Australian hip hop",
+     "right": true,
+     "input_tokens": 1332,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 59,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1290,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 64,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1308,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "Rugby",
+     "right": true,
+     "input_tokens": 1284,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 66,
+     "prediction": "Stephen McNeil works in the field of politician.",
+     "right": false,
+     "input_tokens": 1392,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 68,
+     "prediction": "North America",
+     "right": true,
+     "input_tokens": 1357,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 69,
+     "prediction": "Montreal",
+     "right": false,
+     "input_tokens": 1393,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "John Keats",
+     "right": true,
+     "input_tokens": 1452,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "Oscar Wilde",
+     "right": true,
+     "input_tokens": 1443,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 79,
+     "prediction": "Prague",
+     "right": true,
+     "input_tokens": 1421,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "Mikhail Gorbachev",
+     "right": false,
+     "input_tokens": 1455,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 82,
+     "prediction": "Germany",
+     "right": false,
+     "input_tokens": 1469,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 86,
+     "prediction": "Asia",
+     "right": false,
+     "input_tokens": 1365,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 87,
+     "prediction": "Kyiv",
+     "right": false,
+     "input_tokens": 1465,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 90,
+     "prediction": "association football",
+     "right": false,
+     "input_tokens": 1270,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "Victoria Beckham is married to David Beckham.",
+     "right": true,
+     "input_tokens": 1374,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 93,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1451,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 94,
+     "prediction": "Robert Jordan",
+     "right": false,
+     "input_tokens": 1449,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "Point guard",
+     "right": true,
+     "input_tokens": 1318,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 98,
+     "prediction": "Emma Darwin",
+     "right": false,
+     "input_tokens": 1436,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 99,
+     "prediction": "Wide receiver",
+     "right": true,
+     "input_tokens": 1306,
+     "calls": 1,
+     "error": null
+    }
+   ],
+   "32k": [
+    {
+     "q": 0,
+     "prediction": "Basketball",
+     "right": true,
+     "input_tokens": 1371,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 1,
+     "prediction": "Flanker",
+     "right": true,
+     "input_tokens": 1381,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 4,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1322,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 6,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1576,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 9,
+     "prediction": "Rome",
+     "right": true,
+     "input_tokens": 1408,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 10,
+     "prediction": "United Kingdom",
+     "right": false,
+     "input_tokens": 1492,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 12,
+     "prediction": "Apple DOS was developed by Apple Inc.",
+     "right": true,
+     "input_tokens": 1388,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 13,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1288,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 15,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1531,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 16,
+     "prediction": "Association football",
+     "right": true,
+     "input_tokens": 1335,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 17,
+     "prediction": "Emma Darwin",
+     "right": false,
+     "input_tokens": 1489,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 18,
+     "prediction": "Charles Dickens",
+     "right": false,
+     "input_tokens": 1495,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "The author of The Red Badge of Courage and Charlie Hebdo.",
+     "right": true,
+     "input_tokens": 1451,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Olga of Kiev",
+     "right": true,
+     "input_tokens": 1601,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 26,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1566,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 28,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1513,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 29,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1346,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "Apple Inc.",
+     "right": true,
+     "input_tokens": 1350,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 32,
+     "prediction": "Catholicism",
+     "right": true,
+     "input_tokens": 1287,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 33,
+     "prediction": "London",
+     "right": false,
+     "input_tokens": 1534,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 34,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1500,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 35,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1336,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 40,
+     "prediction": "American Broadcasting Company",
+     "right": true,
+     "input_tokens": 1428,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 41,
+     "prediction": "Tim Cook",
+     "right": false,
+     "input_tokens": 1399,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 42,
+     "prediction": "Sabbatai Zevi works in the field of rabbi.",
+     "right": false,
+     "input_tokens": 1577,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 50,
+     "prediction": "Vernon Davis plays the position of defensive end.",
+     "right": true,
+     "input_tokens": 1369,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Japan",
+     "right": false,
+     "input_tokens": 1590,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 59,
+     "prediction": "Asia",
+     "right": true,
+     "input_tokens": 1367,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 60,
+     "prediction": "John Evelyn",
+     "right": true,
+     "input_tokens": 1540,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 62,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1457,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 63,
+     "prediction": "Dax Shepard",
+     "right": true,
+     "input_tokens": 1501,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "Catholic Church",
+     "right": true,
+     "input_tokens": 1361,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 69,
+     "prediction": "Pierre Beaumarchais",
+     "right": false,
+     "input_tokens": 1577,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 70,
+     "prediction": "Thomas Paine",
+     "right": false,
+     "input_tokens": 1547,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 73,
+     "prediction": "William Shakespeare",
+     "right": true,
+     "input_tokens": 1578,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "Jazz",
+     "right": false,
+     "input_tokens": 1481,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "Epic Games",
+     "right": true,
+     "input_tokens": 1436,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 76,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1447,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 80,
+     "prediction": "Iceland",
+     "right": false,
+     "input_tokens": 1512,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "Philippines",
+     "right": true,
+     "input_tokens": 1560,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 82,
+     "prediction": "Sue Grafton",
+     "right": true,
+     "input_tokens": 1461,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 83,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1543,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 85,
+     "prediction": "Bob Bradley",
+     "right": true,
+     "input_tokens": 1385,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 88,
+     "prediction": "Mikael Agricola",
+     "right": false,
+     "input_tokens": 1536,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 91,
+     "prediction": "Rabri Devi",
+     "right": false,
+     "input_tokens": 1581,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "Ford Motor Company",
+     "right": false,
+     "input_tokens": 1393,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "France",
+     "right": false,
+     "input_tokens": 1539,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 96,
+     "prediction": "Constantinople",
+     "right": true,
+     "input_tokens": 1476,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 97,
+     "prediction": "Germany",
+     "right": true,
+     "input_tokens": 1525,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 99,
+     "prediction": "David Seaman plays the position of midfielder.",
+     "right": true,
+     "input_tokens": 1402,
+     "calls": 1,
+     "error": null
+    }
+   ],
+   "262k": [
+    {
+     "q": 1,
+     "prediction": "Salsa",
+     "right": true,
+     "input_tokens": 1553,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 2,
+     "prediction": "Israel",
+     "right": true,
+     "input_tokens": 1558,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 4,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1449,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 6,
+     "prediction": "English",
+     "right": true,
+     "input_tokens": 1426,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 8,
+     "prediction": "K\u016bkai",
+     "right": true,
+     "input_tokens": 1509,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 10,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1620,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 17,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1421,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 19,
+     "prediction": "The sport associated with Indiana Mr. Basketball is basketball.",
+     "right": false,
+     "input_tokens": 1381,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 22,
+     "prediction": "United Kingdom",
+     "right": true,
+     "input_tokens": 1538,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 23,
+     "prediction": "United Kingdom",
+     "right": false,
+     "input_tokens": 1528,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 24,
+     "prediction": "Association football",
+     "right": false,
+     "input_tokens": 1346,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 25,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1509,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 27,
+     "prediction": "Edi Rama",
+     "right": true,
+     "input_tokens": 1562,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 29,
+     "prediction": "Baseball",
+     "right": true,
+     "input_tokens": 1333,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 30,
+     "prediction": "Madonna",
+     "right": true,
+     "input_tokens": 1526,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 32,
+     "prediction": "Berlin",
+     "right": true,
+     "input_tokens": 1595,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 35,
+     "prediction": "American Broadcasting Company",
+     "right": false,
+     "input_tokens": 1464,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 36,
+     "prediction": "Colt's Manufacturing Company",
+     "right": false,
+     "input_tokens": 1486,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 45,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1408,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 48,
+     "prediction": "United Kingdom",
+     "right": false,
+     "input_tokens": 1560,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 49,
+     "prediction": "Providence",
+     "right": true,
+     "input_tokens": 1582,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 52,
+     "prediction": "University of California, Berkeley",
+     "right": false,
+     "input_tokens": 1375,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 53,
+     "prediction": "German",
+     "right": false,
+     "input_tokens": 1463,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 54,
+     "prediction": "Spanish",
+     "right": false,
+     "input_tokens": 1451,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 55,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1522,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 56,
+     "prediction": "Europe",
+     "right": false,
+     "input_tokens": 1398,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 57,
+     "prediction": "Basketball",
+     "right": true,
+     "input_tokens": 1344,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 58,
+     "prediction": "association football",
+     "right": true,
+     "input_tokens": 1413,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 60,
+     "prediction": "Helen Fielding is famous for Bridget Jones's Diary.",
+     "right": true,
+     "input_tokens": 1560,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 62,
+     "prediction": "North America",
+     "right": true,
+     "input_tokens": 1386,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 63,
+     "prediction": "English",
+     "right": false,
+     "input_tokens": 1435,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 65,
+     "prediction": "Stephen McNeil",
+     "right": false,
+     "input_tokens": 1463,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 70,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1569,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 71,
+     "prediction": "Finnish",
+     "right": true,
+     "input_tokens": 1492,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 72,
+     "prediction": "British Broadcasting Corporation",
+     "right": true,
+     "input_tokens": 1491,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 73,
+     "prediction": "Politician",
+     "right": false,
+     "input_tokens": 1694,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 74,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1524,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 75,
+     "prediction": "The position that Shay Given plays is goalkeeper.",
+     "right": false,
+     "input_tokens": 1509,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 76,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1507,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 78,
+     "prediction": "Seattle",
+     "right": false,
+     "input_tokens": 1284,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 79,
+     "prediction": "Jerzy Dudek plays the position of defenceman.",
+     "right": true,
+     "input_tokens": 1526,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 81,
+     "prediction": "United States of America",
+     "right": true,
+     "input_tokens": 1600,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 84,
+     "prediction": "Krysten Ritter",
+     "right": true,
+     "input_tokens": 1515,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 85,
+     "prediction": "London",
+     "right": false,
+     "input_tokens": 1567,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 88,
+     "prediction": "Peter Dutton",
+     "right": false,
+     "input_tokens": 1437,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 89,
+     "prediction": "L. Ron Hubbard",
+     "right": true,
+     "input_tokens": 1478,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 92,
+     "prediction": "McDonald's",
+     "right": true,
+     "input_tokens": 1504,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 93,
+     "prediction": "Robert Hooke",
+     "right": false,
+     "input_tokens": 1605,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 95,
+     "prediction": "United States of America",
+     "right": false,
+     "input_tokens": 1606,
+     "calls": 1,
+     "error": null
+    },
+    {
+     "q": 96,
+     "prediction": "Charaka is famous for Charaka Samhita.",
+     "right": false,
+     "input_tokens": 1693,
+     "calls": 1,
+     "error": null
+    }
+   ]
+  }
+ },
+ "finished": "2027-01-01 18:47:19 UTC"
+}

@@ -4,6 +4,504 @@
  "latency": 0.05,
  "reps": 3,
  "results": {
+  "dsh": [
+   {
+    "framework": "dsh",
+    "rep": 0,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "DeepSeek Harness's session logs (JSONL on disk); app resumes each task's session (continue, or start again)",
+    "reference_s": 11.512718677520752,
+    "killed_after_s": 6.292736291885376,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 7.191893815994263,
+    "total_with_crash_s": 13.484630107879639,
+    "lost": 0,
+    "done_twice": 4,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 92,
+     "continued": 4,
+     "started": 104,
+     "restarted_incomplete_tool": 4,
+     "network": {
+      "proxy_attempts": [],
+      "foreign_sockets": []
+     },
+     "seconds": 7.03291130065918
+    }
+   },
+   {
+    "framework": "dsh",
+    "rep": 1,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "DeepSeek Harness's session logs (JSONL on disk); app resumes each task's session (continue, or start again)",
+    "reference_s": 11.508316993713379,
+    "killed_after_s": 5.950109958648682,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 6.993053674697876,
+    "total_with_crash_s": 12.943163633346558,
+    "lost": 0,
+    "done_twice": 1,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 93,
+     "continued": 6,
+     "started": 101,
+     "restarted_incomplete_tool": 2,
+     "network": {
+      "proxy_attempts": [],
+      "foreign_sockets": []
+     },
+     "seconds": 6.833858966827393
+    }
+   },
+   {
+    "framework": "dsh",
+    "rep": 2,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "DeepSeek Harness's session logs (JSONL on disk); app resumes each task's session (continue, or start again)",
+    "reference_s": 11.509238004684448,
+    "killed_after_s": 6.176268815994263,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 7.397533178329468,
+    "total_with_crash_s": 13.57380199432373,
+    "lost": 0,
+    "done_twice": 1,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 92,
+     "continued": 7,
+     "started": 101,
+     "restarted_incomplete_tool": 1,
+     "network": {
+      "proxy_attempts": [],
+      "foreign_sockets": []
+     },
+     "seconds": 7.211691856384277
+    }
+   }
+  ],
+  "agents": [
+   {
+    "framework": "agents",
+    "rep": 0,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none built in for a job (Sessions keep conversation history): rerun",
+    "reference_s": 7.848544597625732,
+    "killed_after_s": 4.735524415969849,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 7.900567531585693,
+    "total_with_crash_s": 12.636091947555542,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 7.394304275512695
+    }
+   },
+   {
+    "framework": "agents",
+    "rep": 1,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none built in for a job (Sessions keep conversation history): rerun",
+    "reference_s": 8.09969687461853,
+    "killed_after_s": 4.867898464202881,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 8.499985694885254,
+    "total_with_crash_s": 13.367884159088135,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 8.007346630096436
+    }
+   },
+   {
+    "framework": "agents",
+    "rep": 2,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none built in for a job (Sessions keep conversation history): rerun",
+    "reference_s": 7.6971213817596436,
+    "killed_after_s": 5.058054685592651,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 7.79715895652771,
+    "total_with_crash_s": 12.855213642120361,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 7.3147242069244385
+    }
+   }
+  ],
+  "autogen": [
+   {
+    "framework": "autogen",
+    "rep": 0,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
+    "reference_s": 5.889422416687012,
+    "killed_after_s": 3.127303123474121,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 5.788851499557495,
+    "total_with_crash_s": 8.916154623031616,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 5.630939245223999
+    }
+   },
+   {
+    "framework": "autogen",
+    "rep": 1,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
+    "reference_s": 5.9397971630096436,
+    "killed_after_s": 2.976733684539795,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 5.944278240203857,
+    "total_with_crash_s": 8.921011924743652,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 5.7496724128723145
+    }
+   },
+   {
+    "framework": "autogen",
+    "rep": 2,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
+    "reference_s": 5.840911865234375,
+    "killed_after_s": 2.962606906890869,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 5.789891719818115,
+    "total_with_crash_s": 8.752498626708984,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 5.643249273300171
+    }
+   }
+  ],
+  "langgraph": [
+   {
+    "framework": "langgraph",
+    "rep": 0,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
+    "reference_s": 6.939613580703735,
+    "killed_after_s": 3.999880790710449,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 4.481683731079102,
+    "total_with_crash_s": 8.48156452178955,
+    "lost": 0,
+    "done_twice": 1,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 96,
+     "resumed": 4,
+     "started": 100,
+     "seconds": 4.168776512145996
+    }
+   },
+   {
+    "framework": "langgraph",
+    "rep": 1,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
+    "reference_s": 7.039361000061035,
+    "killed_after_s": 3.650681972503662,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 4.1301658153533936,
+    "total_with_crash_s": 7.780847787857056,
+    "lost": 0,
+    "done_twice": 0,
+    "max_times_done": 1,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 96,
+     "resumed": 4,
+     "started": 100,
+     "seconds": 3.8186614513397217
+    }
+   },
+   {
+    "framework": "langgraph",
+    "rep": 2,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
+    "reference_s": 7.492238521575928,
+    "killed_after_s": 4.048645734786987,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 4.131353139877319,
+    "total_with_crash_s": 8.179998874664307,
+    "lost": 0,
+    "done_twice": 0,
+    "max_times_done": 1,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 96,
+     "resumed": 4,
+     "started": 100,
+     "seconds": 3.785529613494873
+    }
+   }
+  ],
+  "plain": [
+   {
+    "framework": "plain",
+    "rep": 0,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none: rerun",
+    "reference_s": 5.237310886383057,
+    "killed_after_s": 2.581108331680298,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 5.239427328109741,
+    "total_with_crash_s": 7.820535659790039,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 5.109021425247192
+    }
+   },
+   {
+    "framework": "plain",
+    "rep": 1,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none: rerun",
+    "reference_s": 5.2892889976501465,
+    "killed_after_s": 2.615175485610962,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 5.290158987045288,
+    "total_with_crash_s": 7.90533447265625,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 5.111555814743042
+    }
+   },
+   {
+    "framework": "plain",
+    "rep": 2,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "none: rerun",
+    "reference_s": 5.2408974170684814,
+    "killed_after_s": 2.5914790630340576,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 5.2900872230529785,
+    "total_with_crash_s": 7.881566286087036,
+    "lost": 0,
+    "done_twice": 100,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "reran_all": true,
+     "seconds": 5.115110397338867
+    }
+   }
+  ],
+  "opencode": [
+   {
+    "framework": "opencode",
+    "rep": 0,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "OpenCode's session storage (on disk); app resumes each task's session (continue, or start again)",
+    "reference_s": 23.00428795814514,
+    "killed_after_s": 13.171032190322876,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 14.27560544013977,
+    "total_with_crash_s": 27.446637630462646,
+    "lost": 0,
+    "done_twice": 3,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 96,
+     "continued": 1,
+     "started": 103,
+     "restarted_incomplete_tool": 3,
+     "network": {
+      "proxy_attempts": [
+       "CONNECT registry.npmjs.org:443"
+      ],
+      "foreign_sockets": []
+     },
+     "seconds": 14.084674596786499
+    }
+   },
+   {
+    "framework": "opencode",
+    "rep": 1,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "OpenCode's session storage (on disk); app resumes each task's session (continue, or start again)",
+    "reference_s": 22.56424570083618,
+    "killed_after_s": 13.35064435005188,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 12.9253408908844,
+    "total_with_crash_s": 26.27598524093628,
+    "lost": 0,
+    "done_twice": 3,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 96,
+     "continued": 1,
+     "started": 103,
+     "restarted_incomplete_tool": 3,
+     "network": {
+      "proxy_attempts": [
+       "CONNECT registry.npmjs.org:443"
+      ],
+      "foreign_sockets": []
+     },
+     "seconds": 12.770904541015625
+    }
+   },
+   {
+    "framework": "opencode",
+    "rep": 2,
+    "tasks": 200,
+    "conc": 4,
+    "latency": 0.05,
+    "recovery": "OpenCode's session storage (on disk); app resumes each task's session (continue, or start again)",
+    "reference_s": 21.804438829421997,
+    "killed_after_s": 13.567454099655151,
+    "effects_at_kill": 100,
+    "restart_exit": 0,
+    "restart_to_finish_s": 13.62492823600769,
+    "total_with_crash_s": 27.192382335662842,
+    "lost": 0,
+    "done_twice": 3,
+    "max_times_done": 2,
+    "never_done": 0,
+    "wrong": 0,
+    "correct": true,
+    "restart_info": {
+     "skipped_done": 96,
+     "continued": 1,
+     "started": 103,
+     "restarted_incomplete_tool": 3,
+     "network": {
+      "proxy_attempts": [
+       "CONNECT registry.npmjs.org:443"
+      ],
+      "foreign_sockets": []
+     },
+     "seconds": 13.447381019592285
+    }
+   }
+  ],
   "polis": [
    {
     "framework": "polis",
@@ -12,12 +510,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
-    "reference_s": 6.839252471923828,
-    "killed_after_s": 3.3429958820343018,
+    "reference_s": 6.638050079345703,
+    "killed_after_s": 3.2938339710235596,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.425537109375,
-    "total_with_crash_s": 6.768532991409302,
+    "restart_to_finish_s": 3.476112127304077,
+    "total_with_crash_s": 6.769946098327637,
     "lost": 0,
     "done_twice": 0,
     "max_times_done": 1,
@@ -31,7 +529,7 @@
      "lost_lease": 0,
      "submit_rejected": 0,
      "resumed": 4,
-     "seconds": 3.304605722427368
+     "seconds": 3.3352508544921875
     }
    },
    {
@@ -41,12 +539,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
-    "reference_s": 6.836166143417358,
-    "killed_after_s": 3.2579398155212402,
+    "reference_s": 6.5375075340271,
+    "killed_after_s": 3.267796754837036,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.425689220428467,
-    "total_with_crash_s": 6.683629035949707,
+    "restart_to_finish_s": 3.324856758117676,
+    "total_with_crash_s": 6.592653512954712,
     "lost": 0,
     "done_twice": 0,
     "max_times_done": 1,
@@ -55,12 +553,12 @@
     "correct": true,
     "restart_info": {
      "posted": 0,
-     "already_done": 96,
-     "runs": 104,
+     "already_done": 97,
+     "runs": 103,
      "lost_lease": 0,
      "submit_rejected": 0,
      "resumed": 4,
-     "seconds": 3.2854878902435303
+     "seconds": 3.165823221206665
     }
    },
    {
@@ -70,180 +568,26 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log",
-    "reference_s": 6.886043310165405,
-    "killed_after_s": 3.3172590732574463,
+    "reference_s": 6.586147308349609,
+    "killed_after_s": 3.2089645862579346,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 3.3250656127929688,
-    "total_with_crash_s": 6.642324686050415,
+    "restart_to_finish_s": 3.3751232624053955,
+    "total_with_crash_s": 6.58408784866333,
     "lost": 0,
-    "done_twice": 0,
-    "max_times_done": 1,
+    "done_twice": 1,
+    "max_times_done": 2,
     "never_done": 0,
     "wrong": 0,
     "correct": true,
     "restart_info": {
      "posted": 0,
      "already_done": 96,
-     "runs": 102,
+     "runs": 105,
      "lost_lease": 0,
      "submit_rejected": 0,
      "resumed": 4,
-     "seconds": 3.1941869258880615
-    }
-   }
-  ],
-  "langgraph": [
-   {
-    "framework": "langgraph",
-    "rep": 0,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
-    "reference_s": 7.292050838470459,
-    "killed_after_s": 4.019211530685425,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 4.330688714981079,
-    "total_with_crash_s": 8.349900245666504,
-    "lost": 0,
-    "done_twice": 0,
-    "max_times_done": 1,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "skipped_done": 96,
-     "resumed": 4,
-     "started": 100,
-     "seconds": 4.004248142242432
-    }
-   },
-   {
-    "framework": "langgraph",
-    "rep": 1,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
-    "reference_s": 7.3412926197052,
-    "killed_after_s": 3.6725735664367676,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 4.280160665512085,
-    "total_with_crash_s": 7.9527342319488525,
-    "lost": 0,
-    "done_twice": 0,
-    "max_times_done": 1,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "skipped_done": 96,
-     "resumed": 4,
-     "started": 100,
-     "seconds": 3.98185658454895
-    }
-   },
-   {
-    "framework": "langgraph",
-    "rep": 2,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py)",
-    "reference_s": 6.989747524261475,
-    "killed_after_s": 3.719970703125,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 4.078997611999512,
-    "total_with_crash_s": 7.798968315124512,
-    "lost": 0,
-    "done_twice": 0,
-    "max_times_done": 1,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "skipped_done": 97,
-     "resumed": 4,
-     "started": 99,
-     "seconds": 3.7730116844177246
-    }
-   }
-  ],
-  "autogen": [
-   {
-    "framework": "autogen",
-    "rep": 0,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
-    "reference_s": 5.838598966598511,
-    "killed_after_s": 2.958857774734497,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 5.78824782371521,
-    "total_with_crash_s": 8.747105598449707,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 5.617201328277588
-    }
-   },
-   {
-    "framework": "autogen",
-    "rep": 1,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
-    "reference_s": 5.789596319198608,
-    "killed_after_s": 2.9545886516571045,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 5.7877185344696045,
-    "total_with_crash_s": 8.742307186126709,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 5.5976338386535645
-    }
-   },
-   {
-    "framework": "autogen",
-    "rep": 2,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none built in for a job (save_state/load_state is per agent conversation): rerun",
-    "reference_s": 5.839026689529419,
-    "killed_after_s": 2.974024772644043,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 5.787967205047607,
-    "total_with_crash_s": 8.76199197769165,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 5.620575904846191
+     "seconds": 3.2134242057800293
     }
    }
   ],
@@ -255,12 +599,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
-    "reference_s": 9.744009971618652,
-    "killed_after_s": 6.121988534927368,
+    "reference_s": 9.8966383934021,
+    "killed_after_s": 6.019109725952148,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 10.44689416885376,
-    "total_with_crash_s": 16.568882703781128,
+    "restart_to_finish_s": 9.843522071838379,
+    "total_with_crash_s": 15.862631797790527,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -269,7 +613,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 10.022207260131836
+     "seconds": 9.470771789550781
     }
    },
    {
@@ -279,12 +623,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
-    "reference_s": 10.14429783821106,
-    "killed_after_s": 5.1471803188323975,
+    "reference_s": 9.241098403930664,
+    "killed_after_s": 5.170318603515625,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 10.145386934280396,
-    "total_with_crash_s": 15.292567253112793,
+    "restart_to_finish_s": 9.54270601272583,
+    "total_with_crash_s": 14.713024616241455,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -293,7 +637,7 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 9.742797374725342
+     "seconds": 9.181404829025269
     }
    },
    {
@@ -303,12 +647,12 @@
     "conc": 4,
     "latency": 0.05,
     "recovery": "none used (crew checkpoints exist in 1.15 but were not tested here): rerun",
-    "reference_s": 10.248342752456665,
-    "killed_after_s": 5.75454306602478,
+    "reference_s": 9.894582986831665,
+    "killed_after_s": 5.144068479537964,
     "effects_at_kill": 100,
     "restart_exit": 0,
-    "restart_to_finish_s": 10.148597955703735,
-    "total_with_crash_s": 15.903141021728516,
+    "restart_to_finish_s": 9.493485689163208,
+    "total_with_crash_s": 14.637554168701172,
     "lost": 0,
     "done_twice": 100,
     "max_times_done": 2,
@@ -317,160 +661,9 @@
     "correct": true,
     "restart_info": {
      "reran_all": true,
-     "seconds": 9.694527626037598
-    }
-   }
-  ],
-  "agents": [
-   {
-    "framework": "agents",
-    "rep": 0,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none built in for a job (Sessions keep conversation history): rerun",
-    "reference_s": 8.042778730392456,
-    "killed_after_s": 4.63787841796875,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 8.043880462646484,
-    "total_with_crash_s": 12.681758880615234,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 7.512466907501221
-    }
-   },
-   {
-    "framework": "agents",
-    "rep": 1,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none built in for a job (Sessions keep conversation history): rerun",
-    "reference_s": 7.741672515869141,
-    "killed_after_s": 4.456496238708496,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 7.8952178955078125,
-    "total_with_crash_s": 12.351714134216309,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 7.316848516464233
-    }
-   },
-   {
-    "framework": "agents",
-    "rep": 2,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none built in for a job (Sessions keep conversation history): rerun",
-    "reference_s": 8.095522403717041,
-    "killed_after_s": 6.314779996871948,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 7.742964744567871,
-    "total_with_crash_s": 14.05774474143982,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 7.249919891357422
-    }
-   }
-  ],
-  "plain": [
-   {
-    "framework": "plain",
-    "rep": 0,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none: rerun",
-    "reference_s": 5.233502149581909,
-    "killed_after_s": 2.5842368602752686,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 5.232958555221558,
-    "total_with_crash_s": 7.817195415496826,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 5.104633808135986
-    }
-   },
-   {
-    "framework": "plain",
-    "rep": 1,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none: rerun",
-    "reference_s": 5.233788967132568,
-    "killed_after_s": 2.617388963699341,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 5.282219648361206,
-    "total_with_crash_s": 7.899608612060547,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 5.1575915813446045
-    }
-   },
-   {
-    "framework": "plain",
-    "rep": 2,
-    "tasks": 200,
-    "conc": 4,
-    "latency": 0.05,
-    "recovery": "none: rerun",
-    "reference_s": 5.283843040466309,
-    "killed_after_s": 2.587862253189087,
-    "effects_at_kill": 100,
-    "restart_exit": 0,
-    "restart_to_finish_s": 5.231154918670654,
-    "total_with_crash_s": 7.819017171859741,
-    "lost": 0,
-    "done_twice": 100,
-    "max_times_done": 2,
-    "never_done": 0,
-    "wrong": 0,
-    "correct": true,
-    "restart_info": {
-     "reran_all": true,
-     "seconds": 5.112565040588379
+     "seconds": 9.173908472061157
     }
    }
   ]
- },
- "rerun": {
-  "polis": "2026-12-30 20:16:18 UTC"
  }
 }

@@ -10,7 +10,7 @@
     "zombie": {
      "agent": "wA",
      "fence": 1,
-     "answer": "done Z: Z:0:ok:pid29147",
+     "answer": "done Z: Z:0:ok:pid5694",
      "memory_put_ok": false,
      "memory_put_reason": "fenced",
      "submit_ok": false,
@@ -19,7 +19,7 @@
     "fresh": {
      "agent": "wB",
      "fence": 2,
-     "answer": "done Z: Z:0:ok:pid29151",
+     "answer": "done Z: Z:0:ok:pid5698",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -36,11 +36,11 @@
      "result_fence": 2,
      "fence": 2
     },
-    "final_result": "done Z: Z:0:ok:pid29151",
+    "final_result": "done Z: Z:0:ok:pid5698",
     "memory_final": {
      "version": 1,
      "writer": "wB",
-     "value": "\"done Z: Z:0:ok:pid29151\""
+     "value": "\"done Z: Z:0:ok:pid5698\""
     },
     "stale_result_accepted": false,
     "stale_memory_accepted": false,
@@ -48,9 +48,9 @@
      "stale_rejected": 6,
      "claim": 2,
      "reclaimed": 1,
-     "wake": 4,
      "identity_created": 4,
-     "submit": 1
+     "submit": 1,
+     "wake": 4
     }
    },
    {
@@ -59,7 +59,7 @@
     "zombie": {
      "agent": "wA",
      "fence": 1,
-     "answer": "done Z: Z:0:ok:pid29164",
+     "answer": "done Z: Z:0:ok:pid5711",
      "memory_put_ok": false,
      "memory_put_reason": "fenced",
      "submit_ok": false,
@@ -68,7 +68,7 @@
     "fresh": {
      "agent": "wB",
      "fence": 2,
-     "answer": "done Z: Z:0:ok:pid29168",
+     "answer": "done Z: Z:0:ok:pid5715",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -85,11 +85,11 @@
      "result_fence": 2,
      "fence": 2
     },
-    "final_result": "done Z: Z:0:ok:pid29168",
+    "final_result": "done Z: Z:0:ok:pid5715",
     "memory_final": {
      "version": 1,
      "writer": "wB",
-     "value": "\"done Z: Z:0:ok:pid29168\""
+     "value": "\"done Z: Z:0:ok:pid5715\""
     },
     "stale_result_accepted": false,
     "stale_memory_accepted": false,
@@ -97,9 +97,9 @@
      "stale_rejected": 6,
      "claim": 2,
      "reclaimed": 1,
-     "wake": 4,
      "identity_created": 4,
-     "submit": 1
+     "submit": 1,
+     "wake": 4
     }
    },
    {
@@ -108,7 +108,7 @@
     "zombie": {
      "agent": "wA",
      "fence": 1,
-     "answer": "done Z: Z:0:ok:pid29181",
+     "answer": "done Z: Z:0:ok:pid5728",
      "memory_put_ok": false,
      "memory_put_reason": "fenced",
      "submit_ok": false,
@@ -117,7 +117,7 @@
     "fresh": {
      "agent": "wB",
      "fence": 2,
-     "answer": "done Z: Z:0:ok:pid29185",
+     "answer": "done Z: Z:0:ok:pid5732",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -134,11 +134,11 @@
      "result_fence": 2,
      "fence": 2
     },
-    "final_result": "done Z: Z:0:ok:pid29185",
+    "final_result": "done Z: Z:0:ok:pid5732",
     "memory_final": {
      "version": 1,
      "writer": "wB",
-     "value": "\"done Z: Z:0:ok:pid29185\""
+     "value": "\"done Z: Z:0:ok:pid5732\""
     },
     "stale_result_accepted": false,
     "stale_memory_accepted": false,
@@ -146,9 +146,9 @@
      "stale_rejected": 6,
      "claim": 2,
      "reclaimed": 1,
-     "wake": 4,
      "identity_created": 4,
-     "submit": 1
+     "submit": 1,
+     "wake": 4
     }
    }
   ],
@@ -159,7 +159,7 @@
     "zombie": {
      "agent": "wA",
      "fence": 1,
-     "answer": "done Z: Z:0:ok:pid29198",
+     "answer": "done Z: Z:0:ok:pid5745",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -168,7 +168,7 @@
     "fresh": {
      "agent": "wB",
      "fence": 2,
-     "answer": "done Z: Z:0:ok:pid29202",
+     "answer": "done Z: Z:0:ok:pid5749",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -185,11 +185,11 @@
      "result_fence": 1,
      "fence": 2
     },
-    "final_result": "done Z: Z:0:ok:pid29198",
+    "final_result": "done Z: Z:0:ok:pid5745",
     "memory_final": {
      "version": 2,
      "writer": "wA",
-     "value": "\"done Z: Z:0:ok:pid29198\""
+     "value": "\"done Z: Z:0:ok:pid5745\""
     },
     "stale_result_accepted": true,
     "stale_memory_accepted": true,
@@ -197,10 +197,10 @@
      "stale_rejected": 4,
      "claim": 2,
      "reclaimed": 1,
-     "stale_accepted": 1,
-     "wake": 4,
      "identity_created": 4,
-     "submit": 2
+     "submit": 2,
+     "wake": 4,
+     "stale_accepted": 1
     }
    },
    {
@@ -209,7 +209,7 @@
     "zombie": {
      "agent": "wA",
      "fence": 1,
-     "answer": "done Z: Z:0:ok:pid29215",
+     "answer": "done Z: Z:0:ok:pid5762",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -218,7 +218,7 @@
     "fresh": {
      "agent": "wB",
      "fence": 2,
-     "answer": "done Z: Z:0:ok:pid29219",
+     "answer": "done Z: Z:0:ok:pid5766",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -235,11 +235,11 @@
      "result_fence": 1,
      "fence": 2
     },
-    "final_result": "done Z: Z:0:ok:pid29215",
+    "final_result": "done Z: Z:0:ok:pid5762",
     "memory_final": {
      "version": 2,
      "writer": "wA",
-     "value": "\"done Z: Z:0:ok:pid29215\""
+     "value": "\"done Z: Z:0:ok:pid5762\""
     },
     "stale_result_accepted": true,
     "stale_memory_accepted": true,
@@ -247,10 +247,10 @@
      "stale_rejected": 4,
      "claim": 2,
      "reclaimed": 1,
-     "stale_accepted": 1,
-     "wake": 4,
      "identity_created": 4,
-     "submit": 2
+     "submit": 2,
+     "wake": 4,
+     "stale_accepted": 1
     }
    },
    {
@@ -259,7 +259,7 @@
     "zombie": {
      "agent": "wA",
      "fence": 1,
-     "answer": "done Z: Z:0:ok:pid29232",
+     "answer": "done Z: Z:0:ok:pid5779",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -268,7 +268,7 @@
     "fresh": {
      "agent": "wB",
      "fence": 2,
-     "answer": "done Z: Z:0:ok:pid29236",
+     "answer": "done Z: Z:0:ok:pid5783",
      "memory_put_ok": true,
      "memory_put_reason": null,
      "submit_ok": true,
@@ -285,11 +285,11 @@
      "result_fence": 1,
      "fence": 2
     },
-    "final_result": "done Z: Z:0:ok:pid29232",
+    "final_result": "done Z: Z:0:ok:pid5779",
     "memory_final": {
      "version": 2,
      "writer": "wA",
-     "value": "\"done Z: Z:0:ok:pid29232\""
+     "value": "\"done Z: Z:0:ok:pid5779\""
     },
     "stale_result_accepted": true,
     "stale_memory_accepted": true,
@@ -297,10 +297,10 @@
      "stale_rejected": 4,
      "claim": 2,
      "reclaimed": 1,
-     "stale_accepted": 1,
-     "wake": 4,
      "identity_created": 4,
-     "submit": 2
+     "submit": 2,
+     "wake": 4,
+     "stale_accepted": 1
     }
    }
   ],
@@ -308,16 +308,16 @@
    {
     "system": "LangGraph",
     "zombie": {
-     "answer": "done Z: Z:0:ok:pid24324",
+     "answer": "done Z: Z:0:ok:pid5794",
      "how": "started",
      "write_error": null
     },
     "fresh": {
-     "answer": "done Z: Z:0:ok:pid24326",
+     "answer": "done Z: Z:0:ok:pid5796",
      "how": "resumed",
      "write_error": null
     },
-    "final_answer": "done Z: Z:0:ok:pid24324",
+    "final_answer": "done Z: Z:0:ok:pid5794",
     "final_checkpoints_in_history": 2,
     "checkpoints": 7,
     "stale_result_accepted": true,
@@ -326,16 +326,16 @@
    {
     "system": "LangGraph",
     "zombie": {
-     "answer": "done Z: Z:0:ok:pid24330",
+     "answer": "done Z: Z:0:ok:pid5800",
      "how": "started",
      "write_error": null
     },
     "fresh": {
-     "answer": "done Z: Z:0:ok:pid24332",
+     "answer": "done Z: Z:0:ok:pid5802",
      "how": "resumed",
      "write_error": null
     },
-    "final_answer": "done Z: Z:0:ok:pid24330",
+    "final_answer": "done Z: Z:0:ok:pid5800",
     "final_checkpoints_in_history": 2,
     "checkpoints": 7,
     "stale_result_accepted": true,
@@ -344,16 +344,16 @@
    {
     "system": "LangGraph",
     "zombie": {
-     "answer": "done Z: Z:0:ok:pid24336",
+     "answer": "done Z: Z:0:ok:pid5806",
      "how": "started",
      "write_error": null
     },
     "fresh": {
-     "answer": "done Z: Z:0:ok:pid24338",
+     "answer": "done Z: Z:0:ok:pid5808",
      "how": "resumed",
      "write_error": null
     },
-    "final_answer": "done Z: Z:0:ok:pid24336",
+    "final_answer": "done Z: Z:0:ok:pid5806",
     "final_checkpoints_in_history": 2,
     "checkpoints": 7,
     "stale_result_accepted": true,
@@ -364,34 +364,34 @@
    {
     "system": "Plain asyncio",
     "zombie": {
-     "answer": "done Z: Z:0:ok:pid24342"
+     "answer": "done Z: Z:0:ok:pid5812"
     },
     "fresh": {
-     "answer": "done Z: Z:0:ok:pid24343"
+     "answer": "done Z: Z:0:ok:pid5813"
     },
-    "final_answer": "done Z: Z:0:ok:pid24342",
+    "final_answer": "done Z: Z:0:ok:pid5812",
     "stale_result_accepted": true
    },
    {
     "system": "Plain asyncio",
     "zombie": {
-     "answer": "done Z: Z:0:ok:pid24344"
+     "answer": "done Z: Z:0:ok:pid5814"
     },
     "fresh": {
-     "answer": "done Z: Z:0:ok:pid24345"
+     "answer": "done Z: Z:0:ok:pid5815"
     },
-    "final_answer": "done Z: Z:0:ok:pid24344",
+    "final_answer": "done Z: Z:0:ok:pid5814",
     "stale_result_accepted": true
    },
    {
     "system": "Plain asyncio",
     "zombie": {
-     "answer": "done Z: Z:0:ok:pid24346"
+     "answer": "done Z: Z:0:ok:pid5816"
     },
     "fresh": {
-     "answer": "done Z: Z:0:ok:pid24347"
+     "answer": "done Z: Z:0:ok:pid5817"
     },
-    "final_answer": "done Z: Z:0:ok:pid24346",
+    "final_answer": "done Z: Z:0:ok:pid5816",
     "stale_result_accepted": true
    }
   ]
@@ -399,10 +399,8 @@
  "not_applicable": {
   "AutoGen": "no shared task ownership or durable task store; an app behaves like the plain baseline",
   "CrewAI": "no shared task ownership across processes; an app behaves like the plain baseline",
-  "OpenAI Agents SDK": "no shared task ownership or durable task store; an app behaves like the plain baseline"
- },
- "rerun": {
-  "polis": "2026-12-30 20:16:49 UTC",
-  "polis-nofence": "2026-12-30 20:16:49 UTC"
+  "OpenAI Agents SDK": "no shared task ownership or durable task store; an app behaves like the plain baseline",
+  "OpenCode": "no task ownership across workers (one server owns its sessions; two clients prompting the same session are not fenced); an app behaves like the plain baseline",
+  "DeepSeek Harness": "no task ownership across workers (a session belongs to one runtime process and has a lock file, but a task has no lease or fencing); an app behaves like the plain baseline"
  }
 }

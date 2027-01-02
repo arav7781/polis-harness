@@ -21,6 +21,10 @@ it hold the full results of the latest run (round 2 for LoCoMo and the
 swarm; round 1 for the engine micro-benchmarks). The first run's JSON is kept
 in `bench/results/memory/before/` (code at commit `056dd5e`).
 
+The tables in the numbered sections after "What we changed" are from the independent run of January 2, 2027 on the frozen code
+([INDEPENDENT_TEST.md](INDEPENDENT_TEST.md)), with nothing else running on the machine. The before/after tables, and the text around them, are the authors' own
+earlier measurements; where the two differ, the independent run counts.
+
 No model API is called anywhere. Every number below comes from the runs
 recorded in `bench/results/memory/` (machine, date, load average and
 arguments are in each file).
@@ -586,22 +590,22 @@ Budget 1,500 tokens, seed 7; cells: coverage / stale / wrong / accuracy:
 |---|---|---|---|---|---|
 | engram | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
 | engram_no_push | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
-| engram_chain | 0.212 / 0.000 / 0.000 / 0.212 | 0.060 / 0.000 / 0.000 / 0.060 | 0.020 / 0.000 / 0.000 / 0.020 | 0.005 / 0.000 / 0.000 / 0.005 | 0.004 / 0.000 / 0.000 / 0.004 |
+| engram_chain | 0.194 / 0.000 / 0.000 / 0.194 | 0.065 / 0.000 / 0.000 / 0.065 | 0.028 / 0.000 / 0.000 / 0.028 | 0.015 / 0.000 / 0.000 / 0.015 | 0.004 / 0.000 / 0.000 / 0.004 |
 | engram_no_trust | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 |
-| flat | 0.900 / 0.750 / 1.000 / 0.863 | 0.245 / 0.000 / 0.200 / 0.245 | 0.083 / 0.000 / 0.125 / 0.083 | 0.054 / 0.022 / 0.018 / 0.054 | 0.019 / 0.021 / 0.000 / 0.019 |
-| flat_search | 1.000 / 1.000 / 1.000 / 0.819 | 1.000 / 1.000 / 1.000 / 0.775 | 1.000 / 1.000 / 1.000 / 0.757 | 1.000 / 1.000 / 1.000 / 0.752 | 0.488 / 0.449 / 0.462 / 0.399 |
+| flat | 0.881 / 0.792 / 1.000 / 0.812 | 0.250 / 0.000 / 0.200 / 0.250 | 0.122 / 0.032 / 0.125 / 0.122 | 0.051 / 0.022 / 0.045 / 0.051 | 0.025 / 0.000 / 0.014 / 0.025 |
+| flat_search | 1.000 / 1.000 / 1.000 / 0.850 | 1.000 / 1.000 / 1.000 / 0.775 | 1.000 / 1.000 / 1.000 / 0.765 | 1.000 / 1.000 / 1.000 / 0.754 | 0.480 / 0.391 / 0.552 / 0.402 |
 | none | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 |
 
 | run | 100 | 500 | 1,000 | 2,000 | 5,000 |
 |---|---|---|---|---|---|
 | questions x K needed | 20 x 8 | 25 x 8 | 50 x 8 | 100 x 8 | 250 x 8 |
 | needed / corrected / wrongly claimed | 160 / 24 / 11 | 200 / 31 / 30 | 400 / 62 / 56 | 800 / 135 / 110 | 2000 / 330 / 286 |
-| Engram context tokens (avg) | 889 | 966 | 1,046 | 1,086 | 1,104 |
+| Engram context tokens (avg) | 732 | 764 | 848 | 880 | 905 |
 | agent runs | 280 | 725 | 1,450 | 2,900 | 7,250 |
-| experiment wall time (s) | 4.0 | 26.3 | 50.7 | 105.4 | 351.6 |
-| auto-context latency p50 / p95 (ms) | 10.579 / 11.002 | 7.736 / 12.909 | 9.817 / 19.541 | 14.949 / 18.32 | 19.045 / 42.017 |
+| experiment wall time (s) | 2.7 | 12.4 | 26.8 | 67.0 | 221.8 |
+| auto-context latency p50 / p95 (ms) | 2.548 / 3.114 | 3.528 / 5.14 | 4.758 / 7.116 | 9.031 / 12.34 | 13.584 / 16.783 |
 | CAS counter exact | True | True | True | True | True |
-| peak RSS (MB, VmHWM) | 80 | 146 | 238 | 409 | 999 |
+| peak RSS (MB, VmHWM) | 73 | 118 | 178 | 298 | 715 |
 | board done / failed / lost leases | 98 / 2 / 0 | 490 / 10 / 0 | 980 / 20 / 0 | 1960 / 40 / 0 | 4900 / 100 / 0 |
 
 ![peak memory](swarm_memory.png)
@@ -616,27 +620,27 @@ Budget sweep at 2,000 agents (coverage / stale / wrong):
 |---|---|---|---|---|
 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
 | engram_no_push | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| engram_chain | 0.016 / 0.000 / 0.000 | 0.014 / 0.000 / 0.000 | 0.005 / 0.000 / 0.000 | 0.010 / 0.000 / 0.000 |
+| engram_chain | 0.014 / 0.000 / 0.000 | 0.006 / 0.000 / 0.000 | 0.015 / 0.000 / 0.000 | 0.021 / 0.000 / 0.000 |
 | engram_no_trust | 1.000 / 0.000 / 1.000 | 1.000 / 0.000 / 1.000 | 1.000 / 0.000 / 1.000 | 1.000 / 0.000 / 1.000 |
-| flat | 0.024 / 0.007 / 0.000 | 0.026 / 0.000 / 0.009 | 0.054 / 0.022 / 0.018 | 0.121 / 0.067 / 0.082 |
+| flat | 0.011 / 0.000 / 0.018 | 0.022 / 0.000 / 0.018 | 0.051 / 0.022 / 0.045 | 0.099 / 0.030 / 0.064 |
 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 | none | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 |
-| flat_search accuracy | 0.744 | 0.764 | 0.752 | 0.775 |
+| flat_search accuracy | 0.749 | 0.754 | 0.754 | 0.741 |
 | Engram accuracy | 1.000 | 1.000 | 1.000 | 1.000 |
-| Engram context tokens | 492 | 922 | 1,086 | 1,083 |
+| Engram context tokens | 492 | 886 | 880 | 880 |
 
 Second seed (11) vs seed 7, coverage / stale / wrong:
 
 | agents | condition | seed 7 | seed 11 |
 |---|---|---|---|
 | 100 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| 100 | flat | 0.900 / 0.750 / 1.000 | 0.950 / 0.815 / 0.583 |
+| 100 | flat | 0.881 / 0.792 / 1.000 | 0.950 / 0.815 / 0.583 |
 | 100 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 | 500 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| 500 | flat | 0.245 / 0.000 / 0.200 | 0.175 / 0.100 / 0.148 |
+| 500 | flat | 0.250 / 0.000 / 0.200 | 0.195 / 0.033 / 0.259 |
 | 500 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 | 1,000 | engram | 1.000 / 0.000 / 0.000 | 1.000 / 0.000 / 0.000 |
-| 1,000 | flat | 0.083 / 0.000 / 0.125 | 0.122 / 0.015 / 0.241 |
+| 1,000 | flat | 0.122 / 0.032 / 0.125 | 0.135 / 0.000 / 0.056 |
 | 1,000 | flat_search | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 
 ### Reading the swarm numbers
@@ -695,14 +699,14 @@ Records per second (fsyncs per record in brackets):
 
 | path | durability | 1 thr | 8 thr | 64 thr | 256 thr |
 |---|---|---|---|---|---|
-| engine | none | 3,742 (0.00) | 2,348 (0.00) | 1,554 (0.00) | 1,783 (0.00) |
-| engine | group | 1,830 (1.00) | 1,656 (0.63) | 1,848 (0.69) | 1,666 (0.51) |
-| engine | sync | 2,204 (1.00) | 1,531 (1.00) | 1,513 (1.00) | 1,450 (1.00) |
-| log only | none | 11,784 (0.00) | 8,364 (0.00) | 4,445 (0.00) | 4,086 (0.00) |
-| log only | group | 3,229 (1.00) | 2,381 (0.63) | 3,334 (0.41) | 3,516 (0.27) |
-| log only | sync | 3,746 (1.00) | 3,387 (1.00) | 3,103 (1.00) | 3,296 (1.00) |
-| store alone | group | 4,929 (1.00) | 7,260 (1.00) | 9,636 (0.26) | 9,120 (0.07) |
-| store alone | sync | 6,752 (1.00) | 13,187 (1.00) | 10,654 (1.00) | 8,896 (1.00) |
+| engine | none | 3,982 (0.00) | 2,216 (0.00) | 1,555 (0.00) | 1,612 (0.00) |
+| engine | group | 1,875 (1.00) | 1,693 (0.63) | 1,711 (0.51) | 1,489 (0.47) |
+| engine | sync | 2,552 (1.00) | 1,636 (1.00) | 1,420 (1.00) | 1,510 (1.00) |
+| log only | none | 11,797 (0.00) | 8,584 (0.00) | 4,666 (0.00) | 3,493 (0.00) |
+| log only | group | 2,875 (1.00) | 2,357 (0.63) | 3,418 (0.42) | 2,618 (0.47) |
+| log only | sync | 4,715 (1.00) | 3,750 (1.00) | 4,259 (1.00) | 4,054 (1.00) |
+| store alone | group | 4,016 (1.00) | 6,638 (1.00) | 7,974 (0.25) | 7,413 (0.07) |
+| store alone | sync | 7,250 (1.00) | 12,012 (1.00) | 9,134 (1.00) | 8,324 (1.00) |
 
 * **Group commit groups through the engine**: 0.5 to 0.7 fsyncs per record
   with 8 to 256 writers (1.00 at every thread count in the first run), and
@@ -726,8 +730,8 @@ Full engine, every WAL fsync +2.0 ms (records/s, fsyncs per record):
 
 | durability | 1 thr | 8 thr | 64 thr | 256 thr |
 |---|---|---|---|---|
-| group | 326 (1.00) | 1,061 (0.13) | 2,009 (0.07) | 2,220 (0.06) |
-| sync | 349 (1.00) | 328 (1.00) | 323 (1.00) | 315 (1.00) |
+| group | 336 (1.00) | 1,092 (0.13) | 1,944 (0.07) | 1,718 (0.07) |
+| sync | 342 (1.00) | 315 (1.00) | 309 (1.00) | 310 (1.00) |
 
 With one hot scope `sync` is capped at one fsync per record (about 330/s
 whatever the thread count); `group` shares each fsync among up to 16
@@ -747,9 +751,9 @@ record; one thread.
 
 | records | build (rec/s) | IVF | vector R@10 vs exact | search all p50 / p95 | search one scope p50 / p95 | recall 1,500 p50 / p95 |
 |---|---|---|---|---|---|---|
-| 1,000 | 2,323 | False | 1.0 | 8.85 / 10.45 | 0.65 / 0.79 | 1.17 / 1.85 |
-| 10,000 | 2,554 | False | 1.0 | 8.45 / 14.32 | 2.09 / 2.3 | 4.26 / 5.27 |
-| 100,000 | 2,258 | True | 0.501 | 23.53 / 49.95 | 16.69 / 18.27 | 22.74 / 24.76 |
+| 1,000 | 4,549 | False | 1.0 | 0.99 / 1.14 | 0.14 / 0.19 | 0.47 / 0.81 |
+| 10,000 | 5,233 | False | 1.0 | 2.29 / 2.94 | 0.69 / 0.99 | 3.5 / 5.33 |
+| 100,000 | 3,687 | True | 0.501 | 6.35 / 10.26 | 2.48 / 4.13 | 8.24 / 13.8 |
 
 * Searching every scope of 100,000 records takes about 24 ms (p95 50 ms)
   in pure Python, a scoped recall that packs 1,500 tokens about 23 ms. The
@@ -772,10 +776,10 @@ to 50,000 records, where vectors are exact).
 
 | records | snapshot (MB) | full re-index open (s) | snapshot open (s) | snapshot + 5% tail (s) | re-index of the same (s) | close incl. snapshot (s) | results equal | index state equal |
 |---|---|---|---|---|---|---|---|---|
-| 10,000 | 5.3 | 2.23 | 0.54 | 0.65 | 2.59 | 0.26 | True / True | True / True |
-| 50,000 | 25.9 | 17.11 | 2.5 | 3.35 | 16.69 | 1.59 | True / True | True / True |
-| 100,000 | 51.5 | 36.54 | 5.65 | 6.97 | 42.6 | 4.22 | True / True | - |
-| 200,000 | 102.9 | 116.92 | 11.46 | 15.25 | 101.66 | 8.56 | True / False | - |
+| 10,000 | 5.3 | 0.71 | 0.38 | 0.36 | 0.76 | 0.24 | True / True | True / True |
+| 50,000 | 25.9 | 4.29 | 1.63 | 1.9 | 4.04 | 1.37 | True / True | True / True |
+| 100,000 | 51.5 | 7.65 | 3.28 | 4.31 | 9.43 | 2.7 | True / True | - |
+| 200,000 | 102.9 | 17.09 | 7.04 | 7.5 | 19.34 | 5.95 | True / False | - |
 
 Crash recovery: a child process writes N records with a memtable large
 enough that nothing leaves the WAL, then dies with `os._exit` (no close, no
@@ -788,11 +792,11 @@ index, so there is no snapshot: the worst case for `Engram.open`.
 
 | records | WAL (MB) | log recovery (s) | replay MB/s | Engram.open (s) | recovered | torn tail: recovered |
 |---|---|---|---|---|---|---|
-| 1,000 | 0.57 | 0.023 | 24.9 | 0.201 | 1,000 | 1,000 |
-| 10,000 | 5.68 | 0.252 | 22.6 | 2.095 | 10,000 | 10,000 |
-| 50,000 | 28.49 | 1.135 | 25.1 | 14.842 | 50,000 | 50,000 |
-| 100,000 | 57.03 | 2.255 | 25.3 | 29.896 | 100,000 | 100,000 |
-| 200,000 | 114.24 | 5.031 | 22.7 | 95.506 | 200,000 | 200,000 |
+| 1,000 | 0.57 | 0.03 | 19.0 | 0.122 | 1,000 | 1,000 |
+| 10,000 | 5.68 | 0.198 | 28.7 | 0.764 | 10,000 | 10,000 |
+| 50,000 | 28.49 | 1.03 | 27.7 | 4.0 | 50,000 | 50,000 |
+| 100,000 | 57.03 | 2.212 | 25.8 | 8.461 | 100,000 | 100,000 |
+| 200,000 | 114.24 | 5.475 | 20.9 | 19.349 | 200,000 | 200,000 |
 
 * **No acknowledged record was lost**, with or without a torn tail.
 * **WAL replay is linear and cheap** (about 25 MB/s, 5 s for 200,000

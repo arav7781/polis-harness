@@ -118,7 +118,7 @@ newest entries that fit (what a token-limited context keeps).
 | framework | shared memory / context | checker's verdict | crash recovery |
 |---|---|---|---|
 | **Polis** | Engram through the engram plugin: writers use the `remember` tool (keyed, compare-and-set; a correction gets a conflict showing the current version and writes again with it); question agents get the plugin's automatic `engram` prompt section (context-pyramid digests + one ranked search over every scope they may read, packed to `budget_tokens=1500`). `url="mem://"`, consolidation run between phases (`settle()`). | `ctx.engram.on_verdict(task, passed)`, the call the board makes when its verifier rules: trust follows verified outcomes, same-key claims collapse to the most trusted | `ctx.agents.resume(session_id)` then `run(None)` (the session log holds every turn) |
-| **LangGraph** | `InMemoryStore` with `put` / `search`: one namespace per team, item key = fact key (so a correction *replaces* the old value; the most favourable layout), index with the same offline hashing embedder Engram uses (semantic search needs an embedding model; none runs offline here). Question agent: a `prompt` function that runs `store.search(("facts",), query=question, limit=300)` and puts the best hits that fit in the system message. | `store.delete` of the failed claim | checkpointer (`InMemorySaver`, standing in for a durable saver in this one-process test); the successor resumes the thread with `ainvoke(None, config)` |
+| **LangGraph** | `InMemoryStore` with `put` / `search`: one namespace per team, item key = fact key (so a correction *replaces* the old value; the most favourable layout), index with the same offline hashing embedder Engram uses (the independent tester also ran it with a learned one, all-MiniLM-L6-v2, with the small model: it did worse, see [SLM.md](SLM.md)). Question agent: a `prompt` function that runs `store.search(("facts",), query=question, limit=300)` and puts the best hits that fit in the system message. | `store.delete` of the failed claim | checkpointer (`InMemorySaver`, standing in for a durable saver in this one-process test); the successor resumes the thread with `ainvoke(None, config)` |
 | **AutoGen** | `ListMemory` shared by the team; writers `add`; question agents `AssistantAgent(memory=[ListMemory(newest entries that fit)])` and the agent's `update_context`. ListMemory has no ranking or budget, and `TokenLimitedChatCompletionContext` drops whole messages (it would drop the memory message). Its other setup is autogen-ext's `ChromaDBVectorMemory` with the same offline embedder. Redis and Mem0 need a server. | entry removed through `ListMemory.content` (documented as directly modifiable) | none: `save_state()` is called by the application after a run, so nothing of a run that died midway exists; a new agent starts again |
 | **CrewAI** | `crewai.Memory` (unified memory) offline: LanceDB on local disk, the same hashing embedder as a callable, the scripted model as its LLM with its LLM steps switched off by its own settings (`consolidation_threshold=1.0`, `query_analysis_threshold` above any query, `exploration_budget=0`); writes pass scope, categories and importance (no inference). Question crews get `memory=` a read-only view; CrewAI's agent then recalls `memory.recall(task.description, limit=5)` and appends it to the task prompt. That limit of 5 is in CrewAI's code, so the other setups call `memory.recall(question, limit=...)` directly, as its docs show, and put the hits before the task. The model counted 0 memory-analysis calls. | `Memory.forget(record_ids=[...])` | `CheckpointConfig(on_events=["tool_usage_finished"])` and `Crew.from_checkpoint(...)` + `akickoff()`; see caveats |
 | **OpenAI Agents SDK** | run context (`Runner.run(..., context=shared)`) reached by the `share` tool through `RunContextWrapper`, and dynamic `instructions` for question agents with the newest notes that fit (the SDK has no shared long-term store; hosted file search needs the OpenAI API). One `SQLiteSession` per writer task (a shared session would mix every run's messages into every question agent's input). | note removed from `context.notes` | the successor continues the task's `SQLiteSession` |
@@ -152,40 +152,52 @@ defaults.
 
 | framework | accuracy | goal completion | coverage | stale | wrong | memory tokens | all context tokens | wall (s) |
 |---|---|---|---|---|---|---|---|---|
-| Polis | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 809 | 1,103 | 1.1 |
-| Polis, ablation: no result records | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 802 | 1,099 | 0.8 |
-| Polis, ablation: no digests | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 451 | 747 | 1.0 |
-| LangGraph | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 376 | 381 | 1.8 |
-| AutoGen | 1.000 | 1.000 | 1.000 | 1.000 | 0.000 | 467 | 497 | 0.7 |
-| CrewAI | 0.277 (0.244-0.331) | 0.000 | 0.302 (0.281-0.344) | 0.282 (0.156-0.375) | 0.000 | 186 | 252 | 8.2 |
-| OpenAI Agents SDK | 1.000 | 1.000 | 1.000 | 1.000 | 0.000 | 419 | 424 | 3.2 |
-| Plain asyncio | 1.000 | 1.000 | 1.000 | 1.000 | 0.000 | 416 | 421 | 0.2 |
+| Polis | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 213 | 240 | 0.8 |
+| Polis, ablation: no result records | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 214 | 241 | 0.7 |
+| Polis, ablation: no digests | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 111 | 138 | 0.8 |
+| Polis (HTTP) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 214 | 241 | 1.3 |
+| LangGraph | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 375 | 379 | 1.7 |
+| AutoGen | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 412 | 441 | 2.5 |
+| CrewAI | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 545 | 457 | 8.8 |
+| OpenAI Agents SDK | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 376 | 380 | 2.8 |
+| OpenCode | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 376 | 481 | 14.5 |
+| DeepSeek Harness | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 376 | 539 | 6.8 |
+| Plain asyncio | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 372 | 377 | 0.2 |
+| Keyword search, no harness | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 373 | 378 | 0.4 |
 
 **N = 200 writer agents** (170 facts, 20 corrected, 10 with a wrong claim; 20 question agents x 8 facts; 4 teams)
 
 | framework | accuracy | goal completion | coverage | stale | wrong | memory tokens | all context tokens | wall (s) |
 |---|---|---|---|---|---|---|---|---|
-| Polis | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 995 | 1,289 | 5.0 |
-| Polis, ablation: no result records | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 978 | 1,274 | 3.5 |
-| Polis, ablation: no digests | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 491 | 788 | 4.8 |
-| LangGraph | 0.985 (0.981-0.988) | 0.900 | 0.985 (0.981-0.988) | 0.000 | 0.000 | 1,320 | 1,324 | 2.9 |
-| AutoGen | 0.854 (0.781-0.912) | 0.267 (0.050-0.500) | 0.854 (0.781-0.912) | 0.754 (0.725-0.778) | 0.000 | 1,488 | 1,518 | 1.1 |
-| CrewAI | 0.158 (0.119-0.200) | 0.000 | 0.165 (0.125-0.206) | 0.131 (0.069-0.250) | 0.000 | 186 | 253 | 20.6 |
-| OpenAI Agents SDK | 0.844 (0.794-0.875) | 0.283 (0.200-0.400) | 0.844 (0.794-0.875) | 0.795 (0.759-0.850) | 0.000 | 1,321 | 1,325 | 4.8 |
-| Plain asyncio | 0.850 (0.806-0.881) | 0.267 (0.200-0.400) | 0.850 (0.806-0.881) | 0.765 (0.725-0.793) | 0.000 | 1,316 | 1,321 | 0.4 |
+| Polis | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 253 | 280 | 2.6 |
+| Polis, ablation: no result records | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 265 | 292 | 1.9 |
+| Polis, ablation: no digests | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 117 | 144 | 2.4 |
+| Polis (HTTP) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 253 | 280 | 3.6 |
+| LangGraph | 0.940 (0.925-0.963) | 0.583 (0.500-0.700) | 0.940 (0.925-0.963) | 0.000 | 0.000 | 1,030 | 1,035 | 3.1 |
+| AutoGen | 0.977 (0.963-0.988) | 0.817 (0.700-0.900) | 0.977 (0.963-0.988) | 0.000 | 0.000 | 1,343 | 1,373 | 4.7 |
+| CrewAI | 0.983 (0.975-0.988) | 0.867 (0.800-0.900) | 0.983 (0.975-0.988) | 0.000 | 0.000 | 1,474 | 1,386 | 23.6 |
+| OpenAI Agents SDK | 0.917 (0.894-0.931) | 0.483 (0.400-0.550) | 0.917 (0.894-0.931) | 0.000 | 0.000 | 1,321 | 1,325 | 4.6 |
+| OpenCode | 0.915 (0.894-0.938) | 0.467 (0.300-0.650) | 0.915 (0.894-0.938) | 0.000 | 0.000 | 1,322 | 1,427 | 24.0 |
+| DeepSeek Harness | 0.915 (0.887-0.944) | 0.517 (0.400-0.700) | 0.915 (0.887-0.944) | 0.000 | 0.000 | 1,323 | 1,486 | 7.5 |
+| Plain asyncio | 0.927 (0.887-0.950) | 0.550 (0.400-0.650) | 0.927 (0.887-0.950) | 0.000 | 0.000 | 1,318 | 1,323 | 0.4 |
+| Keyword search, no harness | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,318 | 1,323 | 0.5 |
 
 **N = 1,000 writer agents** (850 facts, 100 corrected, 50 with a wrong claim; 100 question agents x 8 facts; 16 teams)
 
 | framework | accuracy | goal completion | coverage | stale | wrong | memory tokens | all context tokens | wall (s) |
 |---|---|---|---|---|---|---|---|---|
-| Polis | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1,172 | 1,466 | 38.8 |
-| Polis, ablation: no result records | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 911 | 1,208 | 36.8 |
-| Polis, ablation: no digests | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 744 | 1,040 | 37.8 |
-| LangGraph | 0.490 (0.469-0.514) | 0.003 (0.000-0.010) | 0.490 (0.469-0.514) | 0.000 | 0.000 | 1,326 | 1,330 | 10.5 |
-| AutoGen | 0.274 (0.265-0.281) | 0.000 | 0.274 (0.265-0.281) | 0.074 (0.034-0.135) | 0.000 | 1,487 | 1,516 | 3.6 |
-| CrewAI | 0.063 (0.056-0.069) | 0.000 | 0.065 (0.058-0.070) | 0.052 (0.045-0.061) | 0.000 | 187 | 253 | 93.6 |
-| OpenAI Agents SDK | 0.271 (0.263-0.278) | 0.000 | 0.271 (0.263-0.278) | 0.071 (0.022-0.135) | 0.000 | 1,320 | 1,325 | 13.0 |
-| Plain asyncio | 0.273 (0.265-0.278) | 0.000 | 0.273 (0.265-0.278) | 0.071 (0.022-0.135) | 0.000 | 1,316 | 1,321 | 1.0 |
+| Polis | 0.997 (0.990-1.000) | 0.977 (0.930-1.000) | 0.997 (0.990-1.000) | 0.000 | 0.000 | 663 | 690 | 15.1 |
+| Polis, ablation: no result records | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 329 | 356 | 10.4 |
+| Polis, ablation: no digests | 0.996 (0.989-1.000) | 0.977 (0.930-1.000) | 0.996 (0.989-1.000) | 0.000 | 0.000 | 498 | 524 | 15.1 |
+| Polis (HTTP) | 0.997 (0.990-1.000) | 0.977 (0.930-1.000) | 0.997 (0.990-1.000) | 0.000 | 0.000 | 663 | 690 | 19.9 |
+| LangGraph | 0.450 (0.430-0.466) | 0.000 | 0.450 (0.430-0.466) | 0.000 | 0.000 | 1,066 | 1,071 | 10.6 |
+| AutoGen | 0.460 (0.435-0.479) | 0.000 | 0.460 (0.435-0.479) | 0.000 | 0.000 | 1,386 | 1,415 | 33.7 |
+| CrewAI | 0.493 (0.480-0.500) | 0.000 | 0.493 (0.480-0.500) | 0.000 | 0.000 | 1,476 | 1,387 | 107.2 |
+| OpenAI Agents SDK | 0.258 (0.253-0.264) | 0.000 | 0.258 (0.253-0.264) | 0.000 | 0.000 | 1,318 | 1,323 | 12.1 |
+| OpenCode | 0.256 (0.254-0.258) | 0.000 | 0.256 (0.254-0.258) | 0.000 | 0.000 | 1,321 | 1,426 | 78.3 |
+| DeepSeek Harness | 0.261 (0.254-0.265) | 0.000 | 0.261 (0.254-0.265) | 0.000 | 0.000 | 1,319 | 1,482 | 27.6 |
+| Plain asyncio | 0.260 (0.254-0.264) | 0.000 | 0.260 (0.254-0.264) | 0.000 | 0.000 | 1,316 | 1,321 | 0.9 |
+| Keyword search, no harness | 0.940 (0.932-0.950) | 0.703 (0.690-0.720) | 0.940 (0.932-0.950) | 0.000 | 0.000 | 1,311 | 1,316 | 2.0 |
 
 **Crash variant** (10 % of clue and correction tasks killed after reading their report)
 
@@ -194,35 +206,51 @@ defaults.
 | 50 | Polis | 5 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
 | 50 | Polis, ablation: no result records | 5 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
 | 50 | Polis, ablation: no digests | 5 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
+| 50 | Polis (HTTP) | 5 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
 | 50 | LangGraph | 5 | 0.0 | 0.0 | 1.000 | 1.000 | InMemorySaver checkpointer, successor resumes the thread with ainvoke(None) |
-| 50 | AutoGen | 5 | 5.0 | 5.0 | 0.892 (0.881-0.906) | 0.283 (0.150-0.450) | none (fresh agent) |
-| 50 | CrewAI | 5 | 5.0 | 5.0 | 0.260 (0.212-0.312) | 0.000 | CheckpointConfig on tool_usage_finished, Crew.from_checkpoint |
+| 50 | AutoGen | 5 | 5.0 | 5.0 | 0.881 (0.831-0.944) | 0.300 (0.100-0.550) | none (fresh agent) |
+| 50 | CrewAI | 5 | 5.0 | 5.0 | 0.881 (0.831-0.944) | 0.300 (0.100-0.550) | CheckpointConfig on tool_usage_finished, Crew.from_checkpoint |
 | 50 | OpenAI Agents SDK | 5 | 0.0 | 0.0 | 1.000 | 1.000 | SQLiteSession: successor continues the task's session |
-| 50 | Plain asyncio | 5 | 5.0 | 5.0 | 0.892 (0.881-0.906) | 0.283 (0.150-0.450) | none (fresh run) |
+| 50 | OpenCode | 5 | 0.0 | 0.0 | 1.000 | 1.000 | OpenCode session storage: successor prompts the same session |
+| 50 | DeepSeek Harness | 5 | 0.0 | 0.0 | 1.000 | 1.000 | DeepSeek Harness session log: successor continues the same session |
+| 50 | Plain asyncio | 5 | 5.0 | 5.0 | 0.881 (0.831-0.944) | 0.300 (0.100-0.550) | none (fresh run) |
+| 50 | Keyword search, no harness | 5 | 5.0 | 5.0 | 0.881 (0.831-0.944) | 0.300 (0.100-0.550) | none (fresh run) |
 | 200 | Polis | 19 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
 | 200 | Polis, ablation: no result records | 19 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
 | 200 | Polis, ablation: no digests | 19 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
-| 200 | LangGraph | 19 | 0.0 | 0.0 | 0.985 (0.981-0.988) | 0.900 | InMemorySaver checkpointer, successor resumes the thread with ainvoke(None) |
-| 200 | AutoGen | 19 | 19.0 | 19.0 | 0.840 (0.806-0.887) | 0.183 (0.100-0.300) | none (fresh agent) |
-| 200 | CrewAI | 19 | 19.0 | 19.0 | 0.152 (0.119-0.194) | 0.000 | CheckpointConfig on tool_usage_finished, Crew.from_checkpoint |
-| 200 | OpenAI Agents SDK | 19 | 0.0 | 0.0 | 0.819 (0.769-0.856) | 0.217 (0.050-0.400) | SQLiteSession: successor continues the task's session |
-| 200 | Plain asyncio | 19 | 19.0 | 19.0 | 0.842 (0.800-0.887) | 0.217 (0.100-0.300) | none (fresh run) |
-| 1,000 | Polis | 95 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
+| 200 | Polis (HTTP) | 19 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
+| 200 | LangGraph | 19 | 0.0 | 0.0 | 0.940 (0.925-0.963) | 0.583 (0.500-0.700) | InMemorySaver checkpointer, successor resumes the thread with ainvoke(None) |
+| 200 | AutoGen | 19 | 19.0 | 19.0 | 0.898 (0.881-0.925) | 0.450 (0.400-0.500) | none (fresh agent) |
+| 200 | CrewAI | 19 | 19.0 | 19.0 | 0.908 (0.894-0.925) | 0.500 (0.450-0.550) | CheckpointConfig on tool_usage_finished, Crew.from_checkpoint |
+| 200 | OpenAI Agents SDK | 19 | 0.0 | 0.0 | 0.933 (0.900-0.963) | 0.600 (0.450-0.750) | SQLiteSession: successor continues the task's session |
+| 200 | OpenCode | 19 | 0.0 | 0.0 | 0.925 (0.919-0.931) | 0.567 (0.550-0.600) | OpenCode session storage: successor prompts the same session |
+| 200 | DeepSeek Harness | 19 | 0.0 | 0.0 | 0.923 (0.894-0.938) | 0.533 (0.450-0.600) | DeepSeek Harness session log: successor continues the same session |
+| 200 | Plain asyncio | 19 | 19.0 | 19.0 | 0.910 (0.894-0.925) | 0.517 (0.450-0.600) | none (fresh run) |
+| 200 | Keyword search, no harness | 19 | 19.0 | 19.0 | 0.910 (0.894-0.925) | 0.517 (0.450-0.600) | none (fresh run) |
+| 1,000 | Polis | 95 | 0.0 | 0.0 | 0.996 (0.989-1.000) | 0.977 (0.930-1.000) | ctx.agents.resume(session_id) + run(None) |
 | 1,000 | Polis, ablation: no result records | 95 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
-| 1,000 | Polis, ablation: no digests | 95 | 0.0 | 0.0 | 1.000 | 1.000 | ctx.agents.resume(session_id) + run(None) |
-| 1,000 | LangGraph | 95 | 0.0 | 0.0 | 0.490 (0.469-0.514) | 0.003 (0.000-0.010) | InMemorySaver checkpointer, successor resumes the thread with ainvoke(None) |
-| 1,000 | AutoGen | 95 | 95.0 | 95.0 | 0.273 (0.265-0.280) | 0.000 | none (fresh agent) |
-| 1,000 | CrewAI | 95 | 95.0 | 95.0 | 0.063 (0.056-0.066) | 0.000 | CheckpointConfig on tool_usage_finished, Crew.from_checkpoint |
-| 1,000 | OpenAI Agents SDK | 95 | 0.0 | 0.0 | 0.272 (0.259-0.280) | 0.000 | SQLiteSession: successor continues the task's session |
-| 1,000 | Plain asyncio | 95 | 95.0 | 95.0 | 0.272 (0.265-0.275) | 0.000 | none (fresh run) |
+| 1,000 | Polis, ablation: no digests | 95 | 0.0 | 0.0 | 0.996 (0.989-1.000) | 0.977 (0.930-1.000) | ctx.agents.resume(session_id) + run(None) |
+| 1,000 | Polis (HTTP) | 95 | 0.0 | 0.0 | 0.997 (0.990-1.000) | 0.980 (0.940-1.000) | ctx.agents.resume(session_id) + run(None) |
+| 1,000 | LangGraph | 95 | 0.0 | 0.0 | 0.450 (0.430-0.466) | 0.000 | InMemorySaver checkpointer, successor resumes the thread with ainvoke(None) |
+| 1,000 | AutoGen | 95 | 95.0 | 95.0 | 0.438 (0.422-0.451) | 0.000 | none (fresh agent) |
+| 1,000 | CrewAI | 95 | 95.0 | 95.0 | 0.462 (0.454-0.476) | 0.000 | CheckpointConfig on tool_usage_finished, Crew.from_checkpoint |
+| 1,000 | OpenAI Agents SDK | 95 | 0.0 | 0.0 | 0.262 (0.256-0.265) | 0.000 | SQLiteSession: successor continues the task's session |
+| 1,000 | OpenCode | 95 | 0.0 | 0.0 | 0.262 (0.258-0.269) | 0.000 | OpenCode session storage: successor prompts the same session |
+| 1,000 | DeepSeek Harness | 95 | 0.0 | 0.0 | 0.260 (0.253-0.265) | 0.000 | DeepSeek Harness session log: successor continues the same session |
+| 1,000 | Plain asyncio | 95 | 95.0 | 95.0 | 0.249 (0.244-0.256) | 0.000 | none (fresh run) |
+| 1,000 | Keyword search, no harness | 95 | 95.0 | 95.0 | 0.848 (0.828-0.866) | 0.333 (0.280-0.370) | none (fresh run) |
 
-Every one of the 144 runs finished (no watchdog stops, no errors).
+Every one of the 216 runs finished (no watchdog stops, no errors).
 
-6 runs failed at start-up the first time (NameError: name 'threading' is not defined: an import error in the `polis` package while other work was editing it; the CrewAI adapter imports Engram's hashing embedder) and were run again with `--retry-failed` at 2026-12-30 17:29:00 UTC; the failed records are kept in the results file under `replaced_failures`.
+**Runs with task errors**: OpenCode N=1000 crash=0.0 seed=487026: ['q0038: RuntimeError: read ECONNRESET']
 
-Outbound network attempts recorded by the guard: none.
+Outbound network attempts recorded by the guard in the Python processes: none.
 
-Machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPUs, 15.7 GB RAM, Linux 6.18.44-fc-v5796, Python 3.13.18. Packages: polis-harness 0.4.0, langgraph 1.3.6, langgraph-checkpoint 4.4.2, langgraph-prebuilt 1.2.0, langchain-core 1.9.8, autogen-agentchat 0.7.5, autogen-core 0.7.5, autogen-ext 0.7.5, crewai 1.15.56, openai-agents 0.20.0, openai 2.54.0, pydantic 2.14.4, matplotlib 3.11.2, psutil 7.2.2. Run 2026-12-30 16:54:35 UTC to 2026-12-30 17:22:56 UTC (1700.9 s), mode full, seeds [7, 11, 13]. The Polis rows (and its ablations) were run again on 2026-12-30 21:00:09 UTC to 2026-12-30 21:13:10 UTC (780.7 s) on the round-2 code (polis/*.py sha256 558730009b4b7fc3); the other frameworks' code did not change and their rows are from the run above.
+OpenCode (18 runs, one server each): requests its refusing proxy received: `CONNECT registry.npmjs.org:443` (18 of 18 runs); non-loopback sockets seen: none. The registry request is OpenCode installing `@opencode-ai/plugin` into its config directory at start-up (no setting turns it off); it was refused and OpenCode carried on.
+
+DeepSeek Harness (18 runs, one server each): requests its refusing proxy received: none; non-loopback sockets seen: none.
+
+Machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPUs, 15.7 GB RAM, Linux 6.18.44-fc-v5796, Python 3.13.18. Packages: polis-harness 0.4.0, langgraph 1.3.6, langgraph-checkpoint 4.4.2, langgraph-prebuilt 1.2.0, langchain-core 1.9.8, autogen-agentchat 0.7.5, autogen-core 0.7.5, autogen-ext 0.7.5, crewai 1.15.56, openai-agents 0.20.0, openai 2.54.0, pydantic 2.14.4, matplotlib 3.11.2, psutil 7.2.2, starlette 1.11.2, uvicorn 0.58.0, httpx 0.28.1, @opencode-ai/sdk 1.19.6, opencode-ai 1.19.6, node v24.24.0, @deepseek-ai/dsh 0.4.0-rc.2, @deepseek-ai/dsh-sdk-client 0.4.0-rc.2, node (dsh) v24.24.0. Run 2027-01-02 04:52:56 UTC to 2027-01-02 05:38:51 UTC (None s), mode full, seeds [487026, 774029, 904618].
 
 <!-- goal-tables:end -->
 
@@ -368,6 +396,17 @@ generated from the results file by `bench/goal/report.py`.
 
 <!-- goal-findings:start -->
 
+* **Polis**: N=50 crash=0: accuracy 1.000, goal 1.000; N=50 crash=0.1: accuracy 1.000, goal 1.000; N=200 crash=0: accuracy 1.000, goal 1.000; N=200 crash=0.1: accuracy 1.000, goal 1.000; N=1,000 crash=0: accuracy 0.997, goal 0.977; N=1,000 crash=0.1: accuracy 0.996, goal 0.977.
+* **At 1,000 writers** the others answer: Keyword search, no harness 0.940 / 0.703; CrewAI 0.493 / 0.000; AutoGen 0.460 / 0.000; LangGraph 0.450 / 0.000; DeepSeek Harness 0.261 / 0.000; Plain asyncio 0.260 / 0.000; OpenAI Agents SDK 0.258 / 0.000; OpenCode 0.256 / 0.000 (accuracy / goal completion).
+* **At 50 writers** LangGraph, AutoGen, CrewAI, OpenAI Agents SDK, OpenCode, DeepSeek Harness, Plain asyncio, Keyword search, no harness also answer everything.
+* **Ablations at 1,000 writers**: Polis, ablation: no result records: accuracy 1.000, 329 memory tokens; Polis, ablation: no digests: accuracy 0.996, 498 memory tokens (Polis with both: 663).
+* **Polis (HTTP)** (the same harness with its OpenAI-compatible adapter on the local stub) answers 0.997 / 0.977 at 1,000 writers in 19.9 s (in process: 15.1 s).
+* **Crashes (10% of tasks killed after reading their one-time report), 1,000 writers**: no finding lost by Polis, LangGraph, OpenAI Agents SDK, OpenCode, DeepSeek Harness, Polis (HTTP); lost by AutoGen (95 of 95), CrewAI (95 of 95), Plain asyncio (95 of 95), Keyword search, no harness (95 of 95).
+
+**Where Polis loses.**
+
+* **Wall time at 1,000 writers.** Polis 15.1 s; faster: Plain asyncio 0.9 s, Keyword search, no harness 2.0 s, LangGraph 10.6 s, OpenAI Agents SDK 12.1 s. Most of Polis's time is the writers' phase: every writer turn rebuilds its automatic memory context, and because some agent writes to shared memory between almost any two turns, the context cache rarely hits; the other harnesses do no retrieval for writers at all.
+
 <!-- goal-findings:end -->
 
 What the numbers mean:
@@ -403,7 +442,7 @@ What the numbers mean:
   prompts and the HTTP and MCP round trips are in their context tokens and wall
   time.
 * **Same embedder for vector search.** LangGraph's and CrewAI's vector search
-  use Engram's hashing embedder (no embedding model runs offline here). A
+  use Engram's hashing embedder in these tables. A
   semantic embedder could rank differently, in either direction; ids like
   `sup00042` are hard for semantic embedders too.
 * **Favourable layouts.** Every harness was offered a layout in which a correction

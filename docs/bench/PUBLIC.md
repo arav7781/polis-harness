@@ -14,7 +14,8 @@ datasets and sometimes another metric.
 Polis's authors; the numbers come from an independent run of the frozen code
 ([TESTER.md](TESTER.md)). Every memory gets the same question and hands over its
 best hits that fit 1,200 tokens. LangGraph, CrewAI and AutoGen use their own
-stores with the same offline embedder as Polis. The OpenAI Agents SDK has no
+stores with the same offline embedder as Polis; the tester ran them again with a learned one (all-MiniLM-L6-v2), and the
+verdicts below compare Polis with the better of the two. The OpenAI Agents SDK has no
 searchable memory, so its session carries everything, where that fits the model.
 OpenCode and DeepSeek Harness have no such memory either and would only repeat
 that row. "Keyword search, no harness" is about 20 lines around BM25.
@@ -22,7 +23,7 @@ that row. "Keyword search, no harness" is about 20 lines around BM25.
 | benchmark | what it asks | data used | model | official scoring |
 |---|---|---|---|---|
 | [LongMemEval](#longmemeval-finding-the-evidence) | does memory find the evidence among ~48 chat sessions? | all of LongMemEval_S that has evidence | none | yes, its retrieval metrics |
-| [LoCoMo](#locomo-answering-from-long-conversations) | answers from conversations that span months | 100 questions, 2 of 10 conversations | small | yes, token F1 |
+| [LoCoMo](#locomo-answering-from-long-conversations) | answers from conversations that span months | 100 questions, 3 of 10 conversations | small | yes, token F1 |
 | [MemoryAgentBench](#memoryagentbench-facts-that-change) | facts that contradict each other; the newest wins | 50 of 100 questions per pool | small | yes, substring match |
 | [Deep research](#deep-research-in-a-team) | a team looks things up step by step and answers from shared memory | HotpotQA, 16 questions per sample, all documents of its dev set | small | yes, answer F1 and exact match |
 | [BFCL v3](#bfcl-calling-the-right-function) | the right function with the right arguments | 100 questions, 4 categories | small | yes, its AST checker |
@@ -84,7 +85,7 @@ this data.
 | single-session-user | 64 | 1.000 | 1.000 | 0.938 | 0.781 |
 | temporal-reasoning | 127 | 0.811 | 0.811 | 0.701 | 0.472 |
 
-Left out, as the official script does: 30 abstention questions and 51 with no marked user turn. Index: rust. Run 2026-12-31T12:27:56Z.
+Left out, as the official script does: 30 abstention questions and 51 with no marked user turn. Index: rust. Run 2027-01-02T04:41:37Z.
 
 <!-- longmemeval:end -->
 
@@ -101,11 +102,30 @@ Engram uses. A learned embedding model would lift it (and Engram); none was used
 
 [LoCoMo](https://github.com/snap-research/locomo) (Maharana et al., ACL 2024),
 question answering with the official prompts and token F1. The questions come
-from the two shortest conversations of the seven that Engram's retrieval
+from three conversations (conv-42, conv-43, conv-47) of the seven that Engram's retrieval
 settings were *not* tuned on.
 
 <!-- locomo:start -->
+
+| system | questions | F1 ± 95% | adversarial (26) | multi-hop (16) | open-domain (2) | single-hop (37) | temporal (19) | input tokens per question | errors |
+|---|---|---|---|---|---|---|---|---|---|
+| Polis | 100 | 0.239 ± 0.063 | 0.192 | 0.075 | 0.000 | 0.412 | 0.126 | 1,079 | 0 |
+| LangGraph | 100 | 0.239 ± 0.065 | 0.385 | 0.073 | 0.000 | 0.244 | 0.196 | 1,417 | 0 |
+| AutoGen | 100 | 0.214 ± 0.066 | 0.269 | 0.243 | 0.000 | 0.177 | 0.208 | 1,524 | 0 |
+| OpenAI Agents SDK | 100 | 0.074 ± 0.037 | 0.077 | 0.045 | 0.000 | 0.112 | 0.026 | 12,656 | 61 |
+| CrewAI | 100 | 0.262 ± 0.070 | 0.500 | 0.113 | 0.000 | 0.223 | 0.164 | 1,442 | 0 |
+| Keyword search, no harness | 100 | 0.261 ± 0.068 | 0.192 | 0.104 | 0.000 | 0.431 | 0.183 | 1,416 | 0 |
+| Full context, no harness | 100 | 0.197 ± 0.057 | 0.115 | 0.162 | 0.000 | 0.334 | 0.090 | 23,856 | 0 |
+| No memory | 100 | 0.180 ± 0.068 | 0.538 | 0.004 | 0.000 | 0.100 | 0.015 | 82 | 0 |
+
 <!-- locomo:end -->
+
+**Nobody is clearly ahead.** Polis is too close to call with LangGraph (0.27 with a learned embedder), CrewAI, AutoGen, keyword search, the
+full conversation and even no memory at all. With a model this small the test separates little: 26 of the 100 questions have no
+answer in the conversation, and a model that sees nothing says so.
+
+**Not a fair row:** the OpenAI Agents SDK carries the whole conversation in its session. Two of the three were too long for the model's 32k
+window, so 61 questions got no answer and count as 0. On conv-42, which fits, it got 0.19, Polis 0.27 and keyword search 0.31 (39 questions).
 
 The retrieval side of LoCoMo, on
 all ten conversations, is in [MEMORY.md](MEMORY.md).
@@ -122,7 +142,38 @@ system: each fact is stored as one memory (the paper feeds larger chunks), and
 every memory may hand over about 1,200 tokens.
 
 <!-- mab:start -->
+
+| system | 6k tokens (455 facts) | 32k tokens (2,310 facts) | 262k tokens (18,332 facts) | input tokens per question (first pool) | errors |
+|---|---|---|---|---|---|
+| Polis | 0.54 ± 0.14 | 0.64 ± 0.13 | 0.52 ± 0.14 | 491 | 0 |
+| LangGraph | 0.48 ± 0.14 | 0.58 ± 0.14 | 0.38 ± 0.14 | 1,329 | 0 |
+| AutoGen | 0.40 ± 0.14 | 0.38 ± 0.14 | 0.30 ± 0.13 | 1,624 | 0 |
+| OpenAI Agents SDK | 0.36 ± 0.13 | does not fit | does not fit | 7,097 | 0 |
+| CrewAI | 0.50 ± 0.14 | 0.56 ± 0.14 | 0.44 ± 0.14 | 1,353 | 0 |
+| Keyword search, no harness | 0.40 ± 0.14 | 0.50 ± 0.14 | 0.42 ± 0.14 | 1,332 | 0 |
+| Full context, no harness | 0.36 ± 0.13 | does not fit | does not fit | 7,092 | 0 |
+| No memory | 0.14 ± 0.10 | 0.14 ± 0.10 | 0.16 ± 0.10 | 191 | 0 |
+
+**Is the right answer in what memory hands over?** (all 100 questions per pool, no model)
+
+| system | 6k tokens | 32k tokens | 262k tokens |
+|---|---|---|---|
+| Polis | 1.00 in 305 tokens | 1.00 in 353 tokens | 1.00 in 358 tokens |
+| LangGraph | 0.96 in 1,135 tokens | 0.97 in 1,135 tokens | 0.88 in 1,135 tokens |
+| AutoGen | 0.96 in 1,217 tokens | 0.94 in 1,216 tokens | 0.81 in 1,216 tokens |
+| CrewAI | 0.96 in 1,170 tokens | 0.97 in 1,170 tokens | - |
+| Keyword search, no harness | 1.00 in 1,133 tokens | 1.00 in 1,136 tokens | 1.00 in 1,134 tokens |
+
 <!-- mab:end -->
+
+Polis has the highest score in every pool. Compared question by question it is clearly ahead of AutoGen in the two larger pools, of keyword
+search in the two smaller ones and of the OpenAI Agents SDK in the one that fits it. Against LangGraph and CrewAI it is too close to call in all three. With a learned
+embedder CrewAI got 0.52, 0.60 and 0.44, LangGraph 0.46, 0.58 and 0.40, AutoGen 0.34, 0.38 and 0.36.
+
+Polis and keyword search always had the right answer in what they handed over. The difference between them is the reading: Polis leaves out the
+superseded facts and hands over about 350 tokens, keyword search 1,100.
+
+CrewAI compares every new memory with every other one in the batch, so loading the 18,332 facts took it about two and a half hours.
 
 ## Deep research in a team
 
@@ -148,10 +199,35 @@ lead.
 * **Answers nobody read**: answers whose words are in no document the team saw.
 
 <!-- research:start -->
+
+**HotpotQA (2 steps): 3 samples of 16 questions, 66,635 documents**
+
+| harness | answer F1 | exactly right | Polis is | right evidence read | memory: own findings at hand | right evidence at hand | Polis is | answers nobody read | context tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| Polis | 0.14 (0.00-0.21) | 0.10 (0.00-0.19) |  | 0.65 (0.62-0.66) | 0.78 (0.66-0.89) | 0.54 (0.50-0.59) |  | 0.31 (0.25-0.33) | 297 |
+| LangGraph | 0.32 (0.12-0.49) | 0.25 (0.12-0.38) | too close to call | 0.70 (0.62-0.75) | 0.99 (0.98-1.00) | 0.60 (0.56-0.62) | behind | 0.16 (0.08-0.25) | 1,456 |
+| AutoGen | 0.17 (0.12-0.23) | 0.12 (0.06-0.19) | too close to call | 0.69 (0.59-0.75) | 1.00 (1.00-1.00) | 0.55 (0.53-0.59) | behind | 0.04 (0.00-0.11) | 1,862 |
+| CrewAI | 0.29 (0.13-0.43) | 0.21 (0.06-0.38) | too close to call | 0.68 (0.66-0.72) | 0.99 (0.98-1.00) | 0.51 (0.44-0.59) | behind | 0.26 (0.07-0.55) | 1,509 |
+| OpenAI Agents SDK | 0.18 (0.06-0.28) | 0.15 (0.06-0.19) | too close to call | 0.66 (0.62-0.72) | 0.76 (0.66-0.84) | 0.44 (0.38-0.50) | too close to call | 0.11 (0.00-0.20) | 1,452 |
+| OpenCode | 0.20 (0.06-0.36) | 0.19 (0.06-0.31) | too close to call | 0.70 (0.62-0.81) | 0.81 (0.78-0.84) | 0.47 (0.41-0.53) | too close to call | 0.16 (0.09-0.30) | 1,555 |
+| DeepSeek Harness | 0.18 (0.06-0.33) | 0.15 (0.06-0.25) | too close to call | 0.64 (0.56-0.69) | 0.92 (0.77-1.00) | 0.45 (0.41-0.53) | too close to call | 0.09 (0.00-0.20) | 1,607 |
+| Plain asyncio | 0.15 (0.06-0.21) | 0.08 (0.06-0.12) | too close to call | 0.68 (0.66-0.69) | 0.81 (0.77-0.84) | 0.49 (0.47-0.50) | too close to call | 0.16 (0.08-0.27) | 1,448 |
+| Keyword search, no harness | 0.27 (0.12-0.41) | 0.21 (0.12-0.31) | too close to call | 0.70 (0.62-0.78) | 0.99 (0.97-1.00) | 0.66 (0.62-0.72) | behind | 0.16 (0.08-0.27) | 1,454 |
+| One search, one answer, no team | 0.29 (0.23-0.38) | 0.25 (0.12-0.38) |  | 0.55 (0.53-0.59) | - | - |  | 0.00 (0.00-0.00) | 379 |
+
+Mean over the samples, lowest and highest in brackets. Runs that failed: 0. Agents that failed inside a finished run: 0.
+
 <!-- research:end -->
 
+**Polis did worst.** The table's "Polis is" compares the ranges of three samples, which says little. Compared question by question over all 48 questions, the
+rule fixed before the run, Polis is **clearly behind** LangGraph (by 0.18, 95% interval 0.07 to 0.30), CrewAI, keyword search and the
+single search without a team, and too close to call with AutoGen, the OpenAI Agents SDK, OpenCode, DeepSeek Harness and plain asyncio.
+
+The reason shows in "own findings at hand": Polis put 78% of what the team had found in front of the lead, LangGraph, AutoGen, CrewAI and keyword search 99 to
+100%. Its context leaves out what doesn't look related to the question, even with room to spare, and the second step of a search often doesn't.
+
 "One search, one answer" is the same model with one search and no team. A harness
-that does not beat it gains nothing from its team here.
+that does not beat it gains nothing from its team here, and none did clearly: the best, LangGraph, got 0.32 against 0.29.
 
 The adapters use the setups chosen on the goal benchmark. **No harness was tuned on
 this task, Polis included.** The authors tried it on development questions that
@@ -168,7 +244,20 @@ functions as it is alone. The harness's first model call is scored with the
 leaderboard's checker, and every harness hands over the same function schemas.
 
 <!-- bfcl:start -->
+
+| system | right ± 95% | simple (40) | multiple (20) | parallel (20) | irrelevance (20) | input tokens | errors |
+|---|---|---|---|---|---|---|---|
+| Polis | 0.84 ± 0.07 | 0.95 | 0.95 | 0.85 | 0.50 | 496 | 0 |
+| LangGraph | 0.85 ± 0.07 | 0.95 | 0.95 | 0.75 | 0.65 | 355 | 0 |
+| AutoGen | 0.85 ± 0.07 | 0.95 | 0.95 | 0.75 | 0.65 | 360 | 0 |
+| OpenAI Agents SDK | 0.85 ± 0.07 | 0.95 | 0.95 | 0.75 | 0.65 | 355 | 0 |
+| CrewAI | 0.83 ± 0.07 | 0.88 | 0.95 | 0.75 | 0.70 | 385 | 0 |
+| Model alone, no harness | 0.85 ± 0.07 | 0.95 | 0.95 | 0.75 | 0.65 | 355 | 0 |
+
 <!-- bfcl:end -->
+
+No harness is clearly better or worse than the model alone. Polis does a little better where several calls are needed at once and a little worse at
+leaving all functions alone when none fits (0.50 against 0.65).
 
 ## Popular benchmarks that did not run here
 

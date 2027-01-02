@@ -1,0 +1,99 @@
+{
+ "why": "The machine was replaced before the rest of this world ran; the whole world runs on the new one.",
+ "runs": [
+  {
+   "n": 50,
+   "seed": 428366,
+   "crash": 0.0,
+   "latency": null,
+   "budget": 1500,
+   "k": 8,
+   "teams": 4,
+   "questions": 32,
+   "writers": 50,
+   "facts": 43,
+   "corrected": 5,
+   "disputed": 2,
+   "clean": 1.0,
+   "coverage": 1.0,
+   "stale_rate": 0.0,
+   "wrong_rate": 0.0,
+   "accuracy": 0.7695,
+   "goal_completion": 0.25,
+   "filed_right": 1.0,
+   "goal_complete": false,
+   "counts": {
+    "needed": 256,
+    "fresh": 256,
+    "clean": 256,
+    "correct": 197,
+    "stale_n": 49,
+    "wrong_n": 36,
+    "questions": 32,
+    "questions_complete": 8
+   },
+   "memory_tokens_avg": 377.0,
+   "memory_tokens_max": 377,
+   "over_budget": 0,
+   "context_tokens_avg": 381.8,
+   "doomed": 0,
+   "killed": 0,
+   "facts_lost": 0,
+   "facts_lost_by_role": {},
+   "reports_reread": 0,
+   "tasks_unshared": 0,
+   "duplicate_shares": 0,
+   "model_calls": 182,
+   "seconds": {
+    "phase1": 523.111,
+    "phase2": 43.46,
+    "settle": 0.0,
+    "questions": 411.655,
+    "total": 978.226
+   },
+   "stats": {},
+   "errors": [],
+   "notes": {
+    "memory": "shared run context (context.notes) + dynamic instructions with the newest notes that fit the budget; one SQLiteSession per writer task",
+    "verdict": "failed claim removed from context.notes",
+    "crash_recovery": "SQLiteSession: successor continues the task's session"
+   },
+   "peak_rss_mb": 155.6,
+   "agents_in_flight": 64,
+   "model": {
+    "writer_calls": 200,
+    "input_tokens": 119969,
+    "output_tokens": 7913,
+    "text_instead_of_tool": 50,
+    "repairs": 50,
+    "question_calls": 32,
+    "answers_unparsed": 28,
+    "latency_s": {
+     "mean": 136.434,
+     "p50": 127.192,
+     "p95": 356.216,
+     "max": 411.531
+    },
+    "model_calls": 232,
+    "name": "ollama/qwen2.5-1.5b-instruct-q8_0",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "concurrency": 8
+   },
+   "model_answers_sample": {
+    "q0002": "sup00000: CANCELLED-444eb1, svc00006: CACHE-bd8f39, prt00009: INR-018b89, sup00024: CANCELLED-708840, svc00030: QUEUE-d9b13b, sup00032: ACTIVE-cc9ba8, sup00036: ACTIVE-115c2a, svc00042: DB-5bd1d2",
+    "q0004": "svc00002: DB-5bd1d2\nprt00009: INR-018b89\ninv00011: DUE-02bae5\ninv00019: DUE-9a75ea\nsvc00026: GATEWAY-461e3e\nprt00029: INR-0fbbb0\nprt00041: INR-9e280d\nsvc00042: DB-5bd1d2",
+    "q0000": "sup00012: CANCELLED-4f2d22, prt00021: INR-36cf87, svc00026: GATEWAY-461e3e, sup00028: ACTIVE-55ca68, inv00031: DUE-d58b7d, inv00035: DUE-5777fb, prt00041: INR-9e280d, svc00042: DB-5bd1d2"
+   },
+   "framework": "OpenAI Agents SDK",
+   "fw": "agents",
+   "setup": "keyed",
+   "ok": true,
+   "net_attempts": [],
+   "elapsed_s": 979.97,
+   "pid": 13058,
+   "watchdog_peak_rss_mb": 155.9,
+   "wall_with_startup_s": 980.64,
+   "expected_calls": 187
+  }
+ ]
+}

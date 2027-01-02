@@ -1,0 +1,166 @@
+
+### 50 writers, worlds [229505, 288629, 428366, 700665]
+| harness | memory (clean) | tasks finished | answers right | filed right | found | stale | wrong |
+|---|---|---|---|---|---|---|---|
+| Polis | 0.993 (0.973-1.000) | 0.586 (0.469-0.719) | 0.913 (0.859-0.945) | 0.995 | 0.993 | 0.000 | 0.000 |
+| Keyword search, no harness | 0.993 (0.973-1.000) | 0.523 (0.375-0.656) | 0.893 (0.848-0.941) | 0.995 | 0.993 | 0.000 | 0.000 |
+| LangGraph | 0.993 (0.973-1.000) | 0.211 (0.156-0.281) | 0.815 (0.781-0.848) | 0.995 | 0.993 | 0.000 | 0.000 |
+| AutoGen | 0.993 (0.973-1.000) | 0.203 (0.156-0.250) | 0.777 (0.754-0.797) | 0.995 | 0.993 | 0.000 | 0.000 |
+| Plain asyncio | 0.993 (0.973-1.000) | 0.133 (0.031-0.281) | 0.777 (0.731-0.812) | 0.995 | 0.993 | 0.000 | 0.000 |
+| OpenAI Agents SDK | 0.993 (0.973-1.000) | 0.094 (0.000-0.188) | 0.741 (0.684-0.805) | 0.995 | 0.993 | 0.000 | 0.000 |
+| CrewAI | 0.956 (0.902-1.000) | 0.086 (0.000-0.156) | 0.743 (0.695-0.785) | 0.960 | 0.956 | 0.110 | 0.000 |
+| OpenCode | 0.993 (0.973-1.000) | 0.070 (0.031-0.156) | 0.714 (0.660-0.746) | 0.995 | 0.993 | 0.000 | 0.000 |
+| DeepSeek Harness | 0.993 (0.973-1.000) | 0.031 (0.000-0.062) | 0.610 (0.582-0.656) | 0.995 | 0.993 | 0.000 | 0.000 |
+50 writers, clean: {'DeepSeek Harness': 'too close to call', 'Keyword search, no harness': 'too close to call', 'Plain asyncio': 'too close to call', 'OpenCode': 'too close to call', 'CrewAI': 'too close to call', 'AutoGen': 'too close to call', 'LangGraph': 'too close to call', 'OpenAI Agents SDK': 'too close to call'}
+50 writers, goal_completion: {'DeepSeek Harness': 'Polis ahead', 'Keyword search, no harness': 'too close to call', 'Plain asyncio': 'Polis ahead', 'OpenCode': 'Polis ahead', 'CrewAI': 'Polis ahead', 'AutoGen': 'Polis ahead', 'LangGraph': 'Polis ahead', 'OpenAI Agents SDK': 'Polis ahead'}
+
+### 200 writers, worlds [229505, 288629, 428366, 700665]
+| harness | memory (clean) | tasks finished | answers right | filed right | found | stale | wrong |
+|---|---|---|---|---|---|---|---|
+| Polis | 0.999 (0.996-1.000) | 0.664 (0.625-0.688) | 0.943 (0.938-0.949) | 0.998 | 0.999 | 0.005 | 0.000 |
+| Keyword search, no harness | 1.000 (1.000-1.000) | 0.453 (0.312-0.656) | 0.888 (0.859-0.926) | 0.999 | 1.000 | 0.000 | 0.000 |
+| AutoGen | 0.971 (0.957-0.984) | 0.078 (0.062-0.125) | 0.635 (0.555-0.707) | 0.999 | 0.971 | 0.000 | 0.000 |
+| CrewAI | 0.963 (0.953-0.973) | 0.031 (0.000-0.062) | 0.546 (0.492-0.609) | 0.961 | 0.963 | 0.051 | 0.000 |
+| DeepSeek Harness | 0.924 (0.910-0.938) | 0.016 (0.000-0.031) | 0.457 (0.379-0.531) | 0.999 | 0.924 | 0.000 | 0.000 |
+| AutoGen (learned embedder) | 0.874 (0.852-0.894) | 0.016 (0.000-0.031) | 0.534 (0.441-0.621) | 0.999 | 0.874 | 0.000 | 0.000 |
+| OpenAI Agents SDK | 0.906 (0.875-0.926) | 0.008 (0.000-0.031) | 0.479 (0.414-0.582) | 0.999 | 0.906 | 0.000 | 0.000 |
+| LangGraph | 0.936 (0.922-0.949) | 0.008 (0.000-0.031) | 0.591 (0.539-0.668) | 0.999 | 0.936 | 0.000 | 0.000 |
+| OpenCode | 0.901 (0.879-0.922) | 0.000 (0.000-0.000) | 0.407 (0.359-0.453) | 0.999 | 0.901 | 0.000 | 0.000 |
+| Plain asyncio | 0.918 (0.883-0.953) | 0.000 (0.000-0.000) | 0.498 (0.461-0.531) | 0.999 | 0.918 | 0.000 | 0.000 |
+| LangGraph (learned embedder) | 0.772 (0.762-0.777) | 0.000 (0.000-0.000) | 0.463 (0.457-0.473) | 0.999 | 0.772 | 0.000 | 0.000 |
+| CrewAI (learned embedder) | 0.882 (0.840-0.914) | 0.000 (0.000-0.000) | 0.474 (0.445-0.512) | 0.961 | 0.882 | 0.051 | 0.000 |
+200 writers, clean: {'Keyword search, no harness': 'too close to call', 'DeepSeek Harness': 'Polis ahead', 'AutoGen': 'Polis ahead', 'OpenAI Agents SDK': 'Polis ahead', 'OpenCode': 'Polis ahead', 'CrewAI': 'Polis ahead', 'Plain asyncio': 'Polis ahead', 'LangGraph': 'Polis ahead'}
+200 writers, goal_completion: {'Keyword search, no harness': 'too close to call', 'DeepSeek Harness': 'Polis ahead', 'AutoGen': 'Polis ahead', 'OpenAI Agents SDK': 'Polis ahead', 'OpenCode': 'Polis ahead', 'CrewAI': 'Polis ahead', 'Plain asyncio': 'Polis ahead', 'LangGraph': 'Polis ahead'}
+
+### Deep research F1: 48 questions
+| LangGraph | 0.322 |
+| CrewAI | 0.286 |
+| One search, no team | 0.285 |
+| CrewAI (learned embedder) | 0.279 |
+| Keyword search, no harness | 0.273 |
+| LangGraph (learned embedder) | 0.253 |
+| OpenCode | 0.204 |
+| AutoGen (learned embedder) | 0.200 |
+| DeepSeek Harness | 0.180 |
+| OpenAI Agents SDK | 0.177 |
+| AutoGen | 0.173 |
+| Plain asyncio | 0.152 |
+| Polis | 0.140 |
+   vs OpenAI Agents SDK too close to call (-0.037, -0.166 to +0.080)
+   vs LangGraph Polis behind (-0.182, -0.301 to -0.074)
+   vs AutoGen (learned embedder) too close to call (-0.060, -0.167 to +0.038)
+   vs OpenCode too close to call (-0.064, -0.173 to +0.034)
+   vs One search, no team Polis behind (-0.145, -0.268 to -0.028)
+   vs Plain asyncio too close to call (-0.012, -0.128 to +0.103)
+   vs DeepSeek Harness too close to call (-0.039, -0.125 to +0.032)
+   vs Keyword search, no harness Polis behind (-0.133, -0.230 to -0.050)
+   vs CrewAI Polis behind (-0.145, -0.266 to -0.031)
+
+### Deep research exact match: 48 questions
+| LangGraph | 0.250 |
+| One search, no team | 0.250 |
+| Keyword search, no harness | 0.208 |
+| CrewAI | 0.208 |
+| CrewAI (learned embedder) | 0.208 |
+| LangGraph (learned embedder) | 0.208 |
+| OpenCode | 0.188 |
+| AutoGen (learned embedder) | 0.167 |
+| OpenAI Agents SDK | 0.146 |
+| DeepSeek Harness | 0.146 |
+| AutoGen | 0.125 |
+| Polis | 0.104 |
+| Plain asyncio | 0.083 |
+   vs OpenAI Agents SDK too close to call (-0.042, -0.167 to +0.062)
+   vs LangGraph Polis behind (-0.146, -0.271 to -0.042)
+   vs AutoGen (learned embedder) too close to call (-0.062, -0.167 to +0.021)
+   vs OpenCode too close to call (-0.083, -0.188 to +0.000)
+   vs One search, no team Polis behind (-0.146, -0.250 to -0.062)
+   vs Plain asyncio too close to call (+0.021, -0.083 to +0.125)
+   vs DeepSeek Harness too close to call (-0.042, -0.125 to +0.042)
+   vs Keyword search, no harness Polis behind (-0.104, -0.208 to -0.021)
+   vs CrewAI too close to call (-0.104, -0.229 to +0.021)
+
+### LoCoMo F1: 100 questions
+| LangGraph (learned embedder) | 0.268 |
+| CrewAI | 0.262 |
+| Keyword search, no harness | 0.261 |
+| CrewAI (learned embedder) | 0.253 |
+| LangGraph | 0.239 |
+| Polis | 0.239 |
+| AutoGen | 0.214 |
+| AutoGen (learned embedder) | 0.213 |
+| Full context, no harness | 0.197 |
+| No memory | 0.180 |
+| OpenAI Agents SDK | 0.074 |
+   vs Keyword search, no harness too close to call (-0.022, -0.071 to +0.025)
+   vs CrewAI too close to call (-0.023, -0.109 to +0.061)
+   vs OpenAI Agents SDK Polis ahead (+0.165, +0.107 to +0.226)
+   vs AutoGen too close to call (+0.025, -0.062 to +0.109)
+   vs No memory too close to call (+0.058, -0.029 to +0.138)
+   vs LangGraph (learned embedder) too close to call (-0.029, -0.086 to +0.028)
+   vs Full context, no harness too close to call (+0.042, -0.021 to +0.104)
+
+### MemoryAgentBench 6k: 50 questions
+| Polis | 0.540 |
+| CrewAI (learned embedder) | 0.520 |
+| CrewAI | 0.500 |
+| LangGraph | 0.480 |
+| LangGraph (learned embedder) | 0.460 |
+| AutoGen | 0.400 |
+| Keyword search, no harness | 0.400 |
+| OpenAI Agents SDK | 0.360 |
+| Full context, no harness | 0.360 |
+| AutoGen (learned embedder) | 0.340 |
+| No memory | 0.140 |
+   vs LangGraph too close to call (+0.060, -0.060 to +0.180)
+   vs AutoGen too close to call (+0.140, -0.020 to +0.300)
+   vs CrewAI (learned embedder) too close to call (+0.020, -0.120 to +0.160)
+   vs Keyword search, no harness Polis ahead (+0.140, +0.040 to +0.260)
+   vs OpenAI Agents SDK Polis ahead (+0.180, +0.020 to +0.340)
+   vs Full context, no harness Polis ahead (+0.180, +0.020 to +0.340)
+   vs No memory Polis ahead (+0.400, +0.260 to +0.540)
+
+### MemoryAgentBench 32k: 50 questions
+| Polis | 0.640 |
+| CrewAI (learned embedder) | 0.600 |
+| LangGraph | 0.580 |
+| LangGraph (learned embedder) | 0.580 |
+| CrewAI | 0.560 |
+| Keyword search, no harness | 0.500 |
+| AutoGen | 0.380 |
+| AutoGen (learned embedder) | 0.380 |
+| No memory | 0.140 |
+   vs LangGraph too close to call (+0.060, -0.100 to +0.220)
+   vs AutoGen Polis ahead (+0.260, +0.080 to +0.440)
+   vs CrewAI (learned embedder) too close to call (+0.040, -0.060 to +0.160)
+   vs Keyword search, no harness Polis ahead (+0.140, +0.020 to +0.260)
+   vs No memory Polis ahead (+0.500, +0.360 to +0.640)
+
+### MemoryAgentBench 262k: 50 questions
+| Polis | 0.520 |
+| CrewAI | 0.440 |
+| CrewAI (learned embedder) | 0.440 |
+| Keyword search, no harness | 0.420 |
+| LangGraph (learned embedder) | 0.400 |
+| LangGraph | 0.380 |
+| AutoGen (learned embedder) | 0.360 |
+| AutoGen | 0.300 |
+| No memory | 0.160 |
+   vs LangGraph (learned embedder) too close to call (+0.120, +0.000 to +0.240)
+   vs AutoGen (learned embedder) Polis ahead (+0.160, +0.020 to +0.320)
+   vs CrewAI too close to call (+0.080, -0.060 to +0.220)
+   vs Keyword search, no harness too close to call (+0.100, +0.000 to +0.200)
+   vs No memory Polis ahead (+0.360, +0.240 to +0.500)
+
+### BFCL: 100 questions
+| Model alone | 0.850 |
+| LangGraph | 0.850 |
+| AutoGen | 0.850 |
+| OpenAI Agents SDK | 0.850 |
+| Polis | 0.840 |
+| CrewAI | 0.830 |
+   vs Model alone too close to call (-0.010, -0.060 to +0.030)
+   vs LangGraph too close to call (-0.010, -0.060 to +0.030)
+   vs AutoGen too close to call (-0.010, -0.060 to +0.030)
+   vs OpenAI Agents SDK too close to call (-0.010, -0.060 to +0.030)
+   vs CrewAI too close to call (+0.010, -0.060 to +0.080)

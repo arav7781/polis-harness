@@ -1,0 +1,874 @@
+{
+ "latency": 0.05,
+ "ks": [
+  10,
+  100,
+  1000
+ ],
+ "results": {
+  "dsh": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.5465927719997126,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 248.9140625,
+    "harness_rss_peak_mb": 248.9140625,
+    "stub_stats": {
+     "mcp_server/discover": 2,
+     "mcp_initialize": 2,
+     "mcp_tools/list": 2,
+     "model_agent": 28,
+     "prompt_tokens": 13907,
+     "mcp_tools/call": 12
+    },
+    "network": {
+     "proxy_attempts": [],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@deepseek-ai/dsh": "0.4.0-rc.2",
+     "@deepseek-ai/dsh-sdk-client": "0.4.0-rc.2",
+     "node (dsh)": "v24.24.0"
+    },
+    "dsh_startup_ms": 855.6622619999999,
+    "framework": "DeepSeek Harness",
+    "fw": "dsh",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 3.7715163230895996,
+    "pid": 16442,
+    "watchdog_peak_rss_mb": 311.19921875,
+    "wall_with_startup_s": 4.047973155975342,
+    "args": [
+     "dsh",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 3.1206864019986824,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 339.94140625,
+    "harness_rss_peak_mb": 340.06640625,
+    "stub_stats": {
+     "mcp_server/discover": 2,
+     "mcp_initialize": 2,
+     "mcp_tools/list": 2,
+     "model_agent": 209,
+     "prompt_tokens": 142351,
+     "mcp_tools/call": 102
+    },
+    "network": {
+     "proxy_attempts": [],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@deepseek-ai/dsh": "0.4.0-rc.2",
+     "@deepseek-ai/dsh-sdk-client": "0.4.0-rc.2",
+     "node (dsh)": "v24.24.0"
+    },
+    "dsh_startup_ms": 793.086937,
+    "framework": "DeepSeek Harness",
+    "fw": "dsh",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 6.4278528690338135,
+    "pid": 16482,
+    "watchdog_peak_rss_mb": 413.15625,
+    "wall_with_startup_s": 6.676409482955933,
+    "args": [
+     "dsh",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "error": "RuntimeError: dsh: pi-ai detected context overflow for model \"scripted\"",
+    "trace": "Traceback (most recent call last):\n  File \"/root/w/polis-harness/bench/harnesses/worker.py\", line 153, in main\n    res = asyncio.run(bench_fanout(adapter, a.k, a.latency))\n  File \"/usr/lib/python3.13/asyncio/runners.py\", line 196, in run\n    return runner.run(main)\n           ~~~~~~~~~~^^^^^^\n  File \"/usr/lib/python3.13/asyncio/runners.py\", line 119, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/usr/lib/python3.13/asyncio/base_events.py\", line 726, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"/root/w/polis-harness/bench/harnesses/worker.py\", line 107, in bench_fanout\n    outs = await a.fanout(k)\n           ^^^^^^^^^^^^^^^^^\n  File \"/root/w/polis-harness/bench/harnesses/fw_dsh.py\", line 89, in fanout\n    r = await self._run(\"tree\", text=f\"Fan out {k} jobs.\")\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/w/polis-harness/bench/harnesses/fw_dsh.py\", line 77, in _run\n    raise RuntimeError(f\"dsh: {r['error']}\")\nRuntimeError: dsh: pi-ai detected context overflow for model \"scripted\"\n",
+    "harness_rss_peak_mb": 569.95703125,
+    "stub_stats": {},
+    "network": {},
+    "versions": {
+     "@deepseek-ai/dsh": "0.4.0-rc.2",
+     "@deepseek-ai/dsh-sdk-client": "0.4.0-rc.2",
+     "node (dsh)": "v24.24.0"
+    },
+    "dsh_startup_ms": 772.920261,
+    "framework": "DeepSeek Harness",
+    "fw": "dsh",
+    "bench": "fanout",
+    "ok": false,
+    "net_attempts": [],
+    "elapsed_s": 27.381656408309937,
+    "pid": 16522,
+    "watchdog_peak_rss_mb": 630.01171875,
+    "wall_with_startup_s": 27.52131462097168,
+    "args": [
+     "dsh",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ],
+    "k": 1000
+   }
+  ],
+  "langgraph": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.26700627299942425,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 83.05859375,
+    "framework": "LangGraph",
+    "fw": "langgraph",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.3780632019042969,
+    "pid": 16562,
+    "watchdog_peak_rss_mb": 83.23046875,
+    "wall_with_startup_s": 1.822012186050415,
+    "args": [
+     "langgraph",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.7363297740012058,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 89.890625,
+    "framework": "LangGraph",
+    "fw": "langgraph",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.6079614162445068,
+    "pid": 16570,
+    "watchdog_peak_rss_mb": 90.1171875,
+    "wall_with_startup_s": 2.0237293243408203,
+    "args": [
+     "langgraph",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 5.5579587840002205,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 156.7421875,
+    "framework": "LangGraph",
+    "fw": "langgraph",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 6.362577676773071,
+    "pid": 16580,
+    "watchdog_peak_rss_mb": 156.87890625,
+    "wall_with_startup_s": 6.668803691864014,
+    "args": [
+     "langgraph",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ],
+  "crewai": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.6345725739993213,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 125.85546875,
+    "framework": "CrewAI",
+    "fw": "crewai",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.9385833740234375,
+    "pid": 16590,
+    "watchdog_peak_rss_mb": 125.99609375,
+    "wall_with_startup_s": 2.4273767471313477,
+    "args": [
+     "crewai",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 4.235013576999336,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 144.62109375,
+    "framework": "CrewAI",
+    "fw": "crewai",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 5.571823596954346,
+    "pid": 16650,
+    "watchdog_peak_rss_mb": 144.81640625,
+    "wall_with_startup_s": 6.065329074859619,
+    "args": [
+     "crewai",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 54.63177475699922,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 329.8671875,
+    "framework": "CrewAI",
+    "fw": "crewai",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 56.505022287368774,
+    "pid": 17075,
+    "watchdog_peak_rss_mb": 330.171875,
+    "wall_with_startup_s": 57.80283832550049,
+    "args": [
+     "crewai",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ],
+  "opencode": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 1.7969495530014683,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 630.02734375,
+    "harness_rss_peak_mb": 630.02734375,
+    "stub_stats": {
+     "mcp_initialize": 1,
+     "mcp_tools/list": 1,
+     "model_agent": 24,
+     "prompt_tokens": 4645,
+     "mcp_tools/call": 11
+    },
+    "network": {
+     "proxy_attempts": [
+      "CONNECT registry.npmjs.org:443"
+     ],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@opencode-ai/sdk": "1.19.6",
+     "opencode-ai": "1.19.6",
+     "node": "v24.24.0"
+    },
+    "opencode_startup_ms": 1338.8244459999999,
+    "framework": "OpenCode",
+    "fw": "opencode",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 6.524916172027588,
+    "pid": 21102,
+    "watchdog_peak_rss_mb": 688.58984375,
+    "wall_with_startup_s": 6.878008842468262,
+    "args": [
+     "opencode",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 12.622533278998162,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 746.75390625,
+    "harness_rss_peak_mb": 746.75390625,
+    "stub_stats": {
+     "mcp_initialize": 1,
+     "mcp_tools/list": 1,
+     "model_agent": 204,
+     "prompt_tokens": 41749,
+     "mcp_tools/call": 101
+    },
+    "network": {
+     "proxy_attempts": [
+      "CONNECT registry.npmjs.org:443"
+     ],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@opencode-ai/sdk": "1.19.6",
+     "opencode-ai": "1.19.6",
+     "node": "v24.24.0"
+    },
+    "opencode_startup_ms": 1225.872955,
+    "framework": "OpenCode",
+    "fw": "opencode",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 16.96562957763672,
+    "pid": 21132,
+    "watchdog_peak_rss_mb": 810.1796875,
+    "wall_with_startup_s": 17.2034432888031,
+    "args": [
+     "opencode",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 65.79585339500045,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 1928.31640625,
+    "harness_rss_peak_mb": 1928.31640625,
+    "stub_stats": {
+     "mcp_initialize": 1,
+     "mcp_tools/list": 1,
+     "model_agent": 2004,
+     "prompt_tokens": 415024,
+     "mcp_tools/call": 1001
+    },
+    "network": {
+     "proxy_attempts": [
+      "CONNECT registry.npmjs.org:443"
+     ],
+     "foreign_sockets": []
+    },
+    "versions": {
+     "@opencode-ai/sdk": "1.19.6",
+     "opencode-ai": "1.19.6",
+     "node": "v24.24.0"
+    },
+    "opencode_startup_ms": 1132.5004549999999,
+    "framework": "OpenCode",
+    "fw": "opencode",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 70.13773965835571,
+    "pid": 21162,
+    "watchdog_peak_rss_mb": 1994.3984375,
+    "wall_with_startup_s": 70.3845694065094,
+    "args": [
+     "opencode",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ],
+  "polis": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.2646792209998239,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 48.671875,
+    "framework": "Polis",
+    "fw": "polis",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.5334410667419434,
+    "pid": 21193,
+    "watchdog_peak_rss_mb": 49.04296875,
+    "wall_with_startup_s": 0.8089723587036133,
+    "args": [
+     "polis",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.6300975179983652,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 55.58203125,
+    "framework": "Polis",
+    "fw": "polis",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.9524686336517334,
+    "pid": 21215,
+    "watchdog_peak_rss_mb": 55.875,
+    "wall_with_startup_s": 1.216566562652588,
+    "args": [
+     "polis",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 4.112162267003441,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 110.73828125,
+    "framework": "Polis",
+    "fw": "polis",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 4.437293529510498,
+    "pid": 21257,
+    "watchdog_peak_rss_mb": 110.99609375,
+    "wall_with_startup_s": 4.653905391693115,
+    "args": [
+     "polis",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ],
+  "polis-http": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.28241030799836153,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 53.76953125,
+    "stub_stats": {
+     "model_agent": 24,
+     "prompt_tokens": 22285
+    },
+    "llm_max_concurrency": 512,
+    "framework": "Polis (HTTP)",
+    "fw": "polis-http",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.1416957378387451,
+    "pid": 21299,
+    "watchdog_peak_rss_mb": 100.3359375,
+    "wall_with_startup_s": 1.4156908988952637,
+    "args": [
+     "polis-http",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.7350159720008378,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 62.40625,
+    "stub_stats": {
+     "model_agent": 204,
+     "prompt_tokens": 197515
+    },
+    "llm_max_concurrency": 512,
+    "framework": "Polis (HTTP)",
+    "fw": "polis-http",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.5838274955749512,
+    "pid": 21328,
+    "watchdog_peak_rss_mb": 106.296875,
+    "wall_with_startup_s": 1.8223285675048828,
+    "args": [
+     "polis-http",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 6.123896404998959,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 120.26953125,
+    "stub_stats": {
+     "model_agent": 2004,
+     "prompt_tokens": 1931027
+    },
+    "llm_max_concurrency": 512,
+    "framework": "Polis (HTTP)",
+    "fw": "polis-http",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 7.026287794113159,
+    "pid": 21436,
+    "watchdog_peak_rss_mb": 158.15234375,
+    "wall_with_startup_s": 7.27652382850647,
+    "args": [
+     "polis-http",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ],
+  "autogen": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.22311613399870112,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 52.16015625,
+    "framework": "AutoGen",
+    "fw": "autogen",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.5725197792053223,
+    "pid": 21543,
+    "watchdog_peak_rss_mb": 52.35546875,
+    "wall_with_startup_s": 0.8102083206176758,
+    "args": [
+     "autogen",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.3523911939992104,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 55.43359375,
+    "framework": "AutoGen",
+    "fw": "autogen",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.8063991069793701,
+    "pid": 21549,
+    "watchdog_peak_rss_mb": 55.73046875,
+    "wall_with_startup_s": 1.0116431713104248,
+    "args": [
+     "autogen",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 1.5666503489992465,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 88.546875,
+    "framework": "AutoGen",
+    "fw": "autogen",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 2.0000195503234863,
+    "pid": 21559,
+    "watchdog_peak_rss_mb": 88.87109375,
+    "wall_with_startup_s": 2.223602056503296,
+    "args": [
+     "autogen",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ],
+  "agents": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.25081363400022383,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 118.7109375,
+    "framework": "OpenAI Agents SDK",
+    "fw": "agents",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 1.818053960800171,
+    "pid": 21575,
+    "watchdog_peak_rss_mb": 118.98046875,
+    "wall_with_startup_s": 2.4262423515319824,
+    "args": [
+     "agents",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.4753984409981058,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 123.7890625,
+    "framework": "OpenAI Agents SDK",
+    "fw": "agents",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 2.4094698429107666,
+    "pid": 21581,
+    "watchdog_peak_rss_mb": 124.0,
+    "wall_with_startup_s": 3.0331294536590576,
+    "args": [
+     "agents",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 4.026291172001947,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 175.33984375,
+    "framework": "OpenAI Agents SDK",
+    "fw": "agents",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 6.24019980430603,
+    "pid": 21591,
+    "watchdog_peak_rss_mb": 175.453125,
+    "wall_with_startup_s": 6.872851133346558,
+    "args": [
+     "agents",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ],
+  "plain": [
+   {
+    "k": 10,
+    "latency": 0.05,
+    "wall_s": 0.20225809200201184,
+    "children_returned": 10,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 28.2421875,
+    "framework": "Plain asyncio",
+    "fw": "plain",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.3036155700683594,
+    "pid": 21601,
+    "watchdog_peak_rss_mb": 24.15625,
+    "wall_with_startup_s": 0.40577054023742676,
+    "args": [
+     "plain",
+     "fanout",
+     "--k",
+     "10",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 100,
+    "latency": 0.05,
+    "wall_s": 0.20431059099792037,
+    "children_returned": 100,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 28.2421875,
+    "framework": "Plain asyncio",
+    "fw": "plain",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.3057975769042969,
+    "pid": 21602,
+    "watchdog_peak_rss_mb": 24.24609375,
+    "wall_with_startup_s": 0.405470609664917,
+    "args": [
+     "plain",
+     "fanout",
+     "--k",
+     "100",
+     "--latency",
+     "0.05"
+    ]
+   },
+   {
+    "k": 1000,
+    "latency": 0.05,
+    "wall_s": 0.22085466399948928,
+    "children_returned": 1000,
+    "correct": true,
+    "missing": 0,
+    "extra_or_wrong": 0,
+    "peak_rss_mb": 28.2421875,
+    "framework": "Plain asyncio",
+    "fw": "plain",
+    "bench": "fanout",
+    "ok": true,
+    "net_attempts": [],
+    "elapsed_s": 0.3229484558105469,
+    "pid": 21603,
+    "watchdog_peak_rss_mb": 27.95703125,
+    "wall_with_startup_s": 0.6075916290283203,
+    "args": [
+     "plain",
+     "fanout",
+     "--k",
+     "1000",
+     "--latency",
+     "0.05"
+    ]
+   }
+  ]
+ }
+}

@@ -2744,57 +2744,54 @@
  },
  "search_ms": {
   "engram/turn": {
-   "p50": 1.0,
-   "p95": 1.33
+   "p50": 1.18,
+   "p95": 1.37
   },
   "bm25_official/turn": {
-   "p50": 0.53,
-   "p95": 0.83
+   "p50": 0.64,
+   "p95": 1.04
   },
   "bm25/turn": {
-   "p50": 0.47,
-   "p95": 0.78
+   "p50": 0.6,
+   "p95": 0.98
   },
   "langgraph/turn": {
-   "p50": 4.38,
-   "p95": 8.33
+   "p50": 4.51,
+   "p95": 5.9
   },
   "engram/session": {
-   "p50": 0.35,
-   "p95": 0.45
+   "p50": 0.39,
+   "p95": 0.47
   },
   "bm25_official/session": {
-   "p50": 0.22,
-   "p95": 0.34
+   "p50": 0.25,
+   "p95": 0.38
   },
   "bm25/session": {
-   "p50": 0.18,
-   "p95": 0.3
+   "p50": 0.22,
+   "p95": 0.37
   },
   "langgraph/session": {
-   "p50": 1.68,
-   "p95": 5.42
+   "p50": 1.59,
+   "p95": 2.1
   }
  },
  "engram_index": "rust",
- "seconds": 93.3,
+ "seconds": 57.1,
  "quick": false,
- "utc": "2026-12-31T12:27:56Z",
+ "utc": "2027-01-02T04:41:37Z",
  "machine": {
-  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cpus": 4,
   "mem_gb": 15.7,
   "os": "Linux x86_64",
   "python": "3.13.18",
   "implementation": "CPython"
  },
- "argv": [
-  "--jobs",
-  "1"
- ],
+ "argv": [],
  "loadavg": [
-  4.61,
-  4.25,
-  3.68
+  2.93,
+  2.69,
+  3.14
  ]
 }
