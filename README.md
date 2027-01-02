@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/polis-swarm.png">
-    <img src="docs/assets/polis-swarm.gif" alt="Pixels drift as separate groups of agents, then come together as Glaux, the Polis owl" width="100%">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/polis-banner.png">
+    <img src="docs/assets/polis-banner.gif" alt="Pixels drift as separate groups of agents, then come together as Glaux, the Polis owl" width="100%">
   </picture>
 </p>
 

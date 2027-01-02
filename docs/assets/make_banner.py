@@ -2,7 +2,7 @@
 
     python docs/assets/make_banner.py [--out docs/assets]      # needs numpy and Pillow
 
-Writes ``polis-swarm.gif`` (the loop) and ``polis-swarm.png`` (its finished frame, for readers who
+Writes ``polis-banner.gif`` (the loop) and ``polis-banner.png`` (its finished frame, for readers who
 prefer reduced motion). Everything is computed from Glaux's sprite in ``polis/mascot.py``: every
 pixel of the owl is one agent.
 
@@ -295,14 +295,14 @@ def main(argv=None) -> int:
     frames = [frame(i, hubs, owl, eyes, word, font, stars) for i in range(FRAMES)]
     out = Path(a.out)
     still = frames[round(8.2 * FPS)]
-    still.save(out / "polis-swarm.png", optimize=True)
+    still.save(out / "polis-banner.png", optimize=True)
     # one palette for the whole loop, taken from frames across it; no dithering, so flat areas stay flat
     strip = Image.new("RGB", (W, H * 12))
     for j in range(12):
         strip.paste(frames[j * (FRAMES - 1) // 11], (0, H * j))
     pal = strip.quantize(127, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-    q[0].save(out / "polis-swarm.gif", save_all=True, append_images=q[1:], duration=1000 // FPS, loop=0,
+    q[0].save(out / "polis-banner.gif", save_all=True, append_images=q[1:], duration=1000 // FPS, loop=0,
               optimize=False, disposal=1)
     if a.sheet:
         ks = [0, 37, 40, 58, 72, 92, 108, 126]
@@ -310,7 +310,7 @@ def main(argv=None) -> int:
         for j, k in enumerate(ks):
             sh.paste(frames[min(k, FRAMES - 1)], (W * (j % 2), H * (j // 2)))
         sh.save(a.sheet)
-    print(f"{FRAMES} frames, {(out / 'polis-swarm.gif').stat().st_size / 1e6:.2f} MB")
+    print(f"{FRAMES} frames, {(out / 'polis-banner.gif').stat().st_size / 1e6:.2f} MB")
     return 0
 
 
