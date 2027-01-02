@@ -13,7 +13,12 @@
  "third machine (from 21:22 UTC, Jan 1)": {
   "cpu": "Model name: Intel(R) Xeon(R) Processor @ 2.30GHz;Model: 167;Stepping: 1;",
   "note": "also has AMX; the same llama.cpp binary",
-  "runs": "the rest"
+  "runs": "MemoryAgentBench from 32k LangGraph on, BFCL, LoCoMo for Polis, LangGraph, AutoGen and CrewAI"
  },
- "model server threads": "4 everywhere; 2 from 23:36 UTC, Jan 1 while CrewAI loaded the 262k pool on the other two cores. No public benchmark score depends on time."
+ "model server threads": "4 everywhere; 2 from 23:36 UTC, Jan 1 while CrewAI loaded the 262k pool on the other two cores. No public benchmark score depends on time.",
+ "fourth machine (from 02:05 UTC, Jan 2)": {
+  "cpu": "Intel Xeon 2.10GHz (model 207, AMX), 4 vCPU",
+  "note": "the same llama.cpp binary as the third",
+  "runs": "the other LoCoMo rows and, unless noted below, everything without a model"
+ }
 }

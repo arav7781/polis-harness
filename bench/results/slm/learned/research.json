@@ -58,7 +58,7 @@
   "git_head": "308a83c284f074b3b3768d7cb59aff0c90418013",
   "polis_py_sha256": "e5a1d1541d2fa742"
  },
- "seeds": "585055",
+ "seeds": "101748, 585055, 71037",
  "projects": 16,
  "data": {
   "hotpot": [

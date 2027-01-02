@@ -12,7 +12,7 @@ datasets and sometimes another metric.
 
 **The same rules for everybody.** The runners and every adapter were written by
 Polis's authors; the numbers come from an independent run of the frozen code
-([rules fixed in advance](TEST_PROTOCOL.md)). Every memory gets the same question and hands over its
+([report](INDEPENDENT_TEST.md), [rules fixed in advance](TEST_PROTOCOL.md)). Every memory gets the same question and hands over its
 best hits that fit 1,200 tokens. LangGraph, CrewAI and AutoGen use their own
 stores with the same offline embedder as Polis, and ran again with a learned one
 (all-MiniLM-L6-v2). "Ahead" and "behind" below compare Polis with the better of the two. The OpenAI Agents SDK has no
@@ -157,12 +157,24 @@ every memory may hand over about 1,200 tokens.
 | Full context, no harness | 0.36 ± 0.13 | does not fit | does not fit | 7,092 | 0 |
 | No memory | 0.14 ± 0.10 | 0.14 ± 0.10 | 0.16 ± 0.10 | 191 | 0 |
 
+**Is the right answer in what memory hands over?** (all 100 questions per pool, no model)
+
+| system | 6k tokens | 32k tokens | 262k tokens |
+|---|---|---|---|
+| Polis | 1.00 in 305 tokens | 1.00 in 353 tokens | 1.00 in 358 tokens |
+| LangGraph | 0.96 in 1,135 tokens | 0.97 in 1,135 tokens | 0.88 in 1,135 tokens |
+| AutoGen | 0.96 in 1,217 tokens | 0.94 in 1,216 tokens | 0.81 in 1,216 tokens |
+| CrewAI | 0.96 in 1,170 tokens | 0.97 in 1,170 tokens | - |
+| Keyword search, no harness | 1.00 in 1,133 tokens | 1.00 in 1,136 tokens | 1.00 in 1,134 tokens |
+
 <!-- mab:end -->
 
 Polis has the highest score in every pool. Question by question it is clearly ahead
 of AutoGen in the two larger pools, of keyword search in the two smaller ones, and of
 the OpenAI Agents SDK in the one that fits it. Against LangGraph and CrewAI it is too
-close to call in all three. With a learned embedder CrewAI got 0.52, 0.60 and 0.44,
+close to call in all three. On all 100 questions of every pool, without a model, the
+right answer was always in what Polis and keyword search handed over; Polis's lead comes
+from handing over less. With a learned embedder CrewAI got 0.52, 0.60 and 0.44,
 LangGraph 0.46, 0.58 and 0.40, AutoGen 0.34, 0.38 and 0.36.
 
 ## Deep research in a team

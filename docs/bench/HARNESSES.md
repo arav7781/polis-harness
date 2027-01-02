@@ -1,9 +1,5 @@
 # Polis compared with other agent harnesses
 
-_Who ran what: overhead, scale, fan-out and shared state are the independent tester's runs of the frozen code
-(2 January 2027). Crash recovery and the late writer are still the authors' own runs of 30 and 31 December 2026; the
-independent ones are pending._
-
 This compares what a harness itself controls: how much time and memory it
 adds per agent and per step, how far it scales, how it fans out to
 sub-agents, whether shared state survives many agents writing at once, what a
@@ -19,7 +15,8 @@ Systems: Polis, LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK, OpenCode and
 DeepSeek Harness (the last two driven through their official SDKs), with a
 plain-asyncio loop as the floor.
 
-This benchmark was designed and run by Polis's own authors. Every adapter is one
+This benchmark was designed by Polis's own authors, who wrote every adapter. The tables come from an independent
+run ([INDEPENDENT_TEST.md](INDEPENDENT_TEST.md)). Every adapter is one
 short file in `bench/harnesses/`, and corrections are welcome.
 
 Code: `bench/harnesses/`. Raw results: `bench/results/harnesses/*.json` (the
@@ -87,10 +84,10 @@ sizes.
 
 * CPU: Intel(R) Xeon(R) Processor @ 2.10GHz (4 vCPUs), RAM 15.7 GB, Linux 6.18.44-fc-v5796
 * Python 3.13.18 (CPython), one virtualenv for all frameworks
-* Run started 2027-01-02 08:02:40 UTC (full mode); 1-minute load average 0.9 at the start, 1.0 at the end
+* Run started 2027-01-02 08:20:29 UTC (full mode); 1-minute load average 0.8 at the start, 0.5 at the end
 * Packages: polis-harness 0.4.0, langgraph 1.3.6, langgraph-checkpoint 4.4.2, langgraph-prebuilt 1.2.0, langchain-core 1.9.8, autogen-agentchat 0.7.5, autogen-core 0.7.5, autogen-ext 0.7.5, crewai 1.15.56, openai-agents 0.20.0, openai 2.54.0, pydantic 2.14.4, matplotlib 3.11.2, psutil 7.2.2, starlette 1.11.2, uvicorn 0.58.0, httpx 0.28.1, @opencode-ai/sdk 1.19.6, opencode-ai 1.19.6, node v24.24.0, @deepseek-ai/dsh 0.4.0-rc.2, @deepseek-ai/dsh-sdk-client 0.4.0-rc.2, node (dsh) v24.24.0
 
-The machine was otherwise quiet (1-minute load average 0.9 at the start and 1.0 at the end).
+One measurement after the other, with nothing else running on the machine. (A paused process of the tester held 0.6 GB of memory.)
 
 ## 1. Overhead per agent run and per step
 
@@ -324,12 +321,14 @@ sent the e-mail twice). Recovery used:
 
 | framework | recovery used | no-crash run (s) | side effects at kill | tasks lost | tasks done twice | all answers right | restart to finish (s) | total with crash (s) |
 |---|---|---|---|---|---|---|---|---|
-| Polis | board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log | 6.9 (6.8-6.9) | 100 | 0 | 0.0 | 3/3 | 3.4 (3.3-3.4) | 6.7 (6.6-6.8) |
-| LangGraph | checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py) | 7.2 (7.0-7.3) | 100 | 0 | 0.0 | 3/3 | 4.2 (4.1-4.3) | 8.0 (7.8-8.3) |
-| AutoGen | none built in for a job (save_state/load_state is per agent conversation): rerun | 5.8 (5.8-5.8) | 100 | 0 | 100.0 | 3/3 | 5.8 (5.8-5.8) | 8.8 (8.7-8.8) |
-| CrewAI | none used (crew checkpoints exist in 1.15 but were not tested here): rerun | 10.0 (9.7-10.2) | 100 | 0 | 100.0 | 3/3 | 10.2 (10.1-10.4) | 15.9 (15.3-16.6) |
-| OpenAI Agents SDK | none built in for a job (Sessions keep conversation history): rerun | 8.0 (7.7-8.1) | 100 | 0 | 100.0 | 3/3 | 7.9 (7.7-8.0) | 13.0 (12.4-14.1) |
-| Plain asyncio | none: rerun | 5.3 (5.2-5.3) | 100 | 0 | 100.0 | 3/3 | 5.2 (5.2-5.3) | 7.8 (7.8-7.9) |
+| Polis | board + leases (SQLite), lease_ttl 2 s; run_task resumes the dead holder's session log | 6.6 (6.5-6.6) | 100 | 0 | 0.3 (0.0-1.0) | 3/3 | 3.4 (3.3-3.5) | 6.6 (6.6-6.8) |
+| LangGraph | checkpointer, one thread per task (file-backed InMemorySaver, see lg_filesaver.py) | 7.2 (6.9-7.5) | 100 | 0 | 0.3 (0.0-1.0) | 3/3 | 4.2 (4.1-4.5) | 8.1 (7.8-8.5) |
+| AutoGen | none built in for a job (save_state/load_state is per agent conversation): rerun | 5.9 (5.8-5.9) | 100 | 0 | 100.0 | 3/3 | 5.8 (5.8-5.9) | 8.9 (8.8-8.9) |
+| CrewAI | none used (crew checkpoints exist in 1.15 but were not tested here): rerun | 9.7 (9.2-9.9) | 100 | 0 | 100.0 | 3/3 | 9.6 (9.5-9.8) | 15.1 (14.6-15.9) |
+| OpenAI Agents SDK | none built in for a job (Sessions keep conversation history): rerun | 7.9 (7.7-8.1) | 100 | 0 | 100.0 | 3/3 | 8.1 (7.8-8.5) | 13.0 (12.6-13.4) |
+| OpenCode | OpenCode's session storage (on disk); app resumes each task's session (continue, or start again) | 22.5 (21.8-23.0) | 100 | 0 | 3.0 | 3/3 | 13.6 (12.9-14.3) | 27.0 (26.3-27.4) |
+| DeepSeek Harness | DeepSeek Harness's session logs (JSONL on disk); app resumes each task's session (continue, or start again) | 11.5 (11.5-11.5) | 100 | 0 | 2.0 (1.0-4.0) | 3/3 | 7.2 (7.0-7.4) | 13.3 (12.9-13.6) |
+| Plain asyncio | none: rerun | 5.3 (5.2-5.3) | 100 | 0 | 100.0 | 3/3 | 5.3 (5.2-5.3) | 7.9 (7.8-7.9) |
 
 200 tasks, 4 at a time, model latency 50 ms, 3 repetitions; mean, with (min-max) when the repetitions differ.
 
@@ -347,6 +346,8 @@ Worker A is frozen (SIGSTOP) inside its tool call; the tool holds 4 s; Polis lea
 * AutoGen: no shared task ownership or durable task store; an app behaves like the plain baseline.
 * CrewAI: no shared task ownership across processes; an app behaves like the plain baseline.
 * OpenAI Agents SDK: no shared task ownership or durable task store; an app behaves like the plain baseline.
+* OpenCode: no task ownership across workers (one server owns its sessions; two clients prompting the same session are not fenced); an app behaves like the plain baseline.
+* DeepSeek Harness: no task ownership across workers (a session belongs to one runtime process and has a lock file, but a task has no lease or fencing); an app behaves like the plain baseline.
 
 ## 7. Model over HTTP: Polis, OpenCode and DeepSeek Harness on the same stub
 
@@ -365,9 +366,9 @@ Requests the stub answered in the 1,000-agent run: Polis (HTTP): 2,002 model req
 ## Network
 
 * Python processes (every framework, the stub): outbound connections refused by the audit hook: none attempted.
-* OpenCode (server and SDK driver, 12 starts recorded): requests the refusing proxy received: `CONNECT registry.npmjs.org:443` (12 of 12 starts). Non-loopback sockets seen by the sampler: none.
+* OpenCode (server and SDK driver, 15 starts recorded): requests the refusing proxy received: `CONNECT registry.npmjs.org:443` (15 of 15 starts). Non-loopback sockets seen by the sampler: none.
   The registry request is OpenCode installing `@opencode-ai/plugin` into its config directory when it loads its config ("background dependency install" in its log); no setting turns it off in 1.19.6. It was refused, OpenCode logged the failure and carried on.
-* DeepSeek Harness (server and SDK driver, 12 starts recorded): requests the refusing proxy received: none. Non-loopback sockets seen by the sampler: none.
+* DeepSeek Harness (server and SDK driver, 15 starts recorded): requests the refusing proxy received: none. Non-loopback sockets seen by the sampler: none.
 
 ## What we changed in Polis, and why
 
@@ -382,7 +383,7 @@ Requests the stub answered in the 1,000-agent run: Polis (HTTP): 2,002 model req
 | peak RSS, 10,000 agents (MB) | 564 | 618 | 672 | +9% | 532 | -6% |
 | fan-out K=100 (s) | 1.27 | 1.24 | 0.95 | 1.3x faster | 0.58 | 2.2x faster |
 | fan-out K=1,000 (s) | 18.38 | 16.77 | 8.11 | 2.1x faster | 3.98 | 4.6x faster |
-| crash: tasks done twice | 3.3 | 3.3 | 0.3 | -3.0 | 0.0 | -3.3 |
+| crash: tasks done twice | 3.3 | 3.3 | 0.3 | -3.0 | 0.3 | -3.0 |
 | crash: restart to finish (s) | 3.4 | 3.5 | 3.4 | 1.0x faster | 3.4 | 1.0x faster |
 
 For reference, the core bundle alone (agent loop, session log, tools, no Polis bundle) takes 1.18 ms per agent run in this run.

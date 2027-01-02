@@ -85,34 +85,34 @@ Cells: coverage / stale / wrong / accuracy.
 |---|---|---|---|
 | **engram** | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
 | engram_no_push | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 | 1.000 / 0.000 / 0.000 / 1.000 |
-| engram_chain | 0.020 / 0.000 / 0.000 / 0.020 | 0.005 / 0.000 / 0.000 / 0.005 | 0.004 / 0.000 / 0.000 / 0.004 |
+| engram_chain | 0.028 / 0.000 / 0.000 / 0.028 | 0.015 / 0.000 / 0.000 / 0.015 | 0.004 / 0.000 / 0.000 / 0.004 |
 | engram_no_trust | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 | 1.000 / 0.000 / 1.000 / 1.000 |
-| flat (newest notes) | 0.083 / 0.000 / 0.125 / 0.083 | 0.054 / 0.022 / 0.018 / 0.054 | 0.019 / 0.021 / 0.000 / 0.019 |
-| flat_search (BM25) | 1.000 / 1.000 / 1.000 / 0.757 | 1.000 / 1.000 / 1.000 / 0.752 | 0.488 / 0.449 / 0.462 / 0.399 |
+| flat (newest notes) | 0.122 / 0.032 / 0.125 / 0.122 | 0.051 / 0.022 / 0.045 / 0.051 | 0.025 / 0.000 / 0.014 / 0.025 |
+| flat_search (BM25) | 1.000 / 1.000 / 1.000 / 0.765 | 1.000 / 1.000 / 1.000 / 0.754 | 0.480 / 0.391 / 0.552 / 0.402 |
 | none | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 | 0.000 / 0.000 / 0.000 / 0.000 |
 
-Sample sizes (needed facts / corrected / wrongly claimed): 400 / 62 / 56 at 1,000 agents, 800 / 135 / 110 at 2,000 agents, 2,000 / 330 / 286 at 5,000 agents. Average memory context used by `engram`: 1,046, 1,086, 1,104 tokens.
+Sample sizes (needed facts / corrected / wrongly claimed): 400 / 62 / 56 at 1,000 agents, 800 / 135 / 110 at 2,000 agents, 2,000 / 330 / 286 at 5,000 agents. Average memory context used by `engram`: 848, 880, 905 tokens.
 
 ### Throughput and correctness
 
 | | 1,000 | 2,000 | 5,000 |
 |---|---|---|---|
 | agent runs in the harness (1) | 1,450 | 2,900 | 7,250 |
-| wall time, total (s) | 50.7 | 105.4 | 351.6 |
-| &nbsp;&nbsp;write phase / consolidation / answer (s) | 44.7 / 2.2 / 3.4 | 89.3 / 6.0 / 9.5 | 279.6 / 30.7 / 36.5 |
-| agent runs per second | 28.6 | 27.5 | 20.6 |
-| Engram records in the write phase | 4,094 | 8,188 | 20,185 |
-| Engram records per second (write phase) | 92 | 92 | 72 |
+| wall time, total (s) | 26.8 | 67.0 | 221.8 |
+| &nbsp;&nbsp;write phase / consolidation / answer (s) | 22.5 / 1.9 / 2.0 | 54.1 / 5.4 / 6.8 | 168.1 / 27.3 / 23.6 |
+| agent runs per second | 54.1 | 43.3 | 32.7 |
+| Engram records in the write phase | 4,095 | 8,184 | 20,177 |
+| Engram records per second (write phase) | 182 | 151 | 120 |
 | digests written by consolidation | 1,110 | 2,218 | 5,534 |
-| peak agents in flight: writing / answering | 128 / 256 | 71 / 256 | 52 / 256 |
-| auto-context (recall) latency p50 / p95 (ms) | 9.8 / 19.5 | 14.9 / 18.3 | 19.0 / 42.0 |
+| peak agents in flight: writing / answering | 128 / 256 | 78 / 256 | 81 / 256 |
+| auto-context (recall) latency p50 / p95 (ms) | 4.8 / 7.1 | 9.0 / 12.3 | 13.6 / 16.8 |
 | board: tasks done / failed (= the wrong claims) | 980 / 20 | 1,960 / 40 | 4,900 / 100 |
 | lost leases / stale rejections | 0 / 0 | 0 / 0 | 0 / 0 |
 | CAS counter: increments = final = versions | 50 | 100 | 100 |
-| CAS conflicts retried | 464 | 801 | 417 |
-| peak RSS (MB) | 238 | 409 | 999 |
+| CAS conflicts retried | 455 | 795 | 403 |
+| peak RSS (MB) | 178 | 298 | 715 |
 
-Run 2026-12-30T20:54:30Z on Intel(R) Xeon(R) Processor @ 2.10GHz; raw results: `bench/results/memory/swarm.json`, `swarm_latency.json`.
+Run 2027-01-02T08:41:15Z on Intel(R) Xeon(R) Processor @ 2.10GHz; raw results: `bench/results/memory/swarm.json`, `swarm_latency.json`.
 
 <!-- swarm-bench:end -->
 

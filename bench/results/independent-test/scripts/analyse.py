@@ -81,7 +81,9 @@ def public():
             for line in p.read_text().splitlines():
                 r = json.loads(line)
                 if "f1" in r: loc.setdefault(p.stem + tag, {})[r["key"]] = r["f1"]
-    if loc: compare("LoCoMo F1", loc)
+    if loc:
+        compare("LoCoMo F1", loc)      # amendment of 2027-01-02 in SEEDS.md: no verdict against the one harness whose input didn't fit the model
+        out["LoCoMo F1"]["polis_vs"]["OpenAI Agents SDK"] = "no verdict: 61 of 100 questions did not fit the model's window"
     for pool in ("6k", "32k", "262k"):
         rows = {}
         for d, tag in ((load("mab.json"), ""), (load("learned/mab.json"), L)):

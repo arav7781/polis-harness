@@ -40,7 +40,7 @@ harnesses in a shuffled order in each.
 These numbers come from the independent test: unseen worlds, rules fixed in advance
 ([review](TEST_REVIEW.md), [rules](TEST_PROTOCOL.md)). The cloud machine was replaced
 during the runs; each world at each size ran whole on one of the two
-(`bench/results/slm/independent/hosts.json`), and the one run that was cut off by it was
+(`bench/results/slm/hosts.json`), and the one run that was cut off by it was
 set aside and repeated (`discarded.json` there).
 
 <!-- slm-goal:start -->
@@ -94,7 +94,7 @@ tables above keep their better rows.
 | CrewAI | Polis's hashing embedder | 0.96 (0.95-0.97) | 0.03 (0.00-0.06) | 0.55 (0.49-0.61) |
 | CrewAI | all-MiniLM-L6-v2 | 0.88 (0.84-0.91) | 0.00 (0.00-0.00) | 0.47 (0.45-0.51) |
 
-Raw results: `bench/results/slm/independent/goal_learned.json`.
+Raw results: `bench/results/slm/learned/goal.json`.
 
 ## The setups tried
 

@@ -1,13 +1,13 @@
 {
  "mode": "full",
  "parts": [
-  "locomo"
+  "swarm"
  ],
  "seconds": {
-  "locomo": 673.5,
-  "total": 673.5
+  "swarm": 585.0,
+  "total": 585.0
  },
- "utc": "2027-01-02T04:52:52Z",
+ "utc": "2027-01-02T08:41:15Z",
  "machine": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cpus": 4,
@@ -20,11 +20,11 @@
   "--full",
   "--fresh",
   "--only",
-  "locomo"
+  "swarm"
  ],
  "loadavg": [
-  2.01,
-  2.07,
-  2.53
+  1.13,
+  1.22,
+  1.1
  ]
 }

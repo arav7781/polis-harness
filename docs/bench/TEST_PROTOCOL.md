@@ -59,3 +59,11 @@ commit, same options) was built again for the new processor, which can change si
 only compared on the same machine, every block (one world at one size) runs whole on one of the two. The one run already
 done of an unfinished block (428366, 50 writers, OpenAI Agents SDK) was set aside and runs again (I had seen its score, 0.25 tasks finished; the reason is the machine, not the score):
 `results/discarded.json`. `results/hosts.json` says which block ran where. The model's answer store starts empty on the new machine.
+
+## Amendment, 2027-01-02 03:20 UTC (after seeing the OpenAI Agents SDK row of LoCoMo)
+
+Two of my three LoCoMo conversations (conv-43, conv-47) are longer than the model's 32k window when a session carries them whole,
+so 61 of the 100 questions of the OpenAI Agents SDK got no answer. That is a limit of the small model, and came from my choice of
+conversations. The page promised to run this harness only where its session fits. So there is **no verdict between Polis and the
+OpenAI Agents SDK on LoCoMo**; the report gives its score on conv-42 (39 questions, where it fits) beside everybody else's there.
+This takes a comparison away from Polis, it gives it none. The raw rows stay in the results.

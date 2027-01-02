@@ -1,0 +1,26 @@
+{
+ "bench": "locomo-qa",
+ "harness": "openai-agents",
+ "max_tokens": 32,
+ "model": "ollama/qwen2.5-1.5b-instruct-q8_0",
+ "settings": {
+  "categories": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "context_tokens": 30000,
+  "judge": null,
+  "max_tokens": 32,
+  "memory_budget": 1200,
+  "temperature": 0.0
+ },
+ "small_model_subset": [
+  "conv-42",
+  "conv-43",
+  "conv-47"
+ ],
+ "temperature": 0.0
+}

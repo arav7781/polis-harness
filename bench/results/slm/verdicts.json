@@ -112,7 +112,7 @@
   "polis_vs": {
    "Keyword search, no harness": "too close to call (-0.022, -0.071 to +0.025)",
    "CrewAI": "too close to call (-0.023, -0.109 to +0.061)",
-   "OpenAI Agents SDK": "Polis ahead (+0.165, +0.107 to +0.226)",
+   "OpenAI Agents SDK": "no verdict: 61 of 100 questions did not fit the model's window",
    "AutoGen": "too close to call (+0.025, -0.062 to +0.109)",
    "No memory": "too close to call (+0.058, -0.029 to +0.138)",
    "LangGraph (learned embedder)": "too close to call (-0.029, -0.086 to +0.028)",

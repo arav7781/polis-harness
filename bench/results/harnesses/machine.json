@@ -5,7 +5,7 @@
   "ram_gb": 15.7,
   "python": "3.13.18",
   "os": "Linux 6.18.44-fc-v5796",
-  "hostname_hash": 4357
+  "hostname_hash": 5057
  },
  "packages": {
   "polis-harness": "0.4.0",
@@ -33,17 +33,18 @@
   "node (dsh)": "v24.24.0"
  },
  "mode": "full",
- "started": "2027-01-02 08:02:40 UTC",
+ "started": "2027-01-02 08:20:29 UTC",
  "loadavg_at_start": [
-  0.9365234375,
-  1.1181640625,
-  1.20703125
+  0.7705078125,
+  0.775390625,
+  0.9111328125
  ],
  "frameworks": "all",
  "loadavg_at_end": [
-  1.02197265625,
-  1.02197265625,
-  1.10693359375
+  0.4599609375,
+  0.68017578125,
+  0.86962890625
  ],
- "seconds": 528
+ "seconds": 59,
+ "noise_note": "One measurement after the other, with nothing else running on the machine. (A paused process of the tester held 0.6 GB of memory.)"
 }
